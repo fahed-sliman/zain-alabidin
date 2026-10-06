@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_dimensions.dart';
+import '../../../core/constants/app_strings.dart';
 import '../../../cubits/login/login_cubit.dart';
 import '../../../cubits/login/login_state.dart';
+import '../../shared/widgets/app_button.dart';
 
 class LoginActionButton extends StatelessWidget {
   const LoginActionButton({super.key});
@@ -15,40 +18,12 @@ class LoginActionButton extends StatelessWidget {
 
         return Column(
           children: [
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                onPressed: isLoading
-                    ? null
-                    : () => context.read<LoginCubit>().sendVerificationCode(),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: isLoading
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text(
-                        'إرسال رمز التحقق',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: AppColors.textLight,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-              ),
+            AppButton(
+              label: AppStrings.sendOtp,
+              isLoading: isLoading,
+              onPressed: () => context.read<LoginCubit>().sendVerificationCode(),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppDimensions.p12),
             const Text(
               'سيصلك رمز تحقق على بريدك الإلكتروني',
               textAlign: TextAlign.center,

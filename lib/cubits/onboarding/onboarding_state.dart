@@ -1,4 +1,6 @@
-class OnboardingState {
+import 'package:equatable/equatable.dart';
+
+class OnboardingState extends Equatable {
   final int pageIndex;
   final bool isLastPage;
 
@@ -14,4 +16,7 @@ class OnboardingState {
       isLastPage: isLastPage ?? this.isLastPage,
     );
   }
+
+  @override
+  List<Object?> get props => [pageIndex, isLastPage];
 }

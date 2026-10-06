@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_dimensions.dart';
+import '../../../core/constants/app_strings.dart';
 import 'page_indicator_dots.dart';
 
 class OnboardingControls extends StatelessWidget {
@@ -21,35 +23,38 @@ class OnboardingControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.p24,
+        vertical: AppDimensions.p16,
+      ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           // Primary Action Button
           SizedBox(
             width: double.infinity,
-            height: 50,
+            height: AppDimensions.buttonHeight,
             child: ElevatedButton(
               onPressed: onActionPressed,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusM),
                 ),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    isLastPage ? 'البدء' : 'التالي',
+                    isLastPage ? AppStrings.startNow : AppStrings.next,
                     style: const TextStyle(
                       fontSize: 16,
                       color: AppColors.textLight,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppDimensions.p8),
                   const Icon(
                     Icons.arrow_forward,
                     color: AppColors.textLight,
@@ -70,7 +75,7 @@ class OnboardingControls extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppDimensions.p8),
 
           // Dynamic Dots
           PageIndicatorDots(

@@ -1,4 +1,7 @@
-class OnboardingModel {
+import 'package:equatable/equatable.dart';
+import '../core/constants/app_assets.dart';
+
+class OnboardingModel extends Equatable {
   final String title;
   final String description;
   final String badgeText;
@@ -11,27 +14,48 @@ class OnboardingModel {
     required this.imagePath,
   });
 
+  factory OnboardingModel.fromJson(Map<String, dynamic> json) {
+    return OnboardingModel(
+      title: json['title'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      badgeText: json['badge_text'] as String? ?? '',
+      imagePath: json['image_path'] as String? ?? '',
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'title': title,
+      'description': description,
+      'badge_text': badgeText,
+      'image_path': imagePath,
+    };
+  }
+
+  @override
+  List<Object?> get props => [title, description, badgeText, imagePath];
+
   static const List<OnboardingModel> items = [
     OnboardingModel(
       title: 'متابعة الحفظ والتسميع',
       description:
           'تابعوا تقدّم أبنائكم في حفظ القرآن وتسميعه،\nفأهل القرآن هم أهل الله وخاصته',
       badgeText: 'ورد القرآن الكريم',
-      imagePath: 'assets/images/onboarding_1.png',
+      imagePath: AppAssets.onboarding1,
     ),
     OnboardingModel(
       title: 'متابعة الحضور',
       description:
           'احرصوا على التزام أبنائكم بدورات القرآن الكريم\nفخير الأعمال عند الله أدومها وإن قل',
       badgeText: 'الحضور والغياب',
-      imagePath: 'assets/images/onboarding_2.png',
+      imagePath: AppAssets.onboarding2,
     ),
     OnboardingModel(
       title: 'تواصل دائم مع الإدارة',
       description:
           'غرس محبة القرآن في قلوب أبنائكم هي\nمسؤوليتكم، فكُلُّكم راعٍ وكلُّكُم مسؤولٌ عن رعيّته',
       badgeText: 'التواصل المستمر',
-      imagePath: 'assets/images/onboarding_3.png',
+      imagePath: AppAssets.onboarding3,
     ),
   ];
 }

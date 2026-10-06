@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'otp_cubit.dart';
+
 enum OtpStatus { initial, loading, success, failure }
 
 class OtpState extends Equatable {
@@ -17,7 +19,7 @@ class OtpState extends Equatable {
     this.canResend = false,
   });
 
-  bool get isOtpValid => otpCode.length == 6;
+  bool get isOtpValid => otpCode.length == OtpCubit.codeLength;
 
   String get formattedTimer {
     final minutes = (resendTimer / 60).floor().toString().padLeft(2, '0');

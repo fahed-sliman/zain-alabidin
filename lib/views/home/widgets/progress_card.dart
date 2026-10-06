@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_dimensions.dart';
 import '../../../models/dashboard_model.dart';
+import '../../shared/widgets/app_card.dart';
 
 class ProgressCard extends StatelessWidget {
   final RecitationTask task;
@@ -10,22 +12,11 @@ class ProgressCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? AppColors.darkCardBackground : AppColors.lightCardBackground;
 
-    return Container(
-      height: 170, // Fixed height requested
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.2 : 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return AppCard(
+      height: 170,
+      padding: const EdgeInsets.all(AppDimensions.p14),
+      borderRadius: AppDimensions.radiusL,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -44,10 +35,10 @@ class ProgressCard extends StatelessWidget {
             'تسميع الآيات:',
             style: TextStyle(
               fontSize: 11,
-              color: isDark ? Colors.white70 : AppColors.textMuted,
+              color: isDark ? AppColors.textMutedDark : AppColors.textMuted,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppDimensions.p10),
           Text(
             task.ayatsRange,
             maxLines: 1,
@@ -61,11 +52,11 @@ class ProgressCard extends StatelessWidget {
           const Spacer(),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(vertical: AppDimensions.p8),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: isDark ? Colors.white10 : AppColors.badgeChipBg,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppDimensions.radiusS),
             ),
             child: Text(
               task.surahName,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_dimensions.dart';
 import '../../../models/dashboard_model.dart';
+import '../../shared/widgets/app_card.dart';
 
 class AnnouncementCard extends StatelessWidget {
   final AnnouncementModel announcement;
@@ -10,22 +12,11 @@ class AnnouncementCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? AppColors.darkCardBackground : AppColors.lightCardBackground;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.2 : 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: AppDimensions.p10),
+      padding: const EdgeInsets.all(AppDimensions.p12),
+      borderRadius: AppDimensions.radiusL,
       child: Row(
         children: [
           Expanded(
@@ -50,15 +41,17 @@ class AnnouncementCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 11,
-                    color: isDark ? Colors.white70 : AppColors.textMuted,
+                    color: isDark
+                        ? AppColors.textMutedDark
+                        : AppColors.textMuted,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppDimensions.p12),
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(AppDimensions.p8),
             decoration: BoxDecoration(
               color: isDark ? Colors.white10 : AppColors.badgeChipBg,
               borderRadius: BorderRadius.circular(10),

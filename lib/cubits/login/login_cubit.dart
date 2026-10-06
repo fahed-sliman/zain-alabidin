@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../core/constants/app_strings.dart';
 import 'login_state.dart';
 
 class LoginCubit extends Cubit<LoginState> {
@@ -13,7 +14,7 @@ class LoginCubit extends Cubit<LoginState> {
       emit(
         state.copyWith(
           status: LoginStatus.failure,
-          errorMessage: 'يرجى إدخال بريد إلكتروني صحيح',
+          errorMessage: AppStrings.emailInvalidError,
         ),
       );
       return;
@@ -30,8 +31,7 @@ class LoginCubit extends Cubit<LoginState> {
       emit(
         state.copyWith(
           status: LoginStatus.failure,
-          errorMessage: 'حدث خطأ أثناء إرسال رمز التحقق',
-
+          errorMessage: AppStrings.sendOtpError,
         ),
       );
     }

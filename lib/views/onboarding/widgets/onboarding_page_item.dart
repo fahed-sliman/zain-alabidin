@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_dimensions.dart';
 import '../../../models/onboarding_model.dart';
 
 class OnboardingPageItem extends StatelessWidget {
@@ -15,7 +16,7 @@ class OnboardingPageItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.p24),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -27,7 +28,7 @@ class OnboardingPageItem extends StatelessWidget {
               color: isDark
                   ? AppColors.darkCardBackground
                   : AppColors.lightCardBackground,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(AppDimensions.radius2XL),
               border: Border.all(
                 color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
                 width: 1.5,
@@ -40,7 +41,7 @@ class OnboardingPageItem extends StatelessWidget {
                   width: 160,
                   height: 160,
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.15),
+                    color: AppColors.primary.withValues(alpha: 0.15),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -59,12 +60,12 @@ class OnboardingPageItem extends StatelessWidget {
                   bottom: 40,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
+                      horizontal: AppDimensions.p16,
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(AppDimensions.radiusL),
                     ),
                     child: Text(
                       item.badgeText,
@@ -79,7 +80,7 @@ class OnboardingPageItem extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppDimensions.p20),
 
           // Title
           Text(
@@ -91,7 +92,7 @@ class OnboardingPageItem extends StatelessWidget {
               color: isDark ? AppColors.textLight : AppColors.primary,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppDimensions.p16),
 
           // Description
           Text(

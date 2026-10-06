@@ -1,11 +1,22 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../core/constants/app_strings.dart';
+import '../../core/services/storage_service.dart';
+import '../../models/parent_model.dart';
 import 'otp_state.dart';
 
 class OtpCubit extends Cubit<OtpState> {
+  /// Number of digits the verification code must contain.
+  static const int codeLength = 6;
+
+  final StorageService? _storageService;
+  final String? _email;
   Timer? _timer;
 
-  OtpCubit() : super(const OtpState()) {
+  OtpCubit({StorageService? storageService, String? email})
+      : _storageService = storageService,
+        _email = email,
+        super(const OtpState()) {
     _startResendTimer();
   }
 
@@ -29,7 +40,6 @@ class OtpCubit extends Cubit<OtpState> {
 
   Future<void> resendCode() async {
     if (!state.canResend) return;
-
     _startResendTimer();
   }
 
@@ -38,7 +48,7 @@ class OtpCubit extends Cubit<OtpState> {
       emit(
         state.copyWith(
           status: OtpStatus.failure,
-          errorMessage: 'يرجى إدخال رمز التحقق المكون من 6 أرقام',
+          errorMessage: AppStrings.otpInvalidError,
         ),
       );
       return;
@@ -47,16 +57,37 @@ class OtpCubit extends Cubit<OtpState> {
     emit(state.copyWith(status: OtpStatus.loading));
 
     try {
-      await Future.delayed(const Duration(seconds: 2));
+      await Future.delayed(const Duration(seconds: 1));
+      final storage = _storageService;
+      if (storage != null) {
+        // The parent name is supplied by the API later; until then a
+        // placeholder is stored so the profile always has a value.
+        if (storage.parentName.isEmpty) {
+          await storage.setParentName(ParentModel.defaultName);
+        }
+        final email = _email;
+        if (email != null && email.isNotEmpty) {
+          await storage.setParentEmail(email);
+        }
+        if (storage.registrationDate.isEmpty) {
+          await storage.setRegistrationDate(_today());
+        }
+        await storage.setLoggedIn(true);
+      }
       emit(state.copyWith(status: OtpStatus.success));
     } catch (e) {
       emit(
         state.copyWith(
           status: OtpStatus.failure,
-          errorMessage: 'رمز التحقق غير صحيح',
+          errorMessage: AppStrings.errorOccurred,
         ),
       );
     }
+  }
+
+  String _today() {
+    final now = DateTime.now();
+    return '${now.day}/${now.month}/${now.year}';
   }
 
   @override

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_dimensions.dart';
 import '../../../models/dashboard_model.dart';
+import '../../shared/widgets/app_card.dart';
 
 class CourseCard extends StatelessWidget {
   final CourseModel course;
@@ -10,24 +12,13 @@ class CourseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? AppColors.darkCardBackground : AppColors.lightCardBackground;
 
-    return Container(
+    return AppCard(
       width: 230,
-      height: 200, // Fixed height requested
-      margin: const EdgeInsets.only(left: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.2 : 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      height: 200,
+      margin: const EdgeInsets.only(left: AppDimensions.p12),
+      padding: const EdgeInsets.all(AppDimensions.p14),
+      borderRadius: AppDimensions.radiusL,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -53,7 +44,7 @@ class CourseCard extends StatelessWidget {
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: AppColors.iconGoldBg,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusS),
                 ),
                 child: const Icon(
                   Icons.menu_book_rounded,
@@ -74,24 +65,24 @@ class CourseCard extends StatelessWidget {
               color: isDark ? Colors.white : AppColors.textDark,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppDimensions.p10),
           Text(
             course.teacherName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 12,
-              color: isDark ? Colors.white70 : AppColors.textMuted,
+              color: isDark ? AppColors.textMutedDark : AppColors.textMuted,
             ),
           ),
           const Spacer(),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(vertical: AppDimensions.p8),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: isDark ? Colors.white10 : AppColors.badgeChipBg,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppDimensions.radiusS),
             ),
             child: Text(
               course.schedule,

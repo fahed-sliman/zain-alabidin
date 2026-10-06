@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_dimensions.dart';
 import '../../../models/course_details_model.dart';
+import '../../shared/widgets/app_card.dart';
 
 class CourseItemCard extends StatelessWidget {
   final CourseDetailsModel course;
@@ -10,22 +12,11 @@ class CourseItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? AppColors.darkCardBackground : AppColors.lightCardBackground;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.2 : 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: AppDimensions.p16),
+      padding: const EdgeInsets.all(AppDimensions.p16),
+      borderRadius: AppDimensions.radiusXL,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -39,7 +30,7 @@ class CourseItemCard extends StatelessWidget {
                   color: course.status == 'نشط'
                       ? AppColors.activeGreenBg
                       : (isDark ? Colors.white10 : Colors.grey.shade200),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusM),
                 ),
                 child: Text(
                   course.status,
@@ -60,7 +51,7 @@ class CourseItemCard extends StatelessWidget {
             ],
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: AppDimensions.p12),
 
           // Row 2: Course Title
           Center(
@@ -75,7 +66,7 @@ class CourseItemCard extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: AppDimensions.p14),
 
           // Row 3: Description
           Center(
@@ -84,13 +75,13 @@ class CourseItemCard extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12,
-                color: isDark ? Colors.white70 : AppColors.textMuted,
+                color: isDark ? AppColors.textMutedDark : AppColors.textMuted,
                 height: 1.4,
               ),
             ),
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: AppDimensions.p14),
 
           // Row 4: Schedule
           Row(
@@ -108,13 +99,13 @@ class CourseItemCard extends StatelessWidget {
                 course.schedule,
                 style: TextStyle(
                   fontSize: 12,
-                  color: isDark ? Colors.white70 : AppColors.textMuted,
+                  color: isDark ? AppColors.textMutedDark : AppColors.textMuted,
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: AppDimensions.p14),
 
           // Row 5: Registration Badge / Button
           Container(
@@ -123,9 +114,11 @@ class CourseItemCard extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: course.isRegistered
-                  ? (isDark ? Colors.white10 : const Color(0xFFE8F5E9))
-                  : (isDark ? Colors.red.shade900.withOpacity(0.3) : const Color(0xFFFFEBEE)),
-              borderRadius: BorderRadius.circular(20),
+                  ? (isDark ? Colors.white10 : AppColors.activeGreenBg)
+                  : (isDark
+                      ? Colors.red.shade900.withValues(alpha: 0.3)
+                      : AppColors.errorBgLight),
+              borderRadius: BorderRadius.circular(AppDimensions.radiusXL),
             ),
             child: Text(
               course.isRegistered ? 'تم التسجيل' : 'غير مسجل',

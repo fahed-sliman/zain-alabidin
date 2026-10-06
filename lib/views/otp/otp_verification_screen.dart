@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../core/constants/app_dimensions.dart';
+import '../../core/constants/app_strings.dart';
+import '../../core/services/storage_service.dart';
 import '../../cubits/otp/otp_cubit.dart';
 import '../../cubits/otp/otp_state.dart';
-import 'widgets/otp_header.dart';
+import '../shared/widgets/background_scaffold.dart';
+import '../shared/widgets/gold_bottom_bar.dart';
+import '../shared/widgets/logo_header.dart';
 import 'widgets/otp_input_card.dart';
 
 class OtpVerificationScreen extends StatelessWidget {
@@ -10,92 +15,61 @@ class OtpVerificationScreen extends StatelessWidget {
 
   const OtpVerificationScreen({
     super.key,
-    this.email = 'example@email.com',
+    this.email = AppStrings.emailHint,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return BlocProvider(
-      create: (_) => OtpCubit(),
-      child: Scaffold(
+      create: (context) => OtpCubit(
+        storageService: context.read<StorageService>(),
+        email: email,
+      ),
+      child: BackgroundScaffold(
+        showBackground: true,
         resizeToAvoidBottomInset: true,
-        body: Container(
-          width: double.infinity,
-          height: double.infinity,
-          decoration: BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage(
-                isDark
-                    ? 'assets/images/login_background_dark.png'
-                    : 'assets/images/login_background.png',
-              ),
-              fit: BoxFit.cover,
-              colorFilter: isDark
-                  ? ColorFilter.mode(
-                Colors.black.withOpacity(0.45),
-                BlendMode.darken,
-              )
-                  : null,
-            ),
-          ),
-          child: SafeArea(
-            child: BlocListener<OtpCubit, OtpState>(
-              listener: (context, state) {
-                if (state.status == OtpStatus.success) {
-                  // الانتقال إلى الشاشة التالية
-                  Navigator.of(context).pushReplacementNamed('/select_child');
-                } else if (state.status == OtpStatus.failure &&
-                    state.errorMessage != null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(state.errorMessage!),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
-                }
-              },
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  return SingleChildScrollView(
-                    keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: constraints.maxHeight,
-                      ),
-                      child: IntrinsicHeight(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                          child: Column(
-                            children: [
-                              const OtpHeader(),
-                              const Spacer(),
-                              OtpInputCard(email: email),
-                              const Spacer(),
-
-
-                              Container(
-                                width: 134,
-                                height: 4,
-                                margin: const EdgeInsets.symmetric(
-                                  vertical: 16,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFC59B27),
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
-                            ],
+        child: BlocListener<OtpCubit, OtpState>(
+          listener: (context, state) {
+            if (state.status == OtpStatus.success) {
+              Navigator.of(context).pushReplacementNamed('/select_child');
+            } else if (state.status == OtpStatus.failure &&
+                state.errorMessage != null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(state.errorMessage!),
+                  backgroundColor: Colors.red,
+                ),
+              );
+            }
+          },
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxHeight,
+                  ),
+                  child: IntrinsicHeight(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.p24),
+                      child: Column(
+                        children: [
+                          const LogoHeader(
+                            title: AppStrings.otpTitle,
+                            subtitle: AppStrings.otpSubtitle,
                           ),
-                        ),
+                          const Spacer(),
+                          OtpInputCard(email: email),
+                          const Spacer(),
+                          const GoldBottomBar(),
+                        ],
                       ),
                     ),
-                  );
-                },
-              ),
-            ),
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),

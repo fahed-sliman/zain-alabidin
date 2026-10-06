@@ -1,100 +1,74 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../core/constants/app_dimensions.dart';
+import '../../core/constants/app_strings.dart';
+import '../../core/services/storage_service.dart';
 import '../../cubits/select_child/select_child_cubit.dart';
 import '../../cubits/select_child/select_child_state.dart';
+import '../shared/widgets/background_scaffold.dart';
+import '../shared/widgets/gold_bottom_bar.dart';
+import '../shared/widgets/logo_header.dart';
 import 'widgets/child_card_item.dart';
-import 'widgets/select_child_header.dart';
 
 class SelectChildScreen extends StatelessWidget {
   const SelectChildScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return BlocProvider(
-      create: (_) => SelectChildCubit(),
-      child: Scaffold(
-        body: Container(
-          width: double.infinity,
-          height: double.infinity,
-          decoration: BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage(
-                isDark
-                    ? 'assets/images/login_background_dark.png'
-                    : 'assets/images/login_background.png',
+      create: (context) =>
+          SelectChildCubit(storageService: context.read<StorageService>()),
+      child: BackgroundScaffold(
+        showBackground: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppDimensions.p24),
+          child: Column(
+            children: [
+              const LogoHeader(
+                title: AppStrings.selectChildTitle,
+                subtitle: AppStrings.selectChildSubtitle,
               ),
-              fit: BoxFit.cover,
-              colorFilter: isDark
-                  ? ColorFilter.mode(
-                Colors.black.withOpacity(0.45),
-                BlendMode.darken,
-              )
-                  : null,
-            ),
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0),
-              child: Column(
-                children: [
-                  const SelectChildHeader(),
-                  const SizedBox(height: 32),
+              const SizedBox(height: AppDimensions.p32),
 
-                  // Children List with BlocConsumer
-                  Expanded(
-                    child: BlocConsumer<SelectChildCubit, SelectChildState>(
-                      listenWhen: (previous, current) =>
+              // Children List with BlocConsumer
+              Expanded(
+                child: BlocConsumer<SelectChildCubit, SelectChildState>(
+                  listenWhen: (previous, current) =>
                       current.status == SelectChildStatus.selected,
-                      listener: (context, state) {
-                        if (state.selectedChild != null) {
-                          Navigator.pushNamed(
-                            context,
-                            '/home',
-                            arguments: state.selectedChild,
-                          );
-                        }
-                      },
-                      builder: (context, state) {
-                        if (state.status == SelectChildStatus.loading) {
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
-                        }
+                  listener: (context, state) {
+                    if (state.selectedChild != null) {
+                      Navigator.of(context).pushReplacementNamed(
+                        '/home',
+                        arguments: state.selectedChild,
+                      );
+                    }
+                  },
+                  builder: (context, state) {
+                    if (state.status == SelectChildStatus.loading) {
+                      return const Center(
+                        child: CircularProgressIndicator(),
+                      );
+                    }
 
-                        return ListView.builder(
-                          physics: const BouncingScrollPhysics(),
-                          itemCount: state.children.length,
-                          itemBuilder: (context, index) {
-                            final child = state.children[index];
-                            return ChildCardItem(
-                              child: child,
-                              onTap: () {
-                                context
-                                    .read<SelectChildCubit>()
-                                    .selectChild(child);
-                              },
-                            );
+                    return ListView.builder(
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: state.children.length,
+                      itemBuilder: (context, index) {
+                        final child = state.children[index];
+                        return ChildCardItem(
+                          child: child,
+                          onTap: () {
+                            context.read<SelectChildCubit>().selectChild(child);
                           },
                         );
                       },
-                    ),
-                  ),
-
-                  // Bottom Home Indicator Bar
-                  Container(
-                    width: 134,
-                    height: 4,
-                    margin: const EdgeInsets.symmetric(vertical: 16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFC59B27),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ],
+                    );
+                  },
+                ),
               ),
-            ),
+
+              const GoldBottomBar(),
+            ],
           ),
         ),
       ),
