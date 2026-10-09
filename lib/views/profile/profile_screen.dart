@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../app/app_router.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
 import '../../core/constants/app_strings.dart';
@@ -27,11 +28,11 @@ class ProfileScreen extends StatelessWidget {
         if (state.status == ProfileStatus.loggedOut) {
           Navigator.of(
             context,
-          ).pushNamedAndRemoveUntil('/login', (route) => false);
+          ).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
         } else if (state.status == ProfileStatus.childChanged &&
             state.selectedChild != null) {
           Navigator.of(context).pushNamedAndRemoveUntil(
-            '/home',
+            AppRoutes.home,
             (route) => false,
             arguments: state.selectedChild,
           );

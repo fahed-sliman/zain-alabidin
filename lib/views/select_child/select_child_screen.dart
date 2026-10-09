@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../app/app_router.dart';
 import '../../core/constants/app_dimensions.dart';
 import '../../core/constants/app_strings.dart';
 import '../../app/injection.dart';
@@ -45,7 +46,7 @@ class SelectChildScreen extends StatelessWidget {
                   listener: (context, state) {
                     if (state.selectedChild != null) {
                       Navigator.of(context).pushReplacementNamed(
-                        '/home',
+                        AppRoutes.home,
                         arguments: state.selectedChild,
                       );
                     }

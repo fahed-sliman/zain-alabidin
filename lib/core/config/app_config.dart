@@ -10,7 +10,7 @@ class AppConfig {
 
   /// Debug fallback — deliberately a non-routable host so a plain `flutter run`
   /// never hits a real backend by accident. Override with `--dart-define`.
-  static const String _debugBaseUrl = 'https://api.my-masjid.local/api';
+  static const String _debugBaseUrl = 'http://localhost:3000';
 
   static const String baseUrl = String.fromEnvironment(
     'BASE_URL',

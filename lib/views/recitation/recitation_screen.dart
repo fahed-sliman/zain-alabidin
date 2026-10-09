@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../app/app_router.dart';
 import '../../core/constants/app_dimensions.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/utils/date_time_ext.dart';
@@ -48,7 +49,10 @@ class _RecitationScreenState extends State<RecitationScreen> {
       7,
       (index) => now.subtract(Duration(days: index)),
     );
-    final labels = choices.map((date) => displayDate(isoDate(date))).toList();
+    final labels = choices.map((date) {
+      final iso = isoDate(date);
+      return iso == todayIso() ? AppStrings.today : displayDate(iso);
+    }).toList();
 
     final choice = await showModalBottomSheet<String?>(
       context: context,
@@ -104,7 +108,7 @@ class _RecitationScreenState extends State<RecitationScreen> {
                 SummaryCard(
                   summary: state.data.summary,
                   onViewSurahsTap: () {
-                    Navigator.of(context).pushNamed('/surah-list');
+                    Navigator.of(context).pushNamed(AppRoutes.surahList);
                   },
                 ),
                 const SizedBox(height: AppDimensions.p24),

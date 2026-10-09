@@ -15,9 +15,7 @@ class AppStrings {
   static const String errorBadRequest = 'البيانات المُرسلة غير صحيحة';
   static const String errorNotFound = 'العنصر المطلوب غير موجود';
   static const String errorNoAccessToken = 'لم يتم استلام رمز الوصول';
-  static const String loading = 'جارٍ التحميل...';
   static const String viewAll = 'عرض الكل';
-  static const String back = 'رجوع';
 
   // Onboarding
   static const String skip = 'تخطي';
@@ -55,8 +53,6 @@ class AppStrings {
   static const String latestAnnouncements = 'آخر الإعلانات';
   static const String noData = 'لا توجد بيانات حالياً';
   static const String surah = 'سورة';
-  static const String fromAyah = 'من آية';
-  static const String toAyah = 'إلى آية';
 
   // Recitation Screen
   static const String allStatuses = 'جميع التقييمات';
@@ -79,9 +75,6 @@ class AppStrings {
   // Announcements Screen
   static const String announcementsScreenTitle = 'إعلانات المسجد';
   static const String announcementDetailsTitle = 'تفاصيل الإعلان';
-  static const String pinnedAnnouncements = 'إعلانات مثبتة';
-  static const String allAnnouncements = 'كل الإعلانات';
-  static const String allCategories = 'جميع التصنيفات';
   static const String noAnnouncements = 'لا توجد إعلانات حالياً';
 
   // Profile Screen

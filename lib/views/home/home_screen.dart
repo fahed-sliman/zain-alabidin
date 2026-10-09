@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/constants/app_dimensions.dart';
 import '../../core/constants/app_strings.dart';
+import '../../app/app_router.dart';
 import '../../cubits/home/home_cubit.dart';
 import '../../cubits/home/home_state.dart';
 import '../../cubits/notifications/notifications_cubit.dart';
@@ -101,7 +102,8 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: AppDimensions.p20),
                 AppSectionTitle(
                   title: AppStrings.activeCoursesTab,
-                  onSeeAllTap: () => Navigator.pushNamed(context, '/courses'),
+                  onSeeAllTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.courses),
                 ),
                 const SizedBox(height: AppDimensions.p16),
                 if (dashboard.courses.isEmpty)

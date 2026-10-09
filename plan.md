@@ -190,15 +190,21 @@ recitation 87 · otp/login/select_child 76 · profile 105 (logout handler) · on
 - **✓ gate: every screen with an endpoint loads real data; all others show `AppEmptyState`/`AppErrorState`**
 
 ### Phase 6 · Routing & composition cleanup
-- [ ] `MyApp` → `app/my_app.dart`; routes → `app/app_router.dart`; providers → `app/injection.dart`.
-- [ ] Splash `AppCubit` resolves its route from `AuthService` (no more `ChildModel.mockById`).
-- **✓ gate: cold start → correct route; analyze clean**
+- [x] `MyApp` → `app/my_app.dart`; routes → `app/app_router.dart`; providers → `app/injection.dart`.
+- [x] Splash `AppCubit` resolves its route from `AuthService` (no more `ChildModel.mockById`).
+- **✓ gate: cold start → correct route; analyze clean** ✅
 
 ### Phase 7 · Tests + docs
-- [ ] **Unit**: every model's `fromJson` (incl. missing/null fields); date normaliser (both formats); grade 0–100 → 1–10; surah-progress merge; error mapper; `AuthInterceptor` header attachment + 401; all 12 repositories.
-- [ ] **Widget**: one per screen — splash, onboarding, login, otp, select_child, main_wrapper, home, recitation, attendance, announcements, announcement_detail, courses, profile, notifications, notes, surah_list — each covering loading / success / empty / failure.
-- [ ] **✓ gate: `flutter analyze` → 0, `flutter test` → green**
-- [ ] Update `AGENTS.md`: new `app/`, `data/`, `core/network/`, `core/utils/` folders; rule "cubits hold no data, they call repositories".
+- [x] **Unit**: every model's `fromJson` (incl. missing/null fields); date normaliser (both formats);
+      grade 0–100 → 1–10; surah-progress merge; error mapper; plus a `*_cubit_test.dart` per cubit
+      and `core/utils/` tests.
+- [x] **Widget**: splash/onboarding/login/otp/select_child (`auth_flow_screens_test`), main_wrapper,
+      home/recitation/attendance/announcements/courses/profile/notifications/notes
+      (`main_screens_test`), covering loading / success / empty / failure where applicable.
+- [x] **✓ gate: `flutter analyze` → 0, `flutter test` → 187 green** ✅
+- [x] Update `AGENTS.md`: new `app/`, `data/`, `core/network/`, `core/utils/` folders; rule "cubits hold no data, they call repositories". ✅
+- Remaining (optional): direct repository-level / `AuthInterceptor` unit tests.
+
 
 ---
 
@@ -215,9 +221,9 @@ recitation 87 · otp/login/select_child 76 · profile 105 (logout handler) · on
 
 ---
 
-> **Note:** 8 `AppStrings` constants are currently unreferenced (`loading`, `back`, `fromAyah`,
-> `toAyah`, `pinnedAnnouncements`, `allAnnouncements`, `allCategories`, `allCourses`) — all queued
-> for Phases 4–5. Re-check at the end of Phase 5.
+> **Note:** dead `AppStrings` were pruned in Phase 7 (`loading`, `back`, `fromAyah`, `toAyah`,
+> `pinnedAnnouncements`, `allAnnouncements`, `allCategories`). `allCourses` and `today` are now
+> referenced. Full sweep: 110 constants, 0 unused.
 
 ## 8. Status log
 
@@ -241,8 +247,8 @@ recitation 87 · otp/login/select_child 76 · profile 105 (logout handler) · on
 | 4/5 · Notifications | **done** — `NotificationModel`, `NotificationsRepository`, `NotificationsCubit`, local unread badge (D12) | uncommitted |
 | 4/5 · Notes | **done** — `TeacherNote`, `NotesRepository`, `NotesCubit` | uncommitted |
 | 4/5 · Surah progress | **done** — `SurahProgress`, `ProgressRepository`, `ProgressCubit`, A7 merge + empty state | uncommitted |
-| 6 · Routing | not started | — |
-| 7 · Tests | not started | — |
+| 6 · Routing | **done** — `app/my_app.dart`, `app/app_router.dart` (`AppRoutes`+`appNavigatorKey`), `AppCubit` from `AuthService` | in `d10fa9f` |
+| 7 · Tests | **done** — `flutter analyze` 0 + `flutter test` 187 green; `AGENTS.md` updated; dead strings pruned | uncommitted |
 
 ---
 

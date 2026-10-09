@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../app/app_router.dart';
 import '../../app/injection.dart';
 import '../../core/constants/app_dimensions.dart';
 import '../../core/constants/app_strings.dart';
@@ -33,7 +34,7 @@ class OtpVerificationScreen extends StatelessWidget {
         child: BlocListener<OtpCubit, OtpState>(
           listener: (context, state) {
             if (state.status == OtpStatus.success) {
-              Navigator.of(context).pushReplacementNamed('/select_child');
+              Navigator.of(context).pushReplacementNamed(AppRoutes.selectChild);
             } else if (state.status == OtpStatus.failure &&
                 state.errorMessage != null) {
               ScaffoldMessenger.of(context).showSnackBar(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 
+import '../../app/app_router.dart';
 import '../../core/services/storage_service.dart';
 import '../../cubits/onboarding/onboarding_cubit.dart';
 import '../../cubits/onboarding/onboarding_state.dart';
@@ -39,7 +40,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _finishOnboarding(BuildContext context) async {
     await context.read<OnboardingCubit>().completeOnboarding();
     if (!context.mounted) return;
-    Navigator.of(context).pushReplacementNamed('/login');
+    Navigator.of(context).pushReplacementNamed(AppRoutes.login);
   }
 
   @override

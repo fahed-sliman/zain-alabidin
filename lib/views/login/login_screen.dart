@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../app/app_router.dart';
 import '../../app/injection.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../core/constants/app_dimensions.dart';
@@ -26,7 +27,7 @@ class LoginScreen extends StatelessWidget {
           listener: (context, state) {
             if (state.status == LoginStatus.success) {
               Navigator.of(context).pushReplacementNamed(
-                '/otp-verification',
+                AppRoutes.otpVerification,
                 arguments: state.email,
               );
             } else if (state.status == LoginStatus.failure &&
