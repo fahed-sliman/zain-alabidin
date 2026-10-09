@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
-import '../../../models/dashboard_model.dart';
+import '../../../models/course_model.dart';
 import '../../shared/widgets/app_card.dart';
 
 class CourseCard extends StatelessWidget {
@@ -26,7 +26,10 @@ class CourseCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.activeGreenBg,
                   borderRadius: BorderRadius.circular(6),
@@ -67,7 +70,7 @@ class CourseCard extends StatelessWidget {
           ),
           const SizedBox(height: AppDimensions.p10),
           Text(
-            course.teacherName,
+            course.type,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(

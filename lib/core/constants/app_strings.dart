@@ -4,36 +4,29 @@ class AppStrings {
   // App General
   static const String appName = 'مسجدي';
   static const String salam = 'السلام عليكم';
-  static const String welcomeBack = 'مرحباً بك';
   static const String retry = 'إعادة المحاولة';
   static const String errorOccurred = 'حدث خطأ ما، يرجى المحاولة لاحقاً';
+  static const String errorNetwork =
+      'تعذّر الاتصال بالخادم، يرجى التحقق من الإنترنت';
+  static const String errorTimeout = 'انتهت مهلة الاتصال بالخادم';
+  static const String errorServer = 'حدث خطأ في الخادم، يرجى المحاولة لاحقاً';
+  static const String errorUnauthorized =
+      'انتهت الجلسة، يرجى تسجيل الدخول من جديد';
+  static const String errorBadRequest = 'البيانات المُرسلة غير صحيحة';
+  static const String errorNotFound = 'العنصر المطلوب غير موجود';
+  static const String errorNoAccessToken = 'لم يتم استلام رمز الوصول';
   static const String loading = 'جارٍ التحميل...';
   static const String viewAll = 'عرض الكل';
-  static const String continueAction = 'متابعة';
   static const String back = 'رجوع';
-  static const String featureComingSoon = 'هذه الميزة قيد التطوير';
 
   // Onboarding
   static const String skip = 'تخطي';
   static const String next = 'التالي';
   static const String startNow = 'ابدأ الآن';
-  static const String onboarding1Title = 'متابعة يومية دقيقة';
-  static const String onboarding1Desc =
-      'تابع تقدم أطفالك في حفظ وتلاوة القرآن الكريم أولاً بأول مع تقارير شاملة وملاحظات فورية من المعلمين';
-  static const String onboarding2Title = 'دورات وأنشطة المسجد';
-  static const String onboarding2Desc =
-      'سجّل أبناءك بسهولة في الحلقات القرآنية والأنشطة الإيمانية والتربوية المقامة في المسجد';
-  static const String onboarding3Title = 'تواصل مستمر مع المسجد';
-  static const String onboarding3Desc =
-      'ابق على اطلاع بجميع إعلانات وفعاليات وجداول حلقات المسجد بكل يسر وسهولة';
 
   // Login
-  static const String loginSubtitle = 'أهلاً بك مجدداً في تطبيق مسجدي';
   static const String loginScreenSubtitle =
       'سجّل الدخول لمتابعة رحلتك في دورات القرآن';
-  static const String parentPortal = 'بوابة ولي الأمر';
-  static const String enterEmailPrompt =
-      'يرجى إدخال بريدك الإلكتروني لتسجيل الدخول ومتابعة تقدم أبنائك';
   static const String emailLabel = 'البريد الإلكتروني';
   static const String emailHint = 'example@email.com';
   static const String sendOtp = 'إرسال رمز التحقق';
@@ -48,66 +41,29 @@ class AppStrings {
       'أدخل الرمز المكون من 6 أرقام المرسل إلى';
   static const String verifyButton = 'تأكيد الرمز';
   static const String resendCode = 'إعادة إرسال الرمز';
-  static const String resendIn = 'إعادة الإرسال خلال';
   static const String otpNotReceived = 'لم يصلك الرمز؟';
   static const String otpInvalidError =
       'رمز التحقق غير صحيح، يرجى المحاولة مجدداً';
-  static const String secondsSuffix = 'ثانية';
 
   // Select Child
   static const String selectChildTitle = 'اختر الابن';
   static const String selectChildSubtitle =
       'حدد الابن الذي ترغب في متابعة نشاطاته اليوم';
-  static const String switchChildPrompt =
-      'يمكنك التبديل بين الأبناء بسهولة في أي وقت';
-  static const String currentLevel = 'المستوى الحالي';
-  static const String memorizedSurahs = 'السور المحفوظة';
-  static const String surahUnit = 'سورة';
-  static const String pageUnit = 'صفحة';
-  static const String partUnit = 'جزء';
 
   // Home Screen
   static const String progress = 'التقدم';
-  static const String todayRecitation = 'تسميع اليوم';
-  static const String memorizationProgress = 'نسبة حفظ القرآن';
-  static const String weeklyAttendance = 'نسبة الحضور الأسبوعي';
-  static const String myCourses = 'الحلقات والدورات';
   static const String latestAnnouncements = 'آخر الإعلانات';
-  static const String lastRecitation = 'آخر تسميع';
-  static const String rating = 'التقييم';
   static const String noData = 'لا توجد بيانات حالياً';
-  static const String changeChild = 'تغيير الابن';
   static const String surah = 'سورة';
   static const String fromAyah = 'من آية';
   static const String toAyah = 'إلى آية';
 
   // Recitation Screen
-  static const String recitationScreenTitle = 'سجل التسميع والمتابعة';
-  static const String totalPagesRead = 'الصفحات المنجزة';
-  static const String totalSurahsMemorized = 'السور المحفوظة';
-  static const String averageRating = 'متوسط التقييم';
-  static const String allSurahs = 'جميع السور';
   static const String allStatuses = 'جميع التقييمات';
-  static const String teacherNotes = 'ملاحظات المعلم';
-  static const String teacher = 'المعلم';
-  static const String recitationDate = 'تاريخ التسميع';
-  static const String excellent = 'ممتاز';
-  static const String veryGood = 'جيد جداً';
-  static const String good = 'جيد';
-  static const String needsPractice = 'يحتاج مراجعة';
-  static const String filter = 'تصفية';
 
   // Courses Screen
   static const String coursesScreenTitle = 'الدورات';
   static const String activeCoursesTab = 'دوراتي الحالية';
-  static const String availableCoursesTab = 'الدورات المتاحة';
-  static const String courseTeacher = 'الأستاذ';
-  static const String courseSchedule = 'المواعيد';
-  static const String courseProgress = 'نسبة الإنجاز';
-  static const String enrollButton = 'التسجيل في الدورة';
-  static const String enrolled = 'مسجل بالفعل';
-  static const String courseCompleted = 'مكتملة';
-  static const String courseOngoing = 'جارية';
 
   // Attendance Screen
   static const String attendanceScreenTitle = 'الحضور';
@@ -115,12 +71,10 @@ class AppStrings {
   static const String attendanceAchievement = 'ملخص الحضور';
   static const String attendanceRate = 'نسبة الحضور';
   static const String attendanceLog = 'سجل الحضور';
-  static const String allSessions = 'جميع الحلقات';
   static const String present = 'حاضر';
   static const String absent = 'غائب';
   static const String late = 'متأخر';
   static const String noAttendanceData = 'لا يوجد سجل حضور حالياً';
-  static const String clearFilters = 'مسح التصفية';
 
   // Announcements Screen
   static const String announcementsScreenTitle = 'إعلانات المسجد';
@@ -134,18 +88,80 @@ class AppStrings {
   static const String profileScreenTitle = 'الملف الشخصي';
   static const String childrenSection = 'أبنائي';
   static const String registrationDate = 'تاريخ التسجيل';
-  static const String accountSection = 'الحساب';
 
   static const String settingsSection = 'الإعدادات';
-  static const String appearance = 'المظهر';
   static const String darkMode = 'الوضع الليلي';
   static const String darkModeSubtitle = 'تفعيل المظهر الداكن للتطبيق';
-  static const String parentRole = 'حساب ولي الأمر';
   static const String logout = 'تسجيل الخروج';
   static const String logoutConfirmTitle = 'تسجيل الخروج';
   static const String logoutConfirmMessage = 'هل تريد تسجيل الخروج من الحساب؟';
   static const String cancel = 'إلغاء';
   static const String confirm = 'تأكيد';
+
+  // Shared UI
+  static const String filterCourses = 'الدورة';
+  static const String filterDate = 'التاريخ';
+  static const String filterStatus = 'الحالة';
+  static const String allCourses = 'الكل';
+  static const String statusActive = 'نشط';
+  static const String statusInactive = 'غير نشط';
+
+  // Account info card
+  static const String accountInfo = 'معلومات الحساب';
+  static const String parentNameLabel = 'اسم ولي الأمر';
+
+  // Home
+  static const String reciteAyahs = 'تسميع الآيات:';
+  static const String latestRecitationTitle = 'التسميع الأخير';
+  static const String homeworkTitle = 'الوظيفة';
+  static const String ayahFromPrefix = 'من الآية';
+  static const String ayahToPrefix = 'إلى الآية';
+  static const String noCourses = 'لا توجد دورات حالياً';
+  static const String homeFailed = 'تعذر تحميل الصفحة الرئيسية';
+
+  // Login
+  static const String otpInfoNote = 'سيصلك رمز تحقق على بريدك الإلكتروني';
+
+  // Recitation
+  static const String recitationLog = 'سجل التسميع';
+  static const String chooseSurah = 'اختر السورة';
+  static const String chooseDate = 'اختر التاريخ';
+  static const String allOption = 'الكل';
+  static const String today = 'اليوم';
+  static const String gradePrefix = 'بتقدير:';
+  static const String teacherNoteLabel = 'ملاحظة المعلم:';
+  static const String achievementTitle = 'الإنجاز في الحفظ';
+  static const String totalAyahsLabel = 'عدد الآيات';
+  static const String totalPagesLabel = 'عدد الصفحات';
+  static const String totalSurahsLabel = 'عدد السور';
+  static const String viewSurahs = 'عرض السور';
+  static const String ayahUnit = 'آية';
+  static const String surahCompleted = 'مكتملة';
+  static const String noSurahProgress = 'لا يوجد تقدم في السور حالياً';
+
+  // Courses
+  static const String schedulePrefix = 'التوقيت:';
+  static const String enrolledLabel = 'تم التسجيل';
+  static const String notEnrolledLabel = 'غير مسجل';
+  static const String quranCoursesTab = 'دورات القرآن';
+  static const String scientificCoursesTab = 'الدورات العلمية';
+
+  // Attendance
+  static const String presentDays = 'الحضور';
+  static const String absenceDays = 'الغياب';
+  static const String lateDays = 'التأخير';
+
+  // Notes
+  static const String notesTitle = 'الملاحظات';
+  static const String noteFromPrefix = 'ملاحظة من:';
+  static const String noNotes = 'لا توجد ملاحظات حالياً';
+
+  // Notifications
+  static const String notificationsTitle = 'الإشعارات';
+  static const String noNotifications = 'لا توجد إشعارات حالياً';
+
+  // Surah progress
+  static const String savedSurahsTitle = 'السور المحفوظة';
 
   // Navigation
   static const String navHome = 'الرئيسية';

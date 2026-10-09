@@ -19,10 +19,14 @@ class OtpInputCard extends StatefulWidget {
 }
 
 class _OtpInputCardState extends State<OtpInputCard> {
-  final List<TextEditingController> _controllers =
-      List.generate(OtpCubit.codeLength, (_) => TextEditingController());
-  final List<FocusNode> _focusNodes =
-      List.generate(OtpCubit.codeLength, (_) => FocusNode());
+  final List<TextEditingController> _controllers = List.generate(
+    OtpCubit.codeLength,
+    (_) => TextEditingController(),
+  );
+  final List<FocusNode> _focusNodes = List.generate(
+    OtpCubit.codeLength,
+    (_) => FocusNode(),
+  );
 
   void _onCodeChanged() {
     final code = _controllers.map((e) => e.text).join();
@@ -44,7 +48,9 @@ class _OtpInputCardState extends State<OtpInputCard> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final inputFillColor = isDark ? AppColors.darkCardBackground : Colors.white;
-    final inputBorderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final inputBorderColor = isDark
+        ? AppColors.darkBorder
+        : AppColors.lightBorder;
 
     return AppCard(
       padding: const EdgeInsets.all(AppDimensions.p20),
@@ -111,11 +117,18 @@ class _OtpInputCardState extends State<OtpInputCard> {
                       fillColor: inputFillColor,
                       contentPadding: EdgeInsets.zero,
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(AppDimensions.radiusM),
-                        borderSide: BorderSide(color: inputBorderColor, width: 1.5),
+                        borderRadius: BorderRadius.circular(
+                          AppDimensions.radiusM,
+                        ),
+                        borderSide: BorderSide(
+                          color: inputBorderColor,
+                          width: 1.5,
+                        ),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(AppDimensions.radiusM),
+                        borderRadius: BorderRadius.circular(
+                          AppDimensions.radiusM,
+                        ),
                         borderSide: const BorderSide(
                           color: AppColors.primary,
                           width: 2,
@@ -123,8 +136,7 @@ class _OtpInputCardState extends State<OtpInputCard> {
                       ),
                     ),
                     onChanged: (value) {
-                      if (value.isNotEmpty &&
-                          index < OtpCubit.codeLength - 1) {
+                      if (value.isNotEmpty && index < OtpCubit.codeLength - 1) {
                         _focusNodes[index + 1].requestFocus();
                       } else if (value.isEmpty && index > 0) {
                         _focusNodes[index - 1].requestFocus();
@@ -152,7 +164,9 @@ class _OtpInputCardState extends State<OtpInputCard> {
                         '${AppStrings.otpNotReceived} ',
                         style: TextStyle(
                           fontSize: 12,
-                          color: isDark ? AppColors.textMutedDark : AppColors.textMuted,
+                          color: isDark
+                              ? AppColors.textMutedDark
+                              : AppColors.textMuted,
                         ),
                       ),
                       GestureDetector(
@@ -164,7 +178,9 @@ class _OtpInputCardState extends State<OtpInputCard> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: state.canResend ? AppColors.primary : Colors.grey,
+                            color: state.canResend
+                                ? AppColors.primary
+                                : Colors.grey,
                           ),
                         ),
                       ),
@@ -175,7 +191,9 @@ class _OtpInputCardState extends State<OtpInputCard> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? AppColors.textMutedDark : AppColors.textMuted,
+                      color: isDark
+                          ? AppColors.textMutedDark
+                          : AppColors.textMuted,
                     ),
                   ),
                 ],

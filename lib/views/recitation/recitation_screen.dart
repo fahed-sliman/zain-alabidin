@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../core/constants/app_colors.dart';
+
 import '../../core/constants/app_dimensions.dart';
 import '../../core/constants/app_strings.dart';
+import '../../core/utils/date_time_ext.dart';
 import '../../cubits/recitation/recitation_cubit.dart';
 import '../../cubits/recitation/recitation_state.dart';
-import '../shared/widgets/app_header_bar.dart';
-import '../shared/widgets/background_scaffold.dart';
-import 'widgets/recitation_record_card.dart';
+import '../shared/widgets/app_empty_state.dart';
+import '../shared/widgets/app_error_state.dart';
+import '../shared/widgets/app_loading.dart';
+import '../shared/widgets/app_screen_scaffold.dart';
+import '../shared/widgets/app_section_title.dart';
+import 'widgets/filter_row.dart';
+import 'widgets/record_list.dart';
 import 'widgets/summary_card.dart';
 
 class RecitationScreen extends StatefulWidget {
@@ -24,131 +29,139 @@ class _RecitationScreenState extends State<RecitationScreen> {
     context.read<RecitationCubit>().fetchRecitationData();
   }
 
+  Future<void> _pickSurah(RecitationState state) async {
+    final cubit = context.read<RecitationCubit>();
+    final choice = await showModalBottomSheet<String?>(
+      context: context,
+      builder: (sheetContext) => _OptionSheet(
+        title: AppStrings.chooseSurah,
+        options: state.surahNames,
+      ),
+    );
+    cubit.filterByName(choice);
+  }
+
+  Future<void> _pickDate() async {
+    final cubit = context.read<RecitationCubit>();
+    final now = DateTime.now();
+    final choices = List.generate(
+      7,
+      (index) => now.subtract(Duration(days: index)),
+    );
+    final labels = choices.map((date) => displayDate(isoDate(date))).toList();
+
+    final choice = await showModalBottomSheet<String?>(
+      context: context,
+      builder: (sheetContext) =>
+          _OptionSheet(title: AppStrings.chooseDate, options: labels),
+    );
+
+    if (choice == null) {
+      await cubit.filterByDate(null);
+      return;
+    }
+
+    final index = labels.indexOf(choice);
+    if (index >= 0) {
+      await cubit.filterByDate(isoDate(choices[index]));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    return AppScreenScaffold(
+      title: AppStrings.navRecitation,
+      body: BlocBuilder<RecitationCubit, RecitationState>(
+        builder: (context, state) {
+          if (state.status == RecitationStatus.loading ||
+              state.status == RecitationStatus.initial) {
+            return const AppLoading();
+          }
 
-    return BackgroundScaffold(
-      showBackground: true,
-      child: Column(
-        children: [
-          const AppHeaderBar(
-            title: AppStrings.navRecitation,
-            centerTitle: true,
-          ),
-          Expanded(
-            child: BlocBuilder<RecitationCubit, RecitationState>(
-              builder: (context, state) {
-                if (state.status == RecitationStatus.loading) {
-                  return const Center(child: CircularProgressIndicator());
-                }
+          if (state.status == RecitationStatus.failure) {
+            return AppErrorState(
+              message: state.failure?.message ?? AppStrings.errorOccurred,
+              onRetry: () =>
+                  context.read<RecitationCubit>().fetchRecitationData(),
+            );
+          }
 
-                final data = state.data;
-                if (data == null) {
-                  return const Center(child: Text(AppStrings.noData));
-                }
-
-                return SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.all(AppDimensions.p16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Dropdown Filters
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'تصفية النتائج',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: isDark
-                                  ? AppColors.textMutedDark
-                                  : AppColors.textMuted,
-                            ),
-                          ),
-                          Row(
-                            children: [
-                              _buildFilterDropdown('الدورة', isDark),
-                              const SizedBox(width: AppDimensions.p8),
-                              _buildFilterDropdown('التاريخ', isDark),
-                            ],
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: AppDimensions.p16),
-
-                      // Section 1: Achievement Summary
-                      SummaryCard(
-                        summary: data.summary,
-                        onViewSurahsTap: () {
-                          Navigator.of(context).pushNamed('/surah-list');
-                        },
-                      ),
-
-                      const SizedBox(height: AppDimensions.p24),
-
-                      // Section 2: Recitation Log Title
-                      Text(
-                        'سجل التسميع',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : AppColors.primary,
-                        ),
-                      ),
-
-                      const SizedBox(height: AppDimensions.p12),
-
-                      // Section 3: Records List
-                      ListView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: data.records.length,
-                        itemBuilder: (context, index) {
-                          return RecitationRecordCard(
-                            record: data.records[index],
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                );
-              },
+          return SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.all(AppDimensions.p16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                RecitationFiltersRow(
+                  selectedCourse: state.selectedCourse,
+                  selectedDate: state.selectedDate == null
+                      ? null
+                      : displayDate(state.selectedDate),
+                  onCourseTap: () => _pickSurah(state),
+                  onDateTap: _pickDate,
+                ),
+                const SizedBox(height: AppDimensions.p16),
+                SummaryCard(
+                  summary: state.data.summary,
+                  onViewSurahsTap: () {
+                    Navigator.of(context).pushNamed('/surah-list');
+                  },
+                ),
+                const SizedBox(height: AppDimensions.p24),
+                const AppSectionTitle(title: AppStrings.recitationLog),
+                const SizedBox(height: AppDimensions.p12),
+                if (state.records.isEmpty)
+                  const AppEmptyState(
+                    message: AppStrings.noData,
+                    icon: Icons.menu_book_outlined,
+                  )
+                else
+                  RecitationRecordList(records: state.records),
+              ],
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
+}
 
-  Widget _buildFilterDropdown(String label, bool isDark) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkCardBackground : Colors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusS),
-        border: Border.all(
-          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-        ),
-      ),
-      child: Row(
+/// Shared bottom-sheet list used by the recitation filters. Pops `null` when
+/// the "الكل" row (or the backdrop) is chosen.
+class _OptionSheet extends StatelessWidget {
+  final String title;
+  final List<String> options;
+
+  const _OptionSheet({required this.title, required this.options});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return SafeArea(
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.arrow_drop_down,
-            color: isDark ? AppColors.textMutedDark : AppColors.textMuted,
-            size: 18,
+          Padding(
+            padding: const EdgeInsets.all(AppDimensions.p16),
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            ),
           ),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              color: isDark ? AppColors.textLight : AppColors.textDark,
+          Flexible(
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: options.length + 1,
+              itemBuilder: (context, index) {
+                final isAll = index == 0;
+                final entry = isAll ? AppStrings.allOption : options[index - 1];
+                return ListTile(
+                  title: Text(entry),
+                  textColor: isDark ? Colors.white : null,
+                  onTap: () => Navigator.of(context).pop(isAll ? null : entry),
+                );
+              },
             ),
           ),
         ],

@@ -37,7 +37,9 @@ class LogoHeader extends StatelessWidget {
                   width: 260,
                   height: 260,
                   decoration: BoxDecoration(
-                    color: isDark ? AppColors.darkCardBackground : AppColors.circleBgColor,
+                    color: isDark
+                        ? AppColors.darkCardBackground
+                        : AppColors.circleBgColor,
                     shape: BoxShape.circle,
                   ),
                   child: Stack(

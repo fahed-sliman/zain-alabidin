@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../core/constants/app_dimensions.dart';
 import '../../core/constants/app_strings.dart';
 import '../../cubits/courses/courses_cubit.dart';
 import '../../cubits/courses/courses_state.dart';
-import '../shared/widgets/background_scaffold.dart';
+import '../shared/widgets/app_empty_state.dart';
+import '../shared/widgets/app_error_state.dart';
+import '../shared/widgets/app_loading.dart';
+import '../shared/widgets/app_screen_scaffold.dart';
 import 'widgets/course_item_card.dart';
 import 'widgets/course_tab_switch.dart';
-import 'widgets/courses_header.dart';
 
 class CoursesScreen extends StatefulWidget {
   const CoursesScreen({super.key});
@@ -24,40 +28,42 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BackgroundScaffold(
-      showBackground: true,
+    return AppScreenScaffold(
+      title: AppStrings.coursesScreenTitle,
+      onBack: () => Navigator.pop(context),
       resizeToAvoidBottomInset: false,
-      child: Column(
-        children: [
-          // Header Widget
-          CoursesHeader(
-            title: AppStrings.coursesScreenTitle,
-            onBackTap: () => Navigator.pop(context),
-            centerTitle: true,
-          ),
+      body: BlocBuilder<CoursesCubit, CoursesState>(
+        builder: (context, state) {
+          if (state.status == CoursesStatus.loading ||
+              state.status == CoursesStatus.initial) {
+            return const AppLoading();
+          }
 
-          // Scrollable Content
-          Expanded(
-            child: BlocBuilder<CoursesCubit, CoursesState>(
-              builder: (context, state) {
-                if (state.status == CoursesStatus.loading) {
-                  return const Center(child: CircularProgressIndicator());
-                }
+          if (state.status == CoursesStatus.failure) {
+            return AppErrorState(
+              message: state.failure?.message ?? AppStrings.errorOccurred,
+              onRetry: () => context.read<CoursesCubit>().fetchCourses(),
+            );
+          }
 
-                return Column(
-                  children: [
-                    // Quran vs Scientific Tab Toggle
-                    CourseTabSwitch(
-                      selectedTab: state.selectedTab,
-                      onTabChanged: (tab) {
-                        context.read<CoursesCubit>().changeTab(tab);
-                      },
-                    ),
-
-                    // List of filtered course cards
-                    Expanded(
-                      child: ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+          return Column(
+            children: [
+              CourseTabSwitch(
+                selectedTab: state.selectedTab,
+                onTabChanged: (tab) {
+                  context.read<CoursesCubit>().changeTab(tab);
+                },
+              ),
+              Expanded(
+                child: state.filteredCourses.isEmpty
+                    ? const AppEmptyState(
+                        message: AppStrings.noCourses,
+                        icon: Icons.menu_book_outlined,
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppDimensions.p16,
+                        ),
                         physics: const BouncingScrollPhysics(),
                         itemCount: state.filteredCourses.length,
                         itemBuilder: (context, index) {
@@ -66,13 +72,10 @@ class _CoursesScreenState extends State<CoursesScreen> {
                           );
                         },
                       ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }

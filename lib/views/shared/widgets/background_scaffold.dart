@@ -26,10 +26,13 @@ class BackgroundScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgAsset = isDark ? AppAssets.loginBackgroundDark : AppAssets.loginBackground;
+    final bgAsset = isDark
+        ? AppAssets.loginBackgroundDark
+        : AppAssets.loginBackground;
 
     return Scaffold(
-      backgroundColor: backgroundColor ?? Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor:
+          backgroundColor ?? Theme.of(context).scaffoldBackgroundColor,
       appBar: appBar,
       bottomNavigationBar: bottomNavigationBar,
       floatingActionButton: floatingActionButton,
@@ -38,20 +41,11 @@ class BackgroundScaffold extends StatelessWidget {
       body: showBackground
           ? Stack(
               children: [
-                Positioned.fill(
-                  child: Image.asset(
-                    bgAsset,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                SafeArea(
-                  child: child,
-                ),
+                Positioned.fill(child: Image.asset(bgAsset, fit: BoxFit.cover)),
+                SafeArea(child: child),
               ],
             )
-          : SafeArea(
-              child: child,
-            ),
+          : SafeArea(child: child),
     );
   }
 }

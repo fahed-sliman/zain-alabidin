@@ -1,55 +1,53 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../models/recitation_model.dart';
+
+import '../../core/constants/app_strings.dart';
+import '../../core/errors/app_exception.dart';
+import '../../core/errors/failure.dart';
+import '../../data/repositories/recitation_repository.dart';
 import 'recitation_state.dart';
 
 class RecitationCubit extends Cubit<RecitationState> {
-  RecitationCubit() : super(const RecitationState());
+  final RecitationRepository _recitationRepository;
+
+  RecitationCubit({required RecitationRepository recitationRepository})
+    : _recitationRepository = recitationRepository,
+      super(const RecitationState());
 
   Future<void> fetchRecitationData() async {
     emit(state.copyWith(status: RecitationStatus.loading));
 
-    await Future.delayed(const Duration(milliseconds: 400));
+    try {
+      final data = await _recitationRepository.fetchPage(
+        date: state.selectedDate,
+      );
+      emit(state.copyWith(status: RecitationStatus.success, data: data));
+    } on AppException catch (error) {
+      emit(
+        state.copyWith(
+          status: RecitationStatus.failure,
+          failure: error.failure,
+        ),
+      );
+    } catch (_) {
+      emit(
+        state.copyWith(
+          status: RecitationStatus.failure,
+          failure: const Failure(AppStrings.errorOccurred),
+        ),
+      );
+    }
+  }
 
-    // Mock Data Matching UI
-    const mockData = RecitationPageData(
-      summary: RecitationSummary(
-        totalAyahs: 480,
-        totalPages: 24,
-        totalSurahs: 3,
-      ),
-      records: [
-        RecitationRecord(
-          id: '1',
-          surahName: 'سورة البقرة',
-          date: '17/9/2026',
-          ayatsRange: 'من الآية 1 إلى الآية 10 (10 آيات)',
-          rating: '10/9',
-          teacherNote: 'قراءة ممتازة مع مراعاة الغنة وأحكام النون الساكنة والتنوين.',
-        ),
-        RecitationRecord(
-          id: '2',
-          surahName: 'سورة الفاتحة',
-          date: '15/9/2026',
-          ayatsRange: 'من الآية 1 إلى الآية 7 (7 آيات)',
-          rating: '10/4',
-          teacherNote: null,
-        ),
-      ],
+  /// Name filter only — no request, the list is filtered locally (D14).
+  void filterByName(String? surahName) {
+    emit(
+      state.copyWith(selectedCourse: surahName, clearCourse: surahName == null),
     );
-
-    emit(state.copyWith(
-      status: RecitationStatus.success,
-      data: mockData,
-    ));
   }
 
-  void filterByCourse(String? course) {
-    emit(state.copyWith(selectedCourse: course));
-    fetchRecitationData();
-  }
-
-  void filterByDate(String? date) {
-    emit(state.copyWith(selectedDate: date));
-    fetchRecitationData();
+  /// The only server-side filter: re-fetches `?date=`.
+  Future<void> filterByDate(String? date) async {
+    emit(state.copyWith(selectedDate: date, clearDate: date == null));
+    await fetchRecitationData();
   }
 }

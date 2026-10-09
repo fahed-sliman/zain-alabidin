@@ -1,58 +1,64 @@
 import 'package:equatable/equatable.dart';
 
+import '../../core/errors/failure.dart';
 import '../../models/attendance_model.dart';
+import '../../models/course_model.dart';
 
 enum AttendanceStatus { initial, loading, success, failure }
 
 class AttendanceState extends Equatable {
   final AttendanceStatus status;
-  final AttendancePageData? data;
-  final String? selectedSession;
+  final AttendancePageData data;
+
+  /// Course options for the filter chip (D8) — loaded from the courses
+  /// endpoints, not from the attendance payload.
+  final List<CourseModel> courses;
+  final String? selectedCourseId;
   final AttendanceKind? selectedKind;
-  final String? errorMessage;
+  final Failure? failure;
 
   const AttendanceState({
     this.status = AttendanceStatus.initial,
-    this.data,
-    this.selectedSession,
+    this.data = const AttendancePageData.empty(),
+    this.courses = const [],
+    this.selectedCourseId,
     this.selectedKind,
-    this.errorMessage,
+    this.failure,
   });
 
-  /// Distinct session names available in the loaded data, for the filter chips.
-  List<String> get sessions {
-    final all = data?.records ?? const <AttendanceRecord>[];
-    final names = <String>[];
-    for (final record in all) {
-      if (!names.contains(record.sessionName)) {
-        names.add(record.sessionName);
-      }
-    }
-    return names;
+  /// Status is the only client-side filter; course re-queries the server.
+  List<AttendanceRecord> get filteredRecords {
+    if (selectedKind == null) return data.records;
+    return data.records.where((record) => record.kind == selectedKind).toList();
   }
 
-  List<AttendanceRecord> get filteredRecords {
-    final all = data?.records ?? const <AttendanceRecord>[];
-    return all
-        .where(
-          (record) =>
-              (selectedSession == null || record.sessionName == selectedSession) &&
-              (selectedKind == null || record.kind == selectedKind),
-        )
-        .toList();
+  String? get selectedCourseName {
+    if (selectedCourseId == null) return null;
+    for (final course in courses) {
+      if (course.id == selectedCourseId) return course.name;
+    }
+    return null;
   }
 
   AttendanceState copyWith({
     AttendanceStatus? status,
     AttendancePageData? data,
-    String? errorMessage,
+    List<CourseModel>? courses,
+    String? selectedCourseId,
+    AttendanceKind? selectedKind,
+    Failure? failure,
+    bool clearCourse = false,
+    bool clearKind = false,
   }) {
     return AttendanceState(
       status: status ?? this.status,
       data: data ?? this.data,
-      selectedSession: selectedSession,
-      selectedKind: selectedKind,
-      errorMessage: errorMessage,
+      courses: courses ?? this.courses,
+      selectedCourseId: clearCourse
+          ? null
+          : selectedCourseId ?? this.selectedCourseId,
+      selectedKind: clearKind ? null : selectedKind ?? this.selectedKind,
+      failure: failure,
     );
   }
 
@@ -60,8 +66,9 @@ class AttendanceState extends Equatable {
   List<Object?> get props => [
     status,
     data,
-    selectedSession,
+    courses,
+    selectedCourseId,
     selectedKind,
-    errorMessage,
+    failure,
   ];
 }

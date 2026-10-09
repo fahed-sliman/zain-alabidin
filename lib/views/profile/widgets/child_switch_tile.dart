@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
-import '../../../models/child_model.dart';
+import '../../../models/student_model.dart';
 import '../../shared/widgets/app_card.dart';
 
 /// Reusable row for a single child; tapping it switches the active child.
 class ChildSwitchTile extends StatelessWidget {
-  final ChildModel child;
+  final StudentModel child;
   final bool isSelected;
   final VoidCallback? onTap;
 
@@ -61,7 +61,7 @@ class ChildSwitchTile extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  child.name,
+                  child.displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -72,14 +72,16 @@ class ChildSwitchTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  child.level.isEmpty
-                      ? AppStrings.currentLevel
-                      : '${AppStrings.currentLevel}: ${child.level}',
+                  child.isActive
+                      ? AppStrings.statusActive
+                      : AppStrings.statusInactive,
                   style: TextStyle(
                     fontSize: 11,
-                    color: isDark
-                        ? AppColors.textMutedDark
-                        : AppColors.textMuted,
+                    color: child.isActive
+                        ? AppColors.primary
+                        : (isDark
+                              ? AppColors.textMutedDark
+                              : AppColors.textMuted),
                   ),
                 ),
               ],

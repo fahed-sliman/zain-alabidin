@@ -1,91 +1,119 @@
 import 'package:equatable/equatable.dart';
 
+import '../core/utils/date_time_ext.dart';
+import '../core/utils/json_reader.dart';
+
+/// `attendanceState` values (assumption A4).
 enum AttendanceKind { present, absent, late }
 
+AttendanceKind attendanceKindFrom(String raw) {
+  final normalized = raw.trim().toLowerCase();
+  if (normalized.contains('absent') || normalized.contains('غياب')) {
+    return AttendanceKind.absent;
+  }
+  if (normalized.contains('late') || normalized.contains('تأخر')) {
+    return AttendanceKind.late;
+  }
+  return AttendanceKind.present;
+}
+
 class AttendanceSummary extends Equatable {
-  final int attendanceRate;
-  final int totalSessions;
-  final int lateSessions;
-  final int absentSessions;
+  final int attendanceDays;
+  final int absenceDays;
+  final int latenessDays;
+  final double attendancePercentage;
 
   const AttendanceSummary({
-    required this.attendanceRate,
-    required this.totalSessions,
-    required this.lateSessions,
-    required this.absentSessions,
+    this.attendanceDays = 0,
+    this.absenceDays = 0,
+    this.latenessDays = 0,
+    this.attendancePercentage = 0,
   });
+
+  const AttendanceSummary.empty()
+    : attendanceDays = 0,
+      absenceDays = 0,
+      latenessDays = 0,
+      attendancePercentage = 0;
 
   factory AttendanceSummary.fromJson(Map<String, dynamic> json) {
     return AttendanceSummary(
-      attendanceRate: json['attendance_rate'] as int? ?? 0,
-      totalSessions: json['total_sessions'] as int? ?? 0,
-      lateSessions: json['late_sessions'] as int? ?? 0,
-      absentSessions: json['absent_sessions'] as int? ?? 0,
+      attendanceDays: jsonInt(json, ['attendanceDays', 'attendance_days']),
+      absenceDays: jsonInt(json, ['absenceDays', 'absence_days']),
+      latenessDays: jsonInt(json, ['latenessDays', 'lateness_days']),
+      attendancePercentage: jsonDouble(json, [
+        'attendancePercentage',
+        'attendance_percentage',
+      ]),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'attendance_rate': attendanceRate,
-      'total_sessions': totalSessions,
-      'late_sessions': lateSessions,
-      'absent_sessions': absentSessions,
+      'attendanceDays': attendanceDays,
+      'absenceDays': absenceDays,
+      'latenessDays': latenessDays,
+      'attendancePercentage': attendancePercentage,
     };
   }
 
   @override
   List<Object?> get props => [
-    attendanceRate,
-    totalSessions,
-    lateSessions,
-    absentSessions,
+    attendanceDays,
+    absenceDays,
+    latenessDays,
+    attendancePercentage,
   ];
 }
 
+/// `{courseName, courseSchedule, sessionDate, attendanceState}`.
 class AttendanceRecord extends Equatable {
-  final String id;
-  final String sessionName;
-  final String date;
+  final String courseName;
+  final String courseSchedule;
+  final String sessionDate;
   final AttendanceKind kind;
-  final String description;
 
   const AttendanceRecord({
-    required this.id,
-    required this.sessionName,
-    required this.date,
-    required this.kind,
-    this.description = '',
+    required this.courseName,
+    this.courseSchedule = '',
+    this.sessionDate = '',
+    this.kind = AttendanceKind.present,
   });
-
-  /// A late session was still attended, so the log shows it as present.
-  bool get isAttended =>
-      kind == AttendanceKind.present || kind == AttendanceKind.late;
 
   factory AttendanceRecord.fromJson(Map<String, dynamic> json) {
     return AttendanceRecord(
-      id: json['id'] as String? ?? '',
-      sessionName: json['session_name'] as String? ?? '',
-      date: json['date'] as String? ?? '',
-      kind: AttendanceKind.values.firstWhere(
-        (kind) => kind.name == json['kind'],
-        orElse: () => AttendanceKind.present,
+      courseName: jsonString(json, ['courseName', 'course_name']),
+      courseSchedule: jsonString(json, [
+        'courseSchedule',
+        'course_schedule',
+        'schedule',
+      ]),
+      sessionDate: displayDate(
+        jsonString(json, ['sessionDate', 'session_date', 'date']),
       ),
-      description: json['description'] as String? ?? '',
+      kind: attendanceKindFrom(
+        jsonString(json, ['attendanceState', 'attendance_state', 'state']),
+      ),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'id': id,
-      'session_name': sessionName,
-      'date': date,
-      'kind': kind.name,
-      'description': description,
+      'courseName': courseName,
+      'courseSchedule': courseSchedule,
+      'sessionDate': sessionDate,
+      'attendanceState': kind.name,
     };
   }
 
+  /// A late session still counts as attended.
+  bool get isAttended =>
+      kind == AttendanceKind.present || kind == AttendanceKind.late;
+
+  String get date => sessionDate;
+
   @override
-  List<Object?> get props => [id, sessionName, date, kind, description];
+  List<Object?> get props => [courseName, courseSchedule, sessionDate, kind];
 }
 
 class AttendancePageData extends Equatable {
@@ -93,18 +121,27 @@ class AttendancePageData extends Equatable {
   final List<AttendanceRecord> records;
 
   const AttendancePageData({
-    required this.summary,
-    required this.records,
+    this.summary = const AttendanceSummary.empty(),
+    this.records = const [],
   });
 
+  const AttendancePageData.empty()
+    : summary = const AttendanceSummary.empty(),
+      records = const [];
+
   factory AttendancePageData.fromJson(Map<String, dynamic> json) {
+    // Summary may arrive nested under `summary` or flattened at top level.
+    final summaryJson = json.containsKey('summary')
+        ? jsonObject(json, ['summary'])
+        : json;
+
     return AttendancePageData(
-      summary: AttendanceSummary.fromJson(
-        json['summary'] as Map<String, dynamic>? ?? {},
-      ),
-      records: (json['records'] as List<dynamic>? ?? [])
-          .map((e) => AttendanceRecord.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      summary: AttendanceSummary.fromJson(summaryJson),
+      records: jsonList(json, [
+        'records',
+        'attendances',
+        'items',
+      ]).map(AttendanceRecord.fromJson).toList(),
     );
   }
 

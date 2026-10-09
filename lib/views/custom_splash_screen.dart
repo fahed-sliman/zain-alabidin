@@ -6,7 +6,6 @@ import '../core/constants/app_assets.dart';
 import '../core/constants/app_colors.dart';
 import '../cubits/app/app_cubit.dart';
 import '../cubits/app/app_state.dart';
-import '../models/child_model.dart';
 
 class CustomSplashScreen extends StatefulWidget {
   const CustomSplashScreen({super.key});
@@ -36,14 +35,10 @@ class _CustomSplashScreenState extends State<CustomSplashScreen> {
         } else if (state is AppNavigateToSelectChild) {
           Navigator.of(context).pushReplacementNamed('/select_child');
         } else if (state is AppNavigateToHome) {
-          final child = ChildModel.mockById(state.childId);
-          if (child == null) {
+          if (state.childId.isEmpty) {
             Navigator.of(context).pushReplacementNamed('/select_child');
           } else {
-            Navigator.of(context).pushReplacementNamed(
-              '/home',
-              arguments: child,
-            );
+            Navigator.of(context).pushReplacementNamed('/home');
           }
         }
       },

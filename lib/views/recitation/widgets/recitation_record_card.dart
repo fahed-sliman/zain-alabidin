@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../models/recitation_model.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_date_badge.dart';
 
 class RecitationRecordCard extends StatelessWidget {
   final RecitationRecord record;
@@ -31,24 +33,7 @@ class RecitationRecordCard extends StatelessWidget {
                   color: isDark ? Colors.white : AppColors.textDark,
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white10 : AppColors.badgeChipBg,
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusS),
-                ),
-                child: Text(
-                  record.date,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white70 : AppColors.primary,
-                  ),
-                ),
-              ),
+              AppDateBadge(date: record.date),
             ],
           ),
           const SizedBox(height: AppDimensions.p10),
@@ -70,7 +55,7 @@ class RecitationRecordCard extends StatelessWidget {
                 text: TextSpan(
                   children: [
                     TextSpan(
-                      text: 'بتقدير: ',
+                      text: '${AppStrings.gradePrefix} ',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -83,9 +68,7 @@ class RecitationRecordCard extends StatelessWidget {
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
 
-                        color:
-                            ((double.tryParse(record.rating.toString()) ?? 0) <
-                                4)
+                        color: record.grade < 4
                             ? Colors.redAccent
                             : AppColors.primary,
                       ),
@@ -110,7 +93,7 @@ class RecitationRecordCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'ملاحظة المعلم:',
+                    AppStrings.teacherNoteLabel,
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,

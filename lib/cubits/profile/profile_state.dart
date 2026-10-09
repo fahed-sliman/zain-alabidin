@@ -1,41 +1,51 @@
 import 'package:equatable/equatable.dart';
 
-import '../../models/child_model.dart';
+import '../../core/errors/failure.dart';
 import '../../models/parent_model.dart';
+import '../../models/student_model.dart';
 
-enum ProfileStatus { initial, loading, success, childChanged, loggedOut }
+enum ProfileStatus {
+  initial,
+  loading,
+  success,
+  childChanged,
+  loggedOut,
+  failure,
+}
 
 class ProfileState extends Equatable {
   final ProfileStatus status;
   final ParentModel parent;
-  final List<ChildModel> children;
-  final ChildModel? selectedChild;
+  final List<StudentModel> children;
+  final StudentModel? selectedChild;
+  final Failure? failure;
 
   const ProfileState({
     this.status = ProfileStatus.initial,
-    this.parent = const ParentModel(
-      name: '',
-      email: '',
-      registrationDate: '',
-    ),
+    this.parent = const ParentModel.empty(),
     this.children = const [],
     this.selectedChild,
+    this.failure,
   });
 
   ProfileState copyWith({
     ProfileStatus? status,
     ParentModel? parent,
-    List<ChildModel>? children,
-    ChildModel? selectedChild,
+    List<StudentModel>? children,
+    StudentModel? selectedChild,
+    Failure? failure,
+    bool clearFailure = false,
+    bool clearChild = false,
   }) {
     return ProfileState(
       status: status ?? this.status,
       parent: parent ?? this.parent,
       children: children ?? this.children,
-      selectedChild: selectedChild ?? this.selectedChild,
+      selectedChild: clearChild ? null : selectedChild ?? this.selectedChild,
+      failure: clearFailure ? null : failure ?? this.failure,
     );
   }
 
   @override
-  List<Object?> get props => [status, parent, children, selectedChild];
+  List<Object?> get props => [status, parent, children, selectedChild, failure];
 }

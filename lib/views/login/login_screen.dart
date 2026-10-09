@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../app/injection.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../core/constants/app_dimensions.dart';
 import '../../core/constants/app_strings.dart';
 import '../../cubits/login/login_cubit.dart';
@@ -16,7 +18,7 @@ class LoginScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => LoginCubit(),
+      create: (_) => LoginCubit(authRepository: getIt<AuthRepository>()),
       child: BackgroundScaffold(
         showBackground: true,
         resizeToAvoidBottomInset: true,
@@ -40,14 +42,15 @@ class LoginScreen extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               return SingleChildScrollView(
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: constraints.maxHeight,
-                  ),
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: const IntrinsicHeight(
                     child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: AppDimensions.p24),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: AppDimensions.p24,
+                      ),
                       child: Column(
                         children: [
                           LogoHeader(

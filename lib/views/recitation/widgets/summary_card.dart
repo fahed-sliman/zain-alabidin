@@ -1,17 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../core/constants/app_strings.dart';
 import '../../../models/recitation_model.dart';
 
 class SummaryCard extends StatelessWidget {
   final RecitationSummary summary;
   final VoidCallback? onViewSurahsTap;
 
-  const SummaryCard({
-    super.key,
-    required this.summary,
-    this.onViewSurahsTap,
-  });
+  const SummaryCard({super.key, required this.summary, this.onViewSurahsTap});
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +22,7 @@ class SummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            'الإنجاز في الحفظ',
+            AppStrings.achievementTitle,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 16,
@@ -36,11 +33,20 @@ class SummaryCard extends StatelessWidget {
           const SizedBox(height: AppDimensions.p16),
           Row(
             children: [
-              _buildStatBox('${summary.totalAyahs}', 'عدد الآيات'),
+              _buildStatBox(
+                '${summary.totalAyahs}',
+                AppStrings.totalAyahsLabel,
+              ),
               const SizedBox(width: AppDimensions.p8),
-              _buildStatBox('${summary.totalPages}', 'عدد الصفحات'),
+              _buildStatBox(
+                '${summary.totalPages}',
+                AppStrings.totalPagesLabel,
+              ),
               const SizedBox(width: AppDimensions.p8),
-              _buildStatBox('${summary.totalSurahs}', 'عدد السور'),
+              _buildStatBox(
+                '${summary.totalSurahs}',
+                AppStrings.totalSurahsLabel,
+              ),
             ],
           ),
           const SizedBox(height: AppDimensions.p16),
@@ -56,7 +62,7 @@ class SummaryCard extends StatelessWidget {
               elevation: 0,
             ),
             child: const Text(
-              'عرض السور',
+              AppStrings.viewSurahs,
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
@@ -90,10 +96,7 @@ class SummaryCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               label,
-              style: const TextStyle(
-                fontSize: 11,
-                color: AppColors.accentGold,
-              ),
+              style: const TextStyle(fontSize: 11, color: AppColors.accentGold),
             ),
           ],
         ),

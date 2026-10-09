@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
-import '../../../models/dashboard_model.dart';
+import '../../../core/constants/app_strings.dart';
+import '../../../models/student_dashboard.dart';
 import '../../shared/widgets/app_card.dart';
 
 class ProgressCard extends StatelessWidget {
-  final RecitationTask task;
+  final String title;
+  final RecitationBrief brief;
 
-  const ProgressCard({super.key, required this.task});
+  const ProgressCard({super.key, required this.title, required this.brief});
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +23,7 @@ class ProgressCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
-            task.title,
+            title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -32,7 +34,7 @@ class ProgressCard extends StatelessWidget {
           ),
           const Spacer(),
           Text(
-            'تسميع الآيات:',
+            AppStrings.reciteAyahs,
             style: TextStyle(
               fontSize: 11,
               color: isDark ? AppColors.textMutedDark : AppColors.textMuted,
@@ -40,7 +42,7 @@ class ProgressCard extends StatelessWidget {
           ),
           const SizedBox(height: AppDimensions.p10),
           Text(
-            task.ayatsRange,
+            brief.ayatsRange,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -59,7 +61,7 @@ class ProgressCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppDimensions.radiusS),
             ),
             child: Text(
-              task.surahName,
+              brief.surahName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

@@ -98,7 +98,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             if (state.isLastPage) {
                               _finishOnboarding(context);
                             } else {
-                              context.read<OnboardingCubit>().nextPageRequested();
+                              context
+                                  .read<OnboardingCubit>()
+                                  .nextPageRequested();
                             }
                           },
                         ),

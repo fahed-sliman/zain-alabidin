@@ -1,22 +1,34 @@
 import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../core/constants/app_strings.dart';
+import '../../core/errors/app_exception.dart';
+import '../../core/services/auth_service.dart';
 import '../../core/services/storage_service.dart';
-import '../../models/parent_model.dart';
+import '../../data/repositories/auth_repository.dart';
 import 'otp_state.dart';
 
 class OtpCubit extends Cubit<OtpState> {
   /// Number of digits the verification code must contain.
   static const int codeLength = 6;
 
+  final AuthRepository _authRepository;
+  final AuthService? _authService;
   final StorageService? _storageService;
   final String? _email;
   Timer? _timer;
 
-  OtpCubit({StorageService? storageService, String? email})
-      : _storageService = storageService,
-        _email = email,
-        super(const OtpState()) {
+  OtpCubit({
+    required AuthRepository authRepository,
+    AuthService? authService,
+    StorageService? storageService,
+    String? email,
+  }) : _authRepository = authRepository,
+       _authService = authService,
+       _storageService = storageService,
+       _email = email,
+       super(const OtpState()) {
     _startResendTimer();
   }
 
@@ -38,9 +50,11 @@ class OtpCubit extends Cubit<OtpState> {
     });
   }
 
+  /// Resend re-uses `POST /users/login` — there is no dedicated endpoint (A1).
   Future<void> resendCode() async {
     if (!state.canResend) return;
     _startResendTimer();
+    await _requestOtp();
   }
 
   Future<void> verifyOtp() async {
@@ -54,28 +68,37 @@ class OtpCubit extends Cubit<OtpState> {
       return;
     }
 
+    final email = _email;
+    if (email == null || email.isEmpty) {
+      emit(
+        state.copyWith(
+          status: OtpStatus.failure,
+          errorMessage: AppStrings.errorOccurred,
+        ),
+      );
+      return;
+    }
+
     emit(state.copyWith(status: OtpStatus.loading));
 
     try {
-      await Future.delayed(const Duration(seconds: 1));
-      final storage = _storageService;
-      if (storage != null) {
-        // The parent name is supplied by the API later; until then a
-        // placeholder is stored so the profile always has a value.
-        if (storage.parentName.isEmpty) {
-          await storage.setParentName(ParentModel.defaultName);
-        }
-        final email = _email;
-        if (email != null && email.isNotEmpty) {
-          await storage.setParentEmail(email);
-        }
-        if (storage.registrationDate.isEmpty) {
-          await storage.setRegistrationDate(_today());
-        }
-        await storage.setLoggedIn(true);
-      }
+      final token = await _authRepository.verifyOtp(
+        email: email,
+        otp: state.otpCode,
+      );
+
+      await _authService?.writeToken(token);
+      await _storageService?.setLoggedIn(true);
+
       emit(state.copyWith(status: OtpStatus.success));
-    } catch (e) {
+    } on AppException catch (error) {
+      emit(
+        state.copyWith(
+          status: OtpStatus.failure,
+          errorMessage: error.failure.message,
+        ),
+      );
+    } catch (_) {
       emit(
         state.copyWith(
           status: OtpStatus.failure,
@@ -85,9 +108,19 @@ class OtpCubit extends Cubit<OtpState> {
     }
   }
 
-  String _today() {
-    final now = DateTime.now();
-    return '${now.day}/${now.month}/${now.year}';
+  Future<void> _requestOtp() async {
+    final email = _email;
+    if (email == null || email.isEmpty) return;
+    try {
+      await _authRepository.requestOtp(email: email);
+    } catch (_) {
+      emit(
+        state.copyWith(
+          status: OtpStatus.failure,
+          errorMessage: AppStrings.sendOtpError,
+        ),
+      );
+    }
   }
 
   @override

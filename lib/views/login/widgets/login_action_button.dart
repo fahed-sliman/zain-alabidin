@@ -21,11 +21,12 @@ class LoginActionButton extends StatelessWidget {
             AppButton(
               label: AppStrings.sendOtp,
               isLoading: isLoading,
-              onPressed: () => context.read<LoginCubit>().sendVerificationCode(),
+              onPressed: () =>
+                  context.read<LoginCubit>().sendVerificationCode(),
             ),
             const SizedBox(height: AppDimensions.p12),
             const Text(
-              'سيصلك رمز تحقق على بريدك الإلكتروني',
+              AppStrings.otpInfoNote,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: AppColors.secondary),
             ),

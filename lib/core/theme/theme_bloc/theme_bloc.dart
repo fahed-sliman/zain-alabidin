@@ -8,8 +8,8 @@ class ThemeBloc extends Bloc<ThemeEvent, ThemeState> {
   final StorageService? _storageService;
 
   ThemeBloc({StorageService? storageService})
-      : _storageService = storageService,
-        super(const ThemeState()) {
+    : _storageService = storageService,
+      super(const ThemeState()) {
     on<LoadSavedThemeEvent>(_onLoadSavedTheme);
     on<ToggleThemeEvent>(_onToggleTheme);
     on<SetThemeModeEvent>(_onSetThemeMode);
@@ -28,15 +28,25 @@ class ThemeBloc extends Bloc<ThemeEvent, ThemeState> {
     }
   }
 
-  Future<void> _onToggleTheme(ToggleThemeEvent event, Emitter<ThemeState> emit) async {
-    final nextMode = state.themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+  Future<void> _onToggleTheme(
+    ToggleThemeEvent event,
+    Emitter<ThemeState> emit,
+  ) async {
+    final nextMode = state.themeMode == ThemeMode.dark
+        ? ThemeMode.light
+        : ThemeMode.dark;
     emit(state.copyWith(themeMode: nextMode));
     if (_storageService != null) {
-      await _storageService.setThemeMode(nextMode == ThemeMode.dark ? 'dark' : 'light');
+      await _storageService.setThemeMode(
+        nextMode == ThemeMode.dark ? 'dark' : 'light',
+      );
     }
   }
 
-  Future<void> _onSetThemeMode(SetThemeModeEvent event, Emitter<ThemeState> emit) async {
+  Future<void> _onSetThemeMode(
+    SetThemeModeEvent event,
+    Emitter<ThemeState> emit,
+  ) async {
     emit(state.copyWith(themeMode: event.themeMode));
     if (_storageService != null) {
       final modeStr = event.themeMode == ThemeMode.dark ? 'dark' : 'light';

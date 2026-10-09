@@ -15,12 +15,6 @@ class AppAssets {
   static const String onboarding2 = '$_imagesPath/onboarding_2.png';
   static const String onboarding3 = '$_imagesPath/onboarding_3.png';
 
-  /// Cover images for the announcements feed, in feed order.
-  static const List<String> announcementImages = [
-    '$_imagesPath/announcement_1.png',
-    '$_imagesPath/announcement_1.png',
-    '$_imagesPath/announcement_1.png',
-    '$_imagesPath/announcement_1.png',
-    '$_imagesPath/announcement_1.png',
-  ];
+  static const String surahBackground = '$_imagesPath/surah_background.png';
+  static const String notesIcon = '$_imagesPath/notes_icon.png';
 }

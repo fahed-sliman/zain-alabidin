@@ -9,9 +9,7 @@ class ThemeState extends Equatable {
   bool get isDarkMode => themeMode == ThemeMode.dark;
 
   ThemeState copyWith({ThemeMode? themeMode}) {
-    return ThemeState(
-      themeMode: themeMode ?? this.themeMode,
-    );
+    return ThemeState(themeMode: themeMode ?? this.themeMode);
   }
 
   @override

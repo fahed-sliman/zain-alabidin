@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
-import '../../../models/dashboard_model.dart';
+import '../../../models/announcement_model.dart';
 import '../../shared/widgets/app_card.dart';
 
 class AnnouncementCard extends StatelessWidget {
@@ -36,7 +36,7 @@ class AnnouncementCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  announcement.description,
+                  announcement.content,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

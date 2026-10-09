@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
-import '../../../models/course_details_model.dart';
+import '../../../core/constants/app_strings.dart';
+import '../../../models/course_model.dart';
 import '../../shared/widgets/app_card.dart';
 
 class CourseItemCard extends StatelessWidget {
-  final CourseDetailsModel course;
+  final CourseModel course;
 
   const CourseItemCard({super.key, required this.course});
 
@@ -25,9 +26,12 @@ class CourseItemCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
-                  color: course.status == 'نشط'
+                  color: course.status == AppStrings.statusActive
                       ? AppColors.activeGreenBg
                       : (isDark ? Colors.white10 : Colors.grey.shade200),
                   borderRadius: BorderRadius.circular(AppDimensions.radiusM),
@@ -37,7 +41,7 @@ class CourseItemCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: course.status == 'نشط'
+                    color: course.status == AppStrings.statusActive
                         ? AppColors.activeGreenText
                         : Colors.grey,
                   ),
@@ -56,7 +60,7 @@ class CourseItemCard extends StatelessWidget {
           // Row 2: Course Title
           Center(
             child: Text(
-              course.title,
+              course.name,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 15,
@@ -88,7 +92,7 @@ class CourseItemCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'التوقيت : ',
+                '${AppStrings.schedulePrefix} ',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -116,12 +120,14 @@ class CourseItemCard extends StatelessWidget {
               color: course.isRegistered
                   ? (isDark ? Colors.white10 : AppColors.activeGreenBg)
                   : (isDark
-                      ? Colors.red.shade900.withValues(alpha: 0.3)
-                      : AppColors.errorBgLight),
+                        ? Colors.red.shade900.withValues(alpha: 0.3)
+                        : AppColors.errorBgLight),
               borderRadius: BorderRadius.circular(AppDimensions.radiusXL),
             ),
             child: Text(
-              course.isRegistered ? 'تم التسجيل' : 'غير مسجل',
+              course.isRegistered
+                  ? AppStrings.enrolledLabel
+                  : AppStrings.notEnrolledLabel,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,

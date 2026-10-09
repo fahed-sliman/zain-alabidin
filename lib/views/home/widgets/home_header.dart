@@ -7,6 +7,7 @@ class HomeHeader extends StatelessWidget {
   final String avatarPath;
   final VoidCallback? onNotificationTap;
   final VoidCallback? onNotesTap;
+  final bool hasUnreadNotifications;
 
   const HomeHeader({
     super.key,
@@ -14,6 +15,7 @@ class HomeHeader extends StatelessWidget {
     required this.avatarPath,
     this.onNotificationTap,
     this.onNotesTap,
+    this.hasUnreadNotifications = false,
   });
 
   @override
@@ -33,10 +35,8 @@ class HomeHeader extends StatelessWidget {
                 width: 40,
                 height: 40,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const Icon(
-                  Icons.person,
-                  color: Colors.white,
-                ),
+                errorBuilder: (_, __, ___) =>
+                    const Icon(Icons.person, color: Colors.white),
               ),
             ),
           ),
@@ -58,13 +58,10 @@ class HomeHeader extends StatelessWidget {
         HeaderCircleButton(
           icon: Icons.notifications_none_rounded,
           onTap: onNotificationTap,
-          showBadge: true,
+          showBadge: hasUnreadNotifications,
         ),
         const SizedBox(width: AppDimensions.p8),
-        HeaderCircleButton(
-          icon: Icons.edit_note_rounded,
-          onTap: onNotesTap,
-        ),
+        HeaderCircleButton(icon: Icons.edit_note_rounded, onTap: onNotesTap),
       ],
     );
   }

@@ -2,11 +2,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
-import 'package:my_masjid/core/constants/app_colors.dart';
-import 'package:my_masjid/views/shared/widgets/app_card.dart';
-import 'package:my_masjid/views/shared/widgets/app_header_bar.dart';
-import 'package:my_masjid/views/shared/widgets/background_scaffold.dart';
-import 'package:my_masjid/views/surah_saved/surachSaved.dart';
+import 'package:my_masjid/views/surah_saved/surah_list_screen.dart';
+
+import 'app/injection.dart';
+import 'core/services/auth_service.dart';
+import 'data/repositories/announcements_repository.dart';
+import 'data/repositories/attendance_repository.dart';
+import 'data/repositories/courses_repository.dart';
+import 'data/repositories/dashboard_repository.dart';
+import 'data/repositories/notifications_repository.dart';
+import 'data/repositories/recitation_repository.dart';
+import 'data/repositories/student_repository.dart';
 
 import 'core/constants/app_strings.dart';
 import 'core/services/storage_service.dart';
@@ -19,9 +25,9 @@ import 'cubits/announcements/announcements_cubit.dart';
 import 'cubits/courses/courses_cubit.dart';
 import 'cubits/home/home_cubit.dart';
 import 'cubits/navigation/navigation_cubit.dart';
+import 'cubits/notifications/notifications_cubit.dart';
 import 'cubits/profile/profile_cubit.dart';
 import 'cubits/recitation/recitation_cubit.dart';
-import 'models/child_model.dart';
 import 'views/courses/courses_screen.dart';
 import 'views/custom_splash_screen.dart';
 import 'views/login/login_screen.dart';
@@ -38,6 +44,7 @@ void main() async {
   }
 
   final storageService = await StorageService.init();
+  await setupInjection(storageService: storageService);
 
   runApp(MyApp(storageService: storageService));
 }
@@ -83,33 +90,43 @@ class MyApp extends StatelessWidget {
                   return OtpVerificationScreen(email: email);
                 },
                 '/select_child': (_) => const SelectChildScreen(),
-                '/home': (context) {
-                  final argument =
-                      ModalRoute.of(context)?.settings.arguments as ChildModel?;
-                  final child = argument ?? _storedChild();
+                '/home': (_) {
                   return MultiBlocProvider(
                     providers: [
                       BlocProvider(create: (_) => NavigationCubit()),
                       BlocProvider(
-                        create: (_) {
-                          final cubit = HomeCubit();
-                          if (child != null) {
-                            cubit.loadDashboardData(child);
-                          }
-                          return cubit;
-                        },
-                      ),
-                      BlocProvider(create: (_) => RecitationCubit()),
-                      BlocProvider(
-                        create: (_) => AttendanceCubit()..fetchAttendance(),
+                        create: (_) => HomeCubit(
+                          dashboardRepository: getIt<DashboardRepository>(),
+                        )..loadDashboard(),
                       ),
                       BlocProvider(
-                        create: (_) =>
-                            AnnouncementsCubit()..fetchAnnouncements(),
+                        create: (_) => RecitationCubit(
+                          recitationRepository: getIt<RecitationRepository>(),
+                        ),
                       ),
                       BlocProvider(
-                        create: (context) => ProfileCubit(
-                          storageService: context.read<StorageService>(),
+                        create: (_) => NotificationsCubit(
+                          notificationsRepository:
+                              getIt<NotificationsRepository>(),
+                        )..fetchNotifications(),
+                      ),
+                      BlocProvider(
+                        create: (_) => AttendanceCubit(
+                          attendanceRepository: getIt<AttendanceRepository>(),
+                          coursesRepository: getIt<CoursesRepository>(),
+                        )..initialize(),
+                      ),
+                      BlocProvider(
+                        create: (_) => AnnouncementsCubit(
+                          announcementsRepository:
+                              getIt<AnnouncementsRepository>(),
+                        )..fetchAnnouncements(),
+                      ),
+                      BlocProvider(
+                        create: (_) => ProfileCubit(
+                          studentRepository: getIt<StudentRepository>(),
+                          storageService: getIt<StorageService>(),
+                          authService: getIt<AuthService>(),
                         ),
                       ),
                     ],
@@ -117,7 +134,9 @@ class MyApp extends StatelessWidget {
                   );
                 },
                 '/courses': (_) => BlocProvider(
-                  create: (_) => CoursesCubit(),
+                  create: (_) => CoursesCubit(
+                    coursesRepository: getIt<CoursesRepository>(),
+                  ),
                   child: const CoursesScreen(),
                 ),
                 '/surah-list': (_) => SurahListScreen(),
@@ -128,11 +147,4 @@ class MyApp extends StatelessWidget {
       ),
     );
   }
-
-  ChildModel? _storedChild() {
-    final childId = storageService.selectedChildId;
-    if (childId == null || childId.isEmpty) return null;
-    return ChildModel.mockById(childId);
-  }
 }
-

@@ -24,7 +24,7 @@ class ParentInfoCard extends StatelessWidget {
         children: [
           // Header Section
           Text(
-            "معلومات الحساب",
+            AppStrings.accountInfo,
             style: TextStyle(
               color: AppColors.primary,
               fontSize: 12,
@@ -40,7 +40,7 @@ class ParentInfoCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                "اسم ولي الأمر: ",
+                AppStrings.parentNameLabel,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -48,7 +48,7 @@ class ParentInfoCard extends StatelessWidget {
                 ),
               ),
               Text(
-                parent.name,
+                parent.name.isEmpty ? AppStrings.noData : parent.name,
                 maxLines: 2, // Allows long names to wrap gracefully
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -87,9 +87,9 @@ class ParentInfoCard extends StatelessWidget {
           ), // Consistent spacing between rows
           _InfoRow(
             label: AppStrings.registrationDate,
-            value: parent.registrationDate.isEmpty
+            value: parent.dateOfJoin.isEmpty
                 ? AppStrings.noData
-                : parent.registrationDate,
+                : parent.dateOfJoin,
           ),
         ],
       ),
@@ -131,9 +131,7 @@ class _InfoRow extends StatelessWidget {
             textAlign: TextAlign.end,
             style: TextStyle(
               fontSize: 13,
-              color: isDark
-                  ? Colors.white
-                  : const Color.fromARGB(255, 124, 132, 148),
+              color: isDark ? Colors.white : AppColors.textValue,
               height: 1.3, // Improves readability if the text wraps to 2 lines
             ),
           ),

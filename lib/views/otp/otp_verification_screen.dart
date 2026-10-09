@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../app/injection.dart';
 import '../../core/constants/app_dimensions.dart';
 import '../../core/constants/app_strings.dart';
+import '../../core/services/auth_service.dart';
 import '../../core/services/storage_service.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../cubits/otp/otp_cubit.dart';
 import '../../cubits/otp/otp_state.dart';
 import '../shared/widgets/background_scaffold.dart';
@@ -13,15 +16,14 @@ import 'widgets/otp_input_card.dart';
 class OtpVerificationScreen extends StatelessWidget {
   final String email;
 
-  const OtpVerificationScreen({
-    super.key,
-    this.email = AppStrings.emailHint,
-  });
+  const OtpVerificationScreen({super.key, this.email = AppStrings.emailHint});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => OtpCubit(
+        authRepository: getIt<AuthRepository>(),
+        authService: getIt<AuthService>(),
         storageService: context.read<StorageService>(),
         email: email,
       ),
@@ -45,14 +47,15 @@ class OtpVerificationScreen extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               return SingleChildScrollView(
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: constraints.maxHeight,
-                  ),
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: IntrinsicHeight(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.p24),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppDimensions.p24,
+                      ),
                       child: Column(
                         children: [
                           const LogoHeader(

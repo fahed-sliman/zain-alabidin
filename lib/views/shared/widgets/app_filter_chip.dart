@@ -49,8 +49,7 @@ class AppFilterChip extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight:
-                      isSelected ? FontWeight.bold : FontWeight.normal,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                   color: isSelected
                       ? Colors.white
                       : (isDark ? AppColors.textLight : AppColors.textDark),

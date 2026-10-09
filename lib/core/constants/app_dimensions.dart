@@ -18,8 +18,13 @@ class AppDimensions {
   static const double p48 = 48.0;
 
   // Screen Padding
-  static const EdgeInsets screenPadding = EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0);
-  static const EdgeInsets horizontalScreen = EdgeInsets.symmetric(horizontal: 24.0);
+  static const EdgeInsets screenPadding = EdgeInsets.symmetric(
+    horizontal: 24.0,
+    vertical: 16.0,
+  );
+  static const EdgeInsets horizontalScreen = EdgeInsets.symmetric(
+    horizontal: 24.0,
+  );
   static const EdgeInsets cardPadding = EdgeInsets.all(16.0);
 
   // Border Radius
@@ -30,11 +35,21 @@ class AppDimensions {
   static const double radius2XL = 24.0;
   static const double radiusRound = 100.0;
 
-  static const BorderRadius borderRadiusS = BorderRadius.all(Radius.circular(radiusS));
-  static const BorderRadius borderRadiusM = BorderRadius.all(Radius.circular(radiusM));
-  static const BorderRadius borderRadiusL = BorderRadius.all(Radius.circular(radiusL));
-  static const BorderRadius borderRadiusXL = BorderRadius.all(Radius.circular(radiusXL));
-  static const BorderRadius borderRadius2XL = BorderRadius.all(Radius.circular(radius2XL));
+  static const BorderRadius borderRadiusS = BorderRadius.all(
+    Radius.circular(radiusS),
+  );
+  static const BorderRadius borderRadiusM = BorderRadius.all(
+    Radius.circular(radiusM),
+  );
+  static const BorderRadius borderRadiusL = BorderRadius.all(
+    Radius.circular(radiusL),
+  );
+  static const BorderRadius borderRadiusXL = BorderRadius.all(
+    Radius.circular(radiusXL),
+  );
+  static const BorderRadius borderRadius2XL = BorderRadius.all(
+    Radius.circular(radius2XL),
+  );
 
   // Sizes
   static const double buttonHeight = 54.0;

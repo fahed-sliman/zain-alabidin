@@ -1,99 +1,73 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/constants/app_strings.dart';
+import '../../core/errors/app_exception.dart';
+import '../../core/errors/failure.dart';
+import '../../data/repositories/attendance_repository.dart';
+import '../../data/repositories/courses_repository.dart';
 import '../../models/attendance_model.dart';
 import 'attendance_state.dart';
 
 class AttendanceCubit extends Cubit<AttendanceState> {
-  AttendanceCubit() : super(const AttendanceState());
+  final AttendanceRepository _attendanceRepository;
+  final CoursesRepository _coursesRepository;
 
-  Future<void> fetchAttendance() async {
+  AttendanceCubit({
+    required AttendanceRepository attendanceRepository,
+    required CoursesRepository coursesRepository,
+  }) : _attendanceRepository = attendanceRepository,
+       _coursesRepository = coursesRepository,
+       super(const AttendanceState());
+
+  /// Loads the course filter options once, then the attendance page.
+  Future<void> initialize() async {
     emit(state.copyWith(status: AttendanceStatus.loading));
 
     try {
-      // Simulate API request
-      await Future.delayed(const Duration(milliseconds: 400));
-
-      const mockData = AttendancePageData(
-        summary: AttendanceSummary(
-          attendanceRate: 92,
-          totalSessions: 24,
-          lateSessions: 2,
-          absentSessions: 1,
-        ),
-        records: [
-          AttendanceRecord(
-            id: '1',
-            sessionName: 'حلقة الفجر',
-            date: '17/9/2026',
-            kind: AttendanceKind.present,
-            description: 'حضر الطالب الحلقة في وقتها، وتم تسميع سورة الملك.',
-          ),
-          AttendanceRecord(
-            id: '2',
-            sessionName: 'حلقة المساء',
-            date: '16/9/2026',
-            kind: AttendanceKind.late,
-            description: 'حضر الطالب الحلقة متأخراً بدقائق، مع اعتذار مسبق من ولي الأمر.',
-          ),
-          AttendanceRecord(
-            id: '3',
-            sessionName: 'حلقة الفجر',
-            date: '15/9/2026',
-            kind: AttendanceKind.present,
-            description: 'حضر الطالب الحلقة في وقتها، وأتم مراجعة جزء عم.',
-          ),
-          AttendanceRecord(
-            id: '4',
-            sessionName: 'حلقة المساء',
-            date: '14/9/2026',
-            kind: AttendanceKind.absent,
-            description: 'غياب بعذر مرسل إلى إدارة المسجد.',
-          ),
-          AttendanceRecord(
-            id: '5',
-            sessionName: 'حلقة الفجر',
-            date: '13/9/2026',
-            kind: AttendanceKind.present,
-            description: 'حضر الطالب الحلقة في وقتها، وتم اختبار الحفظ الشهري.',
-          ),
-          AttendanceRecord(
-            id: '6',
-            sessionName: 'حلقة المساء',
-            date: '12/9/2026',
-            kind: AttendanceKind.present,
-            description: 'حضر الطالب الحلقة في وقتها، وتم استلام تذكرة المعلم.',
-          ),
-        ],
+      var courses = state.courses;
+      if (courses.isEmpty) {
+        courses = await _coursesRepository.fetchCourses();
+      }
+      final data = await _attendanceRepository.fetchAttendance(
+        courseId: state.selectedCourseId,
       );
 
-      emit(state.copyWith(
-        status: AttendanceStatus.success,
-        data: mockData,
-      ));
-    } catch (e) {
-      emit(state.copyWith(status: AttendanceStatus.failure));
+      emit(
+        state.copyWith(
+          status: AttendanceStatus.success,
+          courses: courses,
+          data: data,
+        ),
+      );
+    } on AppException catch (error) {
+      emit(
+        state.copyWith(
+          status: AttendanceStatus.failure,
+          failure: error.failure,
+        ),
+      );
+    } catch (_) {
+      emit(
+        state.copyWith(
+          status: AttendanceStatus.failure,
+          failure: const Failure(AppStrings.errorOccurred),
+        ),
+      );
     }
   }
 
-  void filterBySession(String? session) {
-    emit(AttendanceState(
-      status: state.status,
-      data: state.data,
-      selectedSession: session,
-      selectedKind: state.selectedKind,
-    ));
+  Future<void> fetchAttendance() => initialize();
+
+  /// `null` = "الكل" → `courseId` is omitted from the request (D8/A5).
+  Future<void> filterByCourse(String? courseId) async {
+    emit(
+      state.copyWith(selectedCourseId: courseId, clearCourse: courseId == null),
+    );
+    await initialize();
   }
 
+  /// Client-side status filter.
   void filterByKind(AttendanceKind? kind) {
-    emit(AttendanceState(
-      status: state.status,
-      data: state.data,
-      selectedSession: state.selectedSession,
-      selectedKind: kind,
-    ));
-  }
-
-  void clearFilters() {
-    emit(AttendanceState(status: state.status, data: state.data));
+    emit(state.copyWith(selectedKind: kind, clearKind: kind == null));
   }
 }

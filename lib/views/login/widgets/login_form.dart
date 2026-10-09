@@ -55,7 +55,9 @@ class LoginForm extends StatelessWidget {
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppDimensions.radiusM),
                   borderSide: BorderSide(
-                    color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                    color: isDark
+                        ? AppColors.darkBorder
+                        : AppColors.lightBorder,
                     width: 1.5,
                   ),
                 ),
@@ -66,7 +68,9 @@ class LoginForm extends StatelessWidget {
                     width: 1.5,
                   ),
                 ),
-                errorText: state.status == LoginStatus.failure ? state.errorMessage : null,
+                errorText: state.status == LoginStatus.failure
+                    ? state.errorMessage
+                    : null,
               ),
             ),
           ],

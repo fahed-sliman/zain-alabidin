@@ -1,29 +1,39 @@
 import 'package:equatable/equatable.dart';
 
+import '../core/constants/app_strings.dart';
+import '../core/utils/date_time_ext.dart';
+import '../core/utils/grade_label.dart';
+import '../core/utils/json_reader.dart';
+
 class RecitationSummary extends Equatable {
   final int totalAyahs;
   final int totalPages;
   final int totalSurahs;
 
   const RecitationSummary({
-    required this.totalAyahs,
-    required this.totalPages,
-    required this.totalSurahs,
+    this.totalAyahs = 0,
+    this.totalPages = 0,
+    this.totalSurahs = 0,
   });
+
+  const RecitationSummary.empty()
+    : totalAyahs = 0,
+      totalPages = 0,
+      totalSurahs = 0;
 
   factory RecitationSummary.fromJson(Map<String, dynamic> json) {
     return RecitationSummary(
-      totalAyahs: json['total_ayahs'] as int? ?? 0,
-      totalPages: json['total_pages'] as int? ?? 0,
-      totalSurahs: json['total_surahs'] as int? ?? 0,
+      totalAyahs: jsonInt(json, ['totalAyahs', 'total_ayahs']),
+      totalPages: jsonInt(json, ['totalPages', 'total_pages']),
+      totalSurahs: jsonInt(json, ['totalSurahs', 'total_surahs']),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'total_ayahs': totalAyahs,
-      'total_pages': totalPages,
-      'total_surahs': totalSurahs,
+      'totalAyahs': totalAyahs,
+      'totalPages': totalPages,
+      'totalSurahs': totalSurahs,
     };
   }
 
@@ -31,72 +41,122 @@ class RecitationSummary extends Equatable {
   List<Object?> get props => [totalAyahs, totalPages, totalSurahs];
 }
 
+/// One row from `GET /recitations/page`:
+/// `{surahName, fromAyah, toAyah, ayahsCount, notes, grade, sessionDate}`.
 class RecitationRecord extends Equatable {
-  final String id;
   final String surahName;
-  final String date;
-  final String ayatsRange;
-  final String rating; // e.g., "10/9"
-  final String? teacherNote;
+  final int fromAyah;
+  final int toAyah;
+  final int ayahsCount;
+  final String notes;
+  final int grade;
+  final String sessionDate;
 
   const RecitationRecord({
-    required this.id,
     required this.surahName,
-    required this.date,
-    required this.ayatsRange,
-    required this.rating,
-    this.teacherNote,
+    this.fromAyah = 0,
+    this.toAyah = 0,
+    this.ayahsCount = 0,
+    this.notes = '',
+    this.grade = 0,
+    this.sessionDate = '',
   });
 
   factory RecitationRecord.fromJson(Map<String, dynamic> json) {
     return RecitationRecord(
-      id: json['id'] as String? ?? '',
-      surahName: json['surah_name'] as String? ?? '',
-      date: json['date'] as String? ?? '',
-      ayatsRange: json['ayats_range'] as String? ?? '',
-      rating: json['rating'] as String? ?? '',
-      teacherNote: json['teacher_note'] as String?,
+      surahName: jsonString(json, ['surahName', 'surah_name', 'name']),
+      fromAyah: jsonInt(json, ['fromAyah', 'from_ayah', 'from']),
+      toAyah: jsonInt(json, ['toAyah', 'to_ayah', 'to']),
+      ayahsCount: jsonInt(json, ['ayahsCount', 'ayahs_count', 'count']),
+      notes: jsonString(json, ['notes', 'note', 'teacherNote', 'teacher_note']),
+      grade: normalizeGrade(json['grade'] as num?),
+      sessionDate: displayDate(
+        jsonString(json, ['sessionDate', 'session_date', 'date']),
+      ),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'id': id,
-      'surah_name': surahName,
-      'date': date,
-      'ayats_range': ayatsRange,
-      'rating': rating,
-      'teacher_note': teacherNote,
+      'surahName': surahName,
+      'fromAyah': fromAyah,
+      'toAyah': toAyah,
+      'ayahsCount': ayahsCount,
+      'notes': notes,
+      'grade': grade,
+      'sessionDate': sessionDate,
     };
   }
 
+  /// `من الآية 1 إلى الآية 10 (10 آيات)`
+  String get ayatsRange {
+    if (fromAyah <= 0 && toAyah <= 0) return '';
+    final range =
+        '${AppStrings.ayahFromPrefix} $fromAyah '
+        '${AppStrings.ayahToPrefix} $toAyah';
+    if (ayahsCount <= 0) return range;
+    return '$range ($ayahsCount ${AppStrings.ayahUnit})';
+  }
+
+  /// `9/10` — D11.
+  String get rating => gradeLabel(grade);
+
+  String? get teacherNote => notes.trim().isEmpty ? null : notes;
+
+  String get date => sessionDate;
+
   @override
-  List<Object?> get props => [id, surahName, date, ayatsRange, rating, teacherNote];
+  List<Object?> get props => [
+    surahName,
+    fromAyah,
+    toAyah,
+    ayahsCount,
+    notes,
+    grade,
+    sessionDate,
+  ];
 }
 
+/// `GET /recitations/page?date=` → summary counters plus the day's records.
 class RecitationPageData extends Equatable {
   final RecitationSummary summary;
   final List<RecitationRecord> records;
 
   const RecitationPageData({
-    required this.summary,
-    required this.records,
+    this.summary = const RecitationSummary.empty(),
+    this.records = const [],
   });
+
+  const RecitationPageData.empty()
+    : summary = const RecitationSummary.empty(),
+      records = const [];
 
   factory RecitationPageData.fromJson(Map<String, dynamic> json) {
     return RecitationPageData(
-      summary: RecitationSummary.fromJson(json['summary'] as Map<String, dynamic>? ?? {}),
-      records: (json['records'] as List<dynamic>? ?? [])
-          .map((e) => RecitationRecord.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      summary: RecitationSummary.fromJson(json),
+      records: jsonList(json, [
+        'recitations',
+        'records',
+      ]).map(RecitationRecord.fromJson).toList(),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'summary': summary.toJson(),
-      'records': records.map((e) => e.toJson()).toList(),
+      ...summary.toJson(),
+      'recitations': records.map((e) => e.toJson()).toList(),
     };
+  }
+
+  /// Distinct surah names for the client-side name filter (D14).
+  List<String> get surahNames {
+    final names = <String>[];
+    for (final record in records) {
+      if (record.surahName.isNotEmpty && !names.contains(record.surahName)) {
+        names.add(record.surahName);
+      }
+    }
+    return names;
   }
 
   @override

@@ -7,8 +7,8 @@ class OnboardingCubit extends Cubit<OnboardingState> {
   final StorageService? _storageService;
 
   OnboardingCubit({required this.totalPages, StorageService? storageService})
-      : _storageService = storageService,
-        super(OnboardingState.initial());
+    : _storageService = storageService,
+      super(OnboardingState.initial());
 
   void pageChanged(int index) {
     emit(state.copyWith(pageIndex: index, isLastPage: index == totalPages - 1));

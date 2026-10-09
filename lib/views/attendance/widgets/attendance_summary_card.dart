@@ -36,11 +36,20 @@ class AttendanceSummaryCard extends StatelessWidget {
           const SizedBox(height: AppDimensions.p16),
           Row(
             children: [
-              _StatBox(value: '${summary.totalSessions}', label: "الحضور"),
+              _StatBox(
+                value: '${summary.attendanceDays}',
+                label: AppStrings.presentDays,
+              ),
               const SizedBox(width: AppDimensions.p8),
-              _StatBox(value: '${summary.lateSessions}', label: "الغياب"),
+              _StatBox(
+                value: '${summary.absenceDays}',
+                label: AppStrings.absenceDays,
+              ),
               const SizedBox(width: AppDimensions.p8),
-              _StatBox(value: '${summary.absentSessions}', label: "التأخير"),
+              _StatBox(
+                value: '${summary.latenessDays}',
+                label: AppStrings.lateDays,
+              ),
             ],
           ),
           const SizedBox(height: AppDimensions.p16),
@@ -58,7 +67,7 @@ class AttendanceSummaryCard extends StatelessWidget {
                 elevation: 0,
               ),
               child: Text(
-                '${AppStrings.attendanceRate}: ${summary.attendanceRate}%',
+                '${AppStrings.attendanceRate}: ${summary.attendancePercentage.round()}%',
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,

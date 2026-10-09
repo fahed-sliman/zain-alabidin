@@ -1,31 +1,38 @@
 import 'package:equatable/equatable.dart';
-import '../../models/child_model.dart';
+
+import '../../core/errors/failure.dart';
+import '../../models/student_model.dart';
 
 enum SelectChildStatus { initial, loading, success, selected, failure }
 
 class SelectChildState extends Equatable {
-  final List<ChildModel> children;
+  final List<StudentModel> children;
   final SelectChildStatus status;
-  final ChildModel? selectedChild;
+  final StudentModel? selectedChild;
+  final Failure? failure;
 
   const SelectChildState({
     this.children = const [],
     this.status = SelectChildStatus.initial,
     this.selectedChild,
+    this.failure,
   });
 
   SelectChildState copyWith({
-    List<ChildModel>? children,
+    List<StudentModel>? children,
     SelectChildStatus? status,
-    ChildModel? selectedChild,
+    StudentModel? selectedChild,
+    Failure? failure,
+    bool clearFailure = false,
   }) {
     return SelectChildState(
       children: children ?? this.children,
       status: status ?? this.status,
       selectedChild: selectedChild ?? this.selectedChild,
+      failure: clearFailure ? null : failure ?? this.failure,
     );
   }
 
   @override
-  List<Object?> get props => [children, status, selectedChild];
+  List<Object?> get props => [children, status, selectedChild, failure];
 }

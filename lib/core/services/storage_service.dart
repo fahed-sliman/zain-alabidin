@@ -5,9 +5,6 @@ class StorageService {
   static const String _isLoggedInKey = 'is_logged_in';
   static const String _selectedChildIdKey = 'selected_child_id';
   static const String _themeModeKey = 'theme_mode';
-  static const String _parentNameKey = 'parent_name';
-  static const String _parentEmailKey = 'parent_email';
-  static const String _registrationDateKey = 'registration_date';
 
   final SharedPreferences _prefs;
 
@@ -32,25 +29,6 @@ class StorageService {
     return _prefs.setBool(_isLoggedInKey, value);
   }
 
-  // Parent Account
-  String get parentName => _prefs.getString(_parentNameKey) ?? '';
-
-  Future<bool> setParentName(String value) async {
-    return _prefs.setString(_parentNameKey, value);
-  }
-
-  String get parentEmail => _prefs.getString(_parentEmailKey) ?? '';
-
-  Future<bool> setParentEmail(String value) async {
-    return _prefs.setString(_parentEmailKey, value);
-  }
-
-  String get registrationDate => _prefs.getString(_registrationDateKey) ?? '';
-
-  Future<bool> setRegistrationDate(String value) async {
-    return _prefs.setString(_registrationDateKey, value);
-  }
-
   // Selected Child
   String? get selectedChildId => _prefs.getString(_selectedChildIdKey);
 
@@ -69,9 +47,6 @@ class StorageService {
   Future<bool> clearSession() async {
     await _prefs.remove(_isLoggedInKey);
     await _prefs.remove(_selectedChildIdKey);
-    await _prefs.remove(_parentNameKey);
-    await _prefs.remove(_parentEmailKey);
-    await _prefs.remove(_registrationDateKey);
     return true;
   }
 }

@@ -68,7 +68,9 @@ class CustomBottomNavigation extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: List.generate(items.length, (index) {
               final isSelected = currentIndex == index;
-              final color = isSelected ? theme.colorScheme.primary : AppColors.textMuted;
+              final color = isSelected
+                  ? theme.colorScheme.primary
+                  : AppColors.textMuted;
 
               return Expanded(
                 child: InkWell(
@@ -95,7 +97,9 @@ class CustomBottomNavigation extends StatelessWidget {
                             maxLines: 1,
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.normal,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.normal,
                               color: color,
                             ),
                           ),

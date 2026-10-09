@@ -1,18 +1,15 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
-import '../../../models/child_model.dart';
+import '../../../core/constants/app_strings.dart';
+import '../../../models/student_model.dart';
 import '../../shared/widgets/app_card.dart';
 
 class ChildCardItem extends StatelessWidget {
-  final ChildModel child;
+  final StudentModel child;
   final VoidCallback onTap;
 
-  const ChildCardItem({
-    super.key,
-    required this.child,
-    required this.onTap,
-  });
+  const ChildCardItem({super.key, required this.child, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +26,10 @@ class ChildCardItem extends StatelessWidget {
       onTap: onTap,
       margin: const EdgeInsets.only(bottom: AppDimensions.p16),
       borderRadius: AppDimensions.radiusXL,
-      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.p16, vertical: 14),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.p16,
+        vertical: 14,
+      ),
       child: Row(
         children: [
           // 1. Avatar
@@ -45,10 +45,8 @@ class ChildCardItem extends StatelessWidget {
               child: Image.asset(
                 child.avatarPath,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const Icon(
-                  Icons.person,
-                  color: AppColors.primary,
-                ),
+                errorBuilder: (_, __, ___) =>
+                    const Icon(Icons.person, color: AppColors.primary),
               ),
             ),
           ),
@@ -57,7 +55,7 @@ class ChildCardItem extends StatelessWidget {
 
           // 2. Child Name
           Text(
-            child.name,
+            child.displayName,
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
@@ -69,17 +67,16 @@ class ChildCardItem extends StatelessWidget {
 
           // 3. Active / Inactive Badge Tag
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 4,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             decoration: BoxDecoration(
               color: Colors.transparent,
               borderRadius: BorderRadius.circular(AppDimensions.radiusS),
               border: Border.all(color: statusBorderColor, width: 1.2),
             ),
             child: Text(
-              child.isActive ? 'نشط' : 'غير نشط',
+              child.isActive
+                  ? AppStrings.statusActive
+                  : AppStrings.statusInactive,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,

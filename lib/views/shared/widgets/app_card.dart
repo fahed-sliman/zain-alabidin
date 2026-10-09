@@ -33,13 +33,17 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = color ?? (isDark ? AppColors.darkCardBackground : AppColors.lightCardBackground);
+    final cardBg =
+        color ??
+        (isDark ? AppColors.darkCardBackground : AppColors.lightCardBackground);
     final effectiveRadius = borderRadius ?? AppDimensions.radiusL;
     final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
 
     final defaultShadow = [
       BoxShadow(
-        color: isDark ? Colors.black.withValues(alpha: 0.2) : Colors.black.withValues(alpha: 0.04),
+        color: isDark
+            ? Colors.black.withValues(alpha: 0.2)
+            : Colors.black.withValues(alpha: 0.04),
         blurRadius: 10,
         offset: const Offset(0, 4),
       ),
@@ -53,7 +57,8 @@ class AppCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: cardBg,
         borderRadius: BorderRadius.circular(effectiveRadius),
-        border: customBorder ?? border ?? Border.all(color: borderColor, width: 1),
+        border:
+            customBorder ?? border ?? Border.all(color: borderColor, width: 1),
         boxShadow: boxShadow ?? defaultShadow,
       ),
       child: child,

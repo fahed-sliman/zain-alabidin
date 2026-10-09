@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_strings.dart';
 import '../../../cubits/courses/courses_state.dart';
 
 class CourseTabSwitch extends StatelessWidget {
@@ -28,7 +29,7 @@ class CourseTabSwitch extends StatelessWidget {
           Expanded(
             child: _buildTabButton(
               context: context,
-              title: 'دورات القرآن',
+              title: AppStrings.quranCoursesTab,
               isSelected: selectedTab == CourseTab.quran,
               onTap: () => onTabChanged(CourseTab.quran),
             ),
@@ -36,7 +37,7 @@ class CourseTabSwitch extends StatelessWidget {
           Expanded(
             child: _buildTabButton(
               context: context,
-              title: 'الدورات العلمية',
+              title: AppStrings.scientificCoursesTab,
               isSelected: selectedTab == CourseTab.scientific,
               onTap: () => onTabChanged(CourseTab.scientific),
             ),

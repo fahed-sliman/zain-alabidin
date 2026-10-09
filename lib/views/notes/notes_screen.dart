@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../app/injection.dart';
+import '../../core/constants/app_dimensions.dart';
+import '../../core/constants/app_strings.dart';
+import '../../cubits/notes/notes_cubit.dart';
+import '../../cubits/notes/notes_state.dart';
+import '../../data/repositories/notes_repository.dart';
+import '../shared/widgets/app_empty_state.dart';
+import '../shared/widgets/app_error_state.dart';
+import '../shared/widgets/app_loading.dart';
+import '../shared/widgets/app_screen_scaffold.dart';
+import 'widgets/note_card.dart';
+
+class NotesScreen extends StatelessWidget {
+  const NotesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) =>
+          NotesCubit(notesRepository: getIt<NotesRepository>())..fetchNotes(),
+      child: AppScreenScaffold(
+        title: AppStrings.notesTitle,
+        onBack: () => Navigator.pop(context),
+        body: BlocBuilder<NotesCubit, NotesState>(
+          builder: (context, state) {
+            if (state.status == NotesStatus.loading ||
+                state.status == NotesStatus.initial) {
+              return const AppLoading();
+            }
+
+            if (state.status == NotesStatus.failure) {
+              return AppErrorState(
+                message: state.failure?.message ?? AppStrings.errorOccurred,
+                onRetry: () => context.read<NotesCubit>().fetchNotes(),
+              );
+            }
+
+            if (state.notes.isEmpty) {
+              return const AppEmptyState(
+                message: AppStrings.noNotes,
+                icon: Icons.edit_note_outlined,
+              );
+            }
+
+            return ListView.builder(
+              padding: const EdgeInsets.all(AppDimensions.p16),
+              itemCount: state.notes.length,
+              itemBuilder: (context, index) {
+                return NoteCard(note: state.notes[index]);
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

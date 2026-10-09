@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
-import '../../models/dashboard_model.dart';
+import '../../core/errors/failure.dart';
+import '../../models/announcement_model.dart';
 
 enum AnnouncementsStatus { initial, loading, success, failure }
 
@@ -8,23 +9,21 @@ class AnnouncementsState extends Equatable {
   final AnnouncementsStatus status;
   final List<AnnouncementModel> announcements;
   final String? selectedCategory;
-  final String? errorMessage;
+  final Failure? failure;
 
   const AnnouncementsState({
     this.status = AnnouncementsStatus.initial,
     this.announcements = const [],
     this.selectedCategory,
-    this.errorMessage,
+    this.failure,
   });
 
   /// Pinned announcements first, newest to oldest.
-  List<AnnouncementModel> get pinnedAnnouncements => announcements
-      .where((announcement) => announcement.isPinned)
-      .toList();
+  List<AnnouncementModel> get pinnedAnnouncements =>
+      announcements.where((announcement) => announcement.isPinned).toList();
 
-  List<AnnouncementModel> get restAnnouncements => announcements
-      .where((announcement) => !announcement.isPinned)
-      .toList();
+  List<AnnouncementModel> get restAnnouncements =>
+      announcements.where((announcement) => !announcement.isPinned).toList();
 
   List<String> get categories {
     final names = <String>[];
@@ -48,21 +47,19 @@ class AnnouncementsState extends Equatable {
     AnnouncementsStatus? status,
     List<AnnouncementModel>? announcements,
     String? selectedCategory,
-    String? errorMessage,
+    Failure? failure,
+    bool clearCategory = false,
   }) {
     return AnnouncementsState(
       status: status ?? this.status,
       announcements: announcements ?? this.announcements,
-      selectedCategory: selectedCategory ?? this.selectedCategory,
-      errorMessage: errorMessage,
+      selectedCategory: clearCategory
+          ? null
+          : selectedCategory ?? this.selectedCategory,
+      failure: failure,
     );
   }
 
   @override
-  List<Object?> get props => [
-    status,
-    announcements,
-    selectedCategory,
-    errorMessage,
-  ];
+  List<Object?> get props => [status, announcements, selectedCategory, failure];
 }

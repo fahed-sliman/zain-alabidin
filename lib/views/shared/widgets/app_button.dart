@@ -100,11 +100,7 @@ class AppButton extends StatelessWidget {
 
     return Text(
       label,
-      style: TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.bold,
-        color: color,
-      ),
+      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color),
     );
   }
 }
