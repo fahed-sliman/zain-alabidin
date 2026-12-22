@@ -3,7 +3,7 @@ import 'package:equatable/equatable.dart';
 import '../../core/errors/failure.dart';
 import '../../models/student_model.dart';
 
-enum SelectChildStatus { initial, loading, success, selected, failure }
+enum SelectChildStatus { initial,empty , loading, success, selected, failure }
 
 class SelectChildState extends Equatable {
   final List<StudentModel> children;

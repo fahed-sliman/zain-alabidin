@@ -1,0 +1,98 @@
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../core/constants/app_strings.dart';
+import '../../core/errors/app_exception.dart';
+import '../../core/errors/failure.dart';
+
+enum AdminListStatus { initial, loading, success, failure }
+
+/// Shared list state for the four simple admin tabs (students, teachers,
+/// supervisors, announcements).
+class AdminListState<T> extends Equatable {
+  final AdminListStatus status;
+  final List<T> items;
+  final String query;
+  final Failure? failure;
+
+  const AdminListState({
+    this.status = AdminListStatus.initial,
+    this.items = const [],
+    this.query = '',
+    this.failure,
+  });
+
+  List<T> filtered(bool Function(T item, String query) matches) {
+    final normalized = query.trim().toLowerCase();
+    if (normalized.isEmpty) return items;
+    return items.where((item) => matches(item, normalized)).toList();
+  }
+
+  AdminListState<T> copyWith({
+    AdminListStatus? status,
+    List<T>? items,
+    String? query,
+    Failure? failure,
+    bool clearFailure = false,
+  }) {
+    return AdminListState<T>(
+      status: status ?? this.status,
+      items: items ?? this.items,
+      query: query ?? this.query,
+      failure: clearFailure ? null : failure ?? this.failure,
+    );
+  }
+
+  @override
+  List<Object?> get props => [status, items, query, failure];
+}
+
+class AdminListCubit<T> extends Cubit<AdminListState<T>> {
+  final Future<List<T>> Function() _fetch;
+  final bool Function(T item, String query) _matches;
+
+  AdminListCubit({
+    required Future<List<T>> Function() fetch,
+    required bool Function(T item, String query) matches,
+  }) : _fetch = fetch,
+       _matches = matches,
+       super(AdminListState<T>());
+
+  Future<void> fetchItems() async {
+    emit(
+      state.copyWith(status: AdminListStatus.loading, clearFailure: true),
+    );
+
+    try {
+      final items = await _fetch();
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          status: AdminListStatus.success,
+          items: items,
+          clearFailure: true,
+        ),
+      );
+    } on AppException catch (error) {
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          status: AdminListStatus.failure,
+          failure: error.failure,
+        ),
+      );
+    } catch (_) {
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          status: AdminListStatus.failure,
+          failure: const Failure(AppStrings.errorOccurred),
+        ),
+      );
+    }
+  }
+
+  void search(String query) => emit(state.copyWith(query: query));
+
+  bool matches(T item, String query) => _matches(item, query);
+}

@@ -157,45 +157,50 @@ class _OtpInputCardState extends State<OtpInputCard> {
               return Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${AppStrings.otpNotReceived} ',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isDark
-                              ? AppColors.textMutedDark
-                              : AppColors.textMuted,
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: state.canResend
-                            ? () => context.read<OtpCubit>().resendCode()
-                            : null,
-                        child: Text(
-                          AppStrings.resendCode,
+                  Flexible(
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          '${AppStrings.otpNotReceived} ',
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: state.canResend
-                                ? AppColors.primary
-                                : Colors.grey,
+                            color: isDark
+                                ? AppColors.textMutedDark
+                                : AppColors.textMuted,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    state.formattedTimer,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: isDark
-                          ? AppColors.textMutedDark
-                          : AppColors.textMuted,
+                        GestureDetector(
+                          onTap: state.canResend
+                              ? () => context.read<OtpCubit>().resendCode()
+                              : null,
+                          child: Text(
+                            AppStrings.resendCode,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: state.canResend
+                                  ? AppColors.primary
+                                  : Colors.grey,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                  if (state.resendTimer > 0) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      state.formattedTimer,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? AppColors.textMutedDark
+                            : AppColors.textMuted,
+                      ),
+                    ),
+                  ],
                 ],
               );
             },

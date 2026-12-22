@@ -4,21 +4,25 @@ import '../../../core/constants/app_strings.dart';
 import '../../shared/widgets/app_filter_chip.dart';
 import '../../shared/widgets/app_filters_row.dart';
 
-/// "Filter results" label plus the surah-name and date chips for the
-/// recitation log. The name chip filters the returned list client-side; the
-/// date chip re-queries `?date=` (D14).
+/// "Filter results" label plus inline surah-name and date dropdown chips for
+/// the recitation log. The name chip filters the returned list client-side;
+/// the date chip re-queries `?date=` (D14).
 class RecitationFiltersRow extends StatelessWidget {
   final String? selectedCourse;
   final String? selectedDate;
-  final VoidCallback? onCourseTap;
-  final VoidCallback? onDateTap;
+  final List<({String label, String? value})> courseOptions;
+  final List<({String label, String? value})> dateOptions;
+  final ValueChanged<String?> onCourseSelected;
+  final ValueChanged<String?> onDateSelected;
 
   const RecitationFiltersRow({
     super.key,
     this.selectedCourse,
     this.selectedDate,
-    this.onCourseTap,
-    this.onDateTap,
+    required this.courseOptions,
+    required this.dateOptions,
+    required this.onCourseSelected,
+    required this.onDateSelected,
   });
 
   @override
@@ -26,15 +30,17 @@ class RecitationFiltersRow extends StatelessWidget {
     return AppFiltersRow(
       label: AppStrings.filterResults,
       chips: [
-        AppFilterChip(
+        AppFilterDropdown<String?>(
           label: selectedCourse ?? AppStrings.filterCourses,
           isSelected: selectedCourse != null,
-          onTap: onCourseTap,
+          options: courseOptions,
+          onSelected: onCourseSelected,
         ),
-        AppFilterChip(
+        AppFilterDropdown<String?>(
           label: selectedDate ?? AppStrings.filterDate,
           isSelected: selectedDate != null,
-          onTap: onDateTap,
+          options: dateOptions,
+          onSelected: onDateSelected,
         ),
       ],
     );

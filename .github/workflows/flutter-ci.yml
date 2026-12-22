@@ -1,0 +1,42 @@
+name: Flutter CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  analyze-test-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21 (Gradle 8.12 compatible)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.32.8"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test (includes OpenAPI contract test)
+        run: flutter test
+
+      # No google-services.json / key.properties are committed, so the Gradle
+      # google-services plugin is skipped and the APK is debug-signed.
+      # Use a placeholder HTTPS BASE_URL purely to verify the release build.
+      - name: Build release APK (verification only)
+        run: flutter build apk --release --dart-define=BASE_URL=https://api.example.com

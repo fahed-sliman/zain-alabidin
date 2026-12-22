@@ -6,6 +6,7 @@ import '../../core/errors/failure.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../data/repositories/student_repository.dart';
+import '../../models/parent_model.dart';
 import '../../models/student_model.dart';
 import 'profile_state.dart';
 
@@ -32,20 +33,70 @@ class ProfileCubit extends Cubit<ProfileState> {
       final (:account, :students) = await _studentRepository.fetchProfile();
       final selected = _resolveSelectedChild(students);
 
+      final cachedEmail = _storageService?.cachedParentEmail ?? '';
+      final cachedParentName = _storageService?.cachedParentName ?? '';
+      final parent = ParentModel(
+        name: account.name.trim().isNotEmpty ? account.name : cachedParentName,
+        email: account.email.trim().isNotEmpty ? account.email : cachedEmail,
+        dateOfJoin: account.dateOfJoin,
+      );
+      if (parent.email.trim().isNotEmpty) {
+        await _storageService?.setCachedParentEmail(parent.email);
+      }
+      if (parent.name.trim().isNotEmpty) {
+        await _storageService?.setCachedParentName(parent.name);
+      }
+      if (selected != null && selected.displayName.trim().isNotEmpty) {
+        await _storageService?.setCachedStudentName(selected.displayName);
+        await _authService?.writeStudentName(selected.displayName);
+      }
+
       emit(
         state.copyWith(
           status: ProfileStatus.success,
-          parent: account,
+          parent: parent,
           children: students,
           selectedChild: selected,
           clearFailure: true,
         ),
       );
     } on AppException catch (error) {
+      final cachedEmail = _storageService?.cachedParentEmail ?? '';
+      final cachedParentName = _storageService?.cachedParentName ?? '';
+      if (cachedEmail.isNotEmpty || cachedParentName.isNotEmpty) {
+        emit(
+          state.copyWith(
+            status: ProfileStatus.success,
+            parent: ParentModel(
+              name: cachedParentName,
+              email: cachedEmail,
+              dateOfJoin: state.parent.dateOfJoin,
+            ),
+            clearFailure: true,
+          ),
+        );
+        return;
+      }
       emit(
         state.copyWith(status: ProfileStatus.failure, failure: error.failure),
       );
     } catch (_) {
+      final cachedEmail = _storageService?.cachedParentEmail ?? '';
+      final cachedParentName = _storageService?.cachedParentName ?? '';
+      if (cachedEmail.isNotEmpty || cachedParentName.isNotEmpty) {
+        emit(
+          state.copyWith(
+            status: ProfileStatus.success,
+            parent: ParentModel(
+              name: cachedParentName,
+              email: cachedEmail,
+              dateOfJoin: state.parent.dateOfJoin,
+            ),
+            clearFailure: true,
+          ),
+        );
+        return;
+      }
       emit(
         state.copyWith(
           status: ProfileStatus.failure,
@@ -70,6 +121,7 @@ class ProfileCubit extends Cubit<ProfileState> {
     await _storageService?.setSelectedChildId(child.id);
     await _authService?.writeStudentId(child.id);
     await _authService?.writeStudentName(child.displayName);
+    await _storageService?.setCachedStudentName(child.displayName);
 
     emit(
       state.copyWith(status: ProfileStatus.childChanged, selectedChild: child),

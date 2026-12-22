@@ -7,6 +7,7 @@ import '../../core/errors/app_exception.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../models/auth_session.dart';
 import 'otp_state.dart';
 
 class OtpCubit extends Cubit<OtpState> {
@@ -17,29 +18,37 @@ class OtpCubit extends Cubit<OtpState> {
   final AuthService? _authService;
   final StorageService? _storageService;
   final String? _email;
+  final String _loginRole;
   Timer? _timer;
+
+  static const int _fallbackResendSeconds = 60;
 
   OtpCubit({
     required AuthRepository authRepository,
     AuthService? authService,
     StorageService? storageService,
     String? email,
+    int? resendAfterSeconds,
+    String loginRole = '',
   }) : _authRepository = authRepository,
        _authService = authService,
        _storageService = storageService,
        _email = email,
+       _loginRole = loginRole,
        super(const OtpState()) {
-    _startResendTimer();
+    _startResendTimer(resendAfterSeconds ?? _fallbackResendSeconds);
   }
 
   void otpChanged(String code) {
     emit(state.copyWith(otpCode: code, status: OtpStatus.initial));
   }
 
-  void _startResendTimer() {
+  void _startResendTimer([int seconds = _fallbackResendSeconds]) {
     _timer?.cancel();
-    emit(state.copyWith(resendTimer: 105, canResend: false));
+    final safeSeconds = seconds > 0 ? seconds : _fallbackResendSeconds;
+    emit(state.copyWith(resendTimer: safeSeconds, canResend: safeSeconds <= 0));
 
+    if (safeSeconds <= 0) return;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (state.resendTimer > 1) {
         emit(state.copyWith(resendTimer: state.resendTimer - 1));
@@ -53,8 +62,7 @@ class OtpCubit extends Cubit<OtpState> {
   /// Resend re-uses `POST /users/login` — there is no dedicated endpoint (A1).
   Future<void> resendCode() async {
     if (!state.canResend) return;
-    _startResendTimer();
-    await _requestOtp();
+    await _requestOtp(restartTimer: true);
   }
 
   Future<void> verifyOtp() async {
@@ -82,15 +90,33 @@ class OtpCubit extends Cubit<OtpState> {
     emit(state.copyWith(status: OtpStatus.loading));
 
     try {
-      final token = await _authRepository.verifyOtp(
+      final verified = await _authRepository.verifyOtp(
         email: email,
         otp: state.otpCode,
       );
 
-      await _authService?.writeToken(token);
+      // Canonical `/users/verify-otp` returns the role. The legacy login-role
+      // fallback is retained for older backends/tests; startup re-reads the
+      // authoritative role from `/users/get_current_user`.
+      final session = verified.role.isEmpty
+          ? AuthSession(token: verified.token, role: _loginRole)
+          : verified;
+
+      await _authService?.writeToken(session.token);
+      await _authService?.writeRole(session.normalizedRole.isEmpty ? session.role : session.normalizedRole);
+      if (session.isAdmin || session.isTeacher) {
+        await _authService?.clearStudentSelection();
+        await _storageService?.setSelectedChildId('');
+      }
       await _storageService?.setLoggedIn(true);
 
-      emit(state.copyWith(status: OtpStatus.success));
+      emit(
+        state.copyWith(
+          status: OtpStatus.success,
+          isAdmin: session.isAdmin,
+          isTeacher: session.isTeacher,
+        ),
+      );
     } on AppException catch (error) {
       emit(
         state.copyWith(
@@ -108,12 +134,19 @@ class OtpCubit extends Cubit<OtpState> {
     }
   }
 
-  Future<void> _requestOtp() async {
+  Future<void> _requestOtp({bool restartTimer = false}) async {
     final email = _email;
     if (email == null || email.isEmpty) return;
     try {
-      await _authRepository.requestOtp(email: email);
+      final result = await _authRepository.requestOtp(email: email);
+      final resendAfterSeconds = result.resendAfterSeconds;
+      if (restartTimer) {
+        _startResendTimer(resendAfterSeconds ?? _fallbackResendSeconds);
+      }
     } catch (_) {
+      if (restartTimer) {
+        _startResendTimer(_fallbackResendSeconds);
+      }
       emit(
         state.copyWith(
           status: OtpStatus.failure,

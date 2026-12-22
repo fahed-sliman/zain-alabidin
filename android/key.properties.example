@@ -1,0 +1,6 @@
+# Local release signing config (DO NOT COMMIT real values).
+# Copy to android/key.properties and point to your local upload keystore.
+storePassword=YOUR_STORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=upload
+storeFile=../upload-keystore.jks

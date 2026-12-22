@@ -116,6 +116,28 @@ void main() {
 
       expect(services.authRepository.requestOtpCalls, 1);
       expect(find.text(AppRoutes.otpVerification), findsOneWidget);
+      expect(find.text('الدخول كمسؤول (تجريبي)'), findsNothing);
+    });
+
+    testWidgets('shows the session-expired message passed by the 401 handler', (
+      tester,
+    ) async {
+      await usePhoneSurface(tester);
+      await TestServices().register();
+
+      await tester.pumpWidget(
+        appWithProviders(
+          home: const LoginScreen(
+            sessionExpiredMessage: AppStrings.sessionExpired,
+          ),
+          routes: stubRoutes(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text(AppStrings.sessionExpired), findsOneWidget);
     });
 
     testWidgets('shows a snackbar when the request fails', (tester) async {
@@ -171,6 +193,86 @@ void main() {
 
       expect(services.authRepository.verifyOtpCalls, 1);
       expect(find.text(AppRoutes.selectChild), findsOneWidget);
+    });
+
+    testWidgets('hides the timer once it reaches zero', (tester) async {
+      await usePhoneSurface(tester);
+      final services = await TestServices().register();
+
+      await tester.pumpWidget(
+        appWithProviders(
+          home: const OtpVerificationScreen(
+            email: 'parent@example.com',
+            resendAfterSeconds: 1,
+          ),
+          storage: services.storage,
+          routes: stubRoutes(),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+
+      expect(find.text('00:00'), findsNothing);
+      expect(find.text(AppStrings.resendCode), findsOneWidget);
+    });
+
+    testWidgets('routes to admin when verify-otp omits an admin role', (
+      tester,
+    ) async {
+      final services = await TestServices(
+        authRepository: FakeAuthRepository(token: 'admin-token'),
+      ).register();
+
+      await tester.pumpWidget(
+        appWithProviders(
+          home: const OtpVerificationScreen(
+            email: 'fahed@example.com',
+            role: 'admin',
+          ),
+          storage: services.storage,
+          routes: stubRoutes(),
+        ),
+      );
+      await tester.pump();
+
+      final fields = find.byType(TextFormField);
+      for (var i = 0; i < 6; i++) {
+        await tester.enterText(fields.at(i), '1');
+      }
+      await tester.tap(find.text(AppStrings.verifyButton));
+      await pumpFrames(tester);
+
+      expect(services.authService.role, 'admin');
+      expect(find.text(AppRoutes.admin), findsOneWidget);
+    });
+
+    testWidgets('teacher login cannot enter the parent shell', (tester) async {
+      final services = await TestServices(
+        authRepository: FakeAuthRepository(token: 'teacher-token'),
+      ).register();
+
+      await tester.pumpWidget(
+        appWithProviders(
+          home: const OtpVerificationScreen(
+            email: 'teacher@example.com',
+            role: 'teacher',
+          ),
+          storage: services.storage,
+          routes: stubRoutes(),
+        ),
+      );
+      await tester.pump();
+
+      final fields = find.byType(TextFormField);
+      for (var i = 0; i < 6; i++) {
+        await tester.enterText(fields.at(i), '1');
+      }
+      await tester.tap(find.text(AppStrings.verifyButton));
+      await pumpFrames(tester);
+
+      expect(find.text(AppRoutes.teacher), findsOneWidget);
+      expect(find.text(AppRoutes.selectChild), findsNothing);
+      expect(find.text(AppRoutes.admin), findsNothing);
     });
   });
 

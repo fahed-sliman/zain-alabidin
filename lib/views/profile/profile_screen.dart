@@ -26,12 +26,12 @@ class ProfileScreen extends StatelessWidget {
       listenWhen: (previous, current) => previous.status != current.status,
       listener: (context, state) {
         if (state.status == ProfileStatus.loggedOut) {
-          Navigator.of(
-            context,
-          ).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+          final navigator = appNavigatorKey.currentState ?? Navigator.of(context);
+          navigator.pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
         } else if (state.status == ProfileStatus.childChanged &&
             state.selectedChild != null) {
-          Navigator.of(context).pushNamedAndRemoveUntil(
+          final navigator = appNavigatorKey.currentState ?? Navigator.of(context);
+          navigator.pushNamedAndRemoveUntil(
             AppRoutes.home,
             (route) => false,
             arguments: state.selectedChild,

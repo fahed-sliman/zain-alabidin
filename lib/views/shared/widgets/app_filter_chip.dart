@@ -70,3 +70,64 @@ class AppFilterChip extends StatelessWidget {
     );
   }
 }
+
+/// Inline dropdown filter anchored directly to its chip (no dialog/bottom sheet).
+class AppFilterDropdown<T> extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+  final List<({String label, T value})> options;
+  final ValueChanged<T> onSelected;
+
+  const AppFilterDropdown({
+    super.key,
+    required this.label,
+    required this.options,
+    required this.onSelected,
+    this.isSelected = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return PopupMenuButton<int>(
+      position: PopupMenuPosition.under,
+      color: isDark ? AppColors.darkCardBackground : Colors.white,
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppDimensions.radiusM),
+        side: BorderSide(
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+        ),
+      ),
+      onSelected: (index) {
+        if (index >= 0 && index < options.length) {
+          onSelected(options[index].value);
+        }
+      },
+      itemBuilder: (context) => [
+        for (var i = 0; i < options.length; i++)
+          PopupMenuItem<int>(
+            value: i,
+            height: 40,
+            child: Text(
+              options[i].label,
+              style: TextStyle(
+                fontSize: 12,
+                fontFamily: 'Alexandria',
+                fontWeight: options[i].label == label
+                    ? FontWeight.bold
+                    : FontWeight.w500,
+                color: options[i].label == label
+                    ? (isDark ? AppColors.primaryLight : AppColors.primary)
+                    : (isDark ? AppColors.textLight : AppColors.textDark),
+              ),
+            ),
+          ),
+      ],
+      child: AbsorbPointer(
+        child: AppFilterChip(label: label, isSelected: isSelected),
+      ),
+    );
+  }
+}

@@ -103,44 +103,59 @@ class HeaderCircleButton extends StatelessWidget {
   final VoidCallback? onTap;
   final bool showBadge;
   final double iconSize;
+  final Color? backgroundColor;
+  final Color? iconColor;
 
   const HeaderCircleButton({
     super.key,
     required this.icon,
     this.onTap,
     this.showBadge = false,
-    this.iconSize = 20,
+    this.iconSize = 22,
+    this.backgroundColor,
+    this.iconColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppDimensions.radiusRound),
-      child: Container(
-        padding: const EdgeInsets.all(AppDimensions.p8),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.2),
-          shape: BoxShape.circle,
-        ),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Icon(icon, color: Colors.white, size: iconSize),
-            if (showBadge)
-              Positioned(
-                top: -2,
-                right: -2,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: Colors.redAccent,
-                    shape: BoxShape.circle,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor =
+        backgroundColor ??
+        (isDark
+            ? Colors.white.withValues(alpha: 0.14)
+            : AppColors.circleBgColor);
+    final fgColor = iconColor ?? AppColors.accentGold;
+
+    return Material(
+      color: bgColor,
+      shape: const CircleBorder(),
+      elevation: isDark ? 0 : 1,
+      shadowColor: Colors.black.withValues(alpha: 0.18),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 36,
+          height: 36,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(icon, color: fgColor, size: iconSize),
+              if (showBadge)
+                Positioned(
+                  top: 7,
+                  right: 7,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: AppColors.adminRed,
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

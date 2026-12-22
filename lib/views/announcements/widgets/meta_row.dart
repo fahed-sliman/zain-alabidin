@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../core/utils/audience.dart';
 import '../../shared/widgets/app_date_badge.dart';
 
 /// Date badge plus the optional category label shown under the announcement
@@ -32,7 +33,7 @@ class AnnouncementMetaRow extends StatelessWidget {
           ),
           const SizedBox(width: AppDimensions.p4),
           Text(
-            category,
+            Audience.displayLabel(category),
             style: TextStyle(
               fontSize: 12,
               color: isDark ? AppColors.textMutedDark : AppColors.textMuted,

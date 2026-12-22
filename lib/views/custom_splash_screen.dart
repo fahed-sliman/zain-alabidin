@@ -5,6 +5,7 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import '../app/app_router.dart';
 import '../core/constants/app_assets.dart';
 import '../core/constants/app_colors.dart';
+import '../core/services/push_notification_service.dart';
 import '../cubits/app/app_cubit.dart';
 import '../cubits/app/app_state.dart';
 
@@ -33,13 +34,33 @@ class _CustomSplashScreenState extends State<CustomSplashScreen> {
           Navigator.of(context).pushReplacementNamed(AppRoutes.onboarding);
         } else if (state is AppNavigateToLogin) {
           Navigator.of(context).pushReplacementNamed(AppRoutes.login);
+        } else if (state is AppNavigateToAdmin) {
+          Navigator.of(context).pushReplacementNamed(AppRoutes.admin).then((_) {
+            PushNotificationService.instance.requestPermissionAfterNavigation();
+          });
+        } else if (state is AppNavigateToTeacher) {
+          Navigator.of(context).pushReplacementNamed(AppRoutes.teacher).then((_) {
+            PushNotificationService.instance.requestPermissionAfterNavigation();
+          });
         } else if (state is AppNavigateToSelectChild) {
-          Navigator.of(context).pushReplacementNamed(AppRoutes.selectChild);
+          Navigator.of(context)
+              .pushReplacementNamed(AppRoutes.selectChild)
+              .then((_) {
+            PushNotificationService.instance.requestPermissionAfterNavigation();
+          });
         } else if (state is AppNavigateToHome) {
           if (state.childId.isEmpty) {
-            Navigator.of(context).pushReplacementNamed(AppRoutes.selectChild);
+            Navigator.of(context)
+                .pushReplacementNamed(AppRoutes.selectChild)
+                .then((_) {
+              PushNotificationService.instance
+                  .requestPermissionAfterNavigation();
+            });
           } else {
-            Navigator.of(context).pushReplacementNamed(AppRoutes.home);
+            Navigator.of(context).pushReplacementNamed(AppRoutes.home).then((_) {
+              PushNotificationService.instance
+                  .requestPermissionAfterNavigation();
+            });
           }
         }
       },

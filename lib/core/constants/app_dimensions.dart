@@ -58,6 +58,8 @@ class AppDimensions {
   static const double logoHeaderOuter = 190.0;
   static const double bottomBarWidth = 134.0;
   static const double bottomBarHeight = 5.0;
+  static const double adminNavHeight = 64.0;
+  static const double fontNavLabel = 11.0;
 
   // Icons
   static const double iconS = 16.0;

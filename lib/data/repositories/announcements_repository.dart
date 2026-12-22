@@ -3,7 +3,7 @@ import '../../core/network/api_client.dart';
 import '../../core/utils/json_reader.dart';
 import '../../models/announcement_model.dart';
 
-/// `GET /announcements/parent` (plan §2 · row 9).
+/// `GET /announcements` — the shared announcement feed.
 abstract class AnnouncementsRepository {
   Future<List<AnnouncementModel>> fetchAnnouncements();
 }

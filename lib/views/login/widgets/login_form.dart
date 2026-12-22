@@ -68,9 +68,6 @@ class LoginForm extends StatelessWidget {
                     width: 1.5,
                   ),
                 ),
-                errorText: state.status == LoginStatus.failure
-                    ? state.errorMessage
-                    : null,
               ),
             ),
           ],

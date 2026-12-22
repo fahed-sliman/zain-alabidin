@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import '../core/constants/app_assets.dart';
 import '../core/constants/app_strings.dart';
 import '../core/utils/json_reader.dart';
+import '../core/utils/surah_names.dart';
 import 'announcement_model.dart';
 import 'course_model.dart';
 
@@ -61,8 +62,11 @@ class StudentDashboard extends Equatable {
 
   String get avatarPath => AppAssets.childAvatar;
 
-  /// The homework card renders the `required*` fields (decision D6); when the
-  /// backend sends nothing for them the latest recitation stands in.
+  bool get hasRecitation => latestRecitation.hasRecitation;
+
+  /// Homework exists only if the backend sent `required*` fields.
+  bool get hasHomework => latestRecitation.hasHomework;
+
   RecitationBrief get homeworkRecitation {
     final brief = latestRecitation;
     if (brief.requiredSurah.isEmpty) return brief;
@@ -112,14 +116,21 @@ class RecitationBrief extends Equatable {
   factory RecitationBrief.fromJson(Map<String, dynamic> json) {
     if (json.isEmpty) return const RecitationBrief.empty();
     return RecitationBrief(
-      surahName: jsonString(json, ['surahName', 'surah_name', 'name']),
+      surahName: SurahNames.toArabic(
+        jsonString(json, ['surahName', 'surah_name', 'name', 'surah']),
+      ),
       fromAyah: jsonInt(json, ['fromAyah', 'from_ayah', 'from']),
       toAyah: jsonInt(json, ['toAyah', 'to_ayah', 'to']),
-      requiredSurah: jsonString(json, ['requiredSurah', 'required_surah']),
+      requiredSurah: SurahNames.toArabic(
+        jsonString(json, ['requiredSurah', 'required_surah']),
+      ),
       requiredFrom: jsonInt(json, ['requiredFrom', 'required_from']),
       requiredTo: jsonInt(json, ['requiredTo', 'required_to']),
     );
   }
+
+  bool get hasRecitation => surahName.isNotEmpty;
+  bool get hasHomework => requiredSurah.isNotEmpty;
 
   RecitationBrief copyWith({
     String? surahName,

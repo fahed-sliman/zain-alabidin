@@ -225,7 +225,16 @@ class _ProgressBar extends StatelessWidget {
                 Positioned.fill(
                   child: Center(
                     child: Text(
-                      '${(progress * 100).toInt()}%',
+                      () {
+                        final pct = progress * 100;
+                        final text = pct == pct.roundToDouble()
+                            ? pct.toStringAsFixed(0)
+                            : pct
+                                  .toStringAsFixed(2)
+                                  .replaceFirst(RegExp(r'0+$'), '')
+                                  .replaceFirst(RegExp(r'\.$'), '');
+                        return '$text%';
+                      }(),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,

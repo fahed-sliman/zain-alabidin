@@ -9,6 +9,17 @@ class AppColors {
   static const Color accentGold = Color(0xFFC59B27);
   static const Color goldDot = Color(0xFFBB923C);
   static const Color goldBar = Color(0xFFC59B27);
+  static const Color adminRed = Color(0xFFE31717);
+  static const Color adminGold = Color(0xFFBB923C);
+  static const Color adminGreen = Color(0xFF0F766E);
+  static const Color adminInputBg = Color(0xFFF3F8F7);
+  static const Color adminInputBorder = Color(0xFF889E99);
+  static const Color darkSuccessText = Color(0xFF81C784);
+  static const Color darkErrorText = Color(0xFFEF9A9A);
+
+  // Admin bottom navigation
+  static const Color adminNavActive = Color(0xFF115E56);
+  static const Color adminNavInactive = Color(0xFF889E99);
 
   // Light Theme Surfaces
   static const Color lightScaffold = Color(0xFFF9FAFB);

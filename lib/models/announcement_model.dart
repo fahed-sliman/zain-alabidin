@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../core/config/app_config.dart';
 import '../core/constants/app_assets.dart';
 import '../core/utils/date_time_ext.dart';
 import '../core/utils/json_reader.dart';
@@ -38,9 +39,21 @@ class AnnouncementModel extends Equatable {
       isPinned = false;
 
   factory AnnouncementModel.fromJson(Map<String, dynamic> json) {
-    final attachments = jsonList(json, ['attachments']);
-    final cover = _attachmentUrl(
-      attachments.isEmpty ? null : attachments.first,
+    final rawAttachments = json['attachments'];
+    final cover = rawAttachments is List && rawAttachments.isNotEmpty
+        ? _attachmentUrl(rawAttachments.first)
+        : '';
+    final firstAttachment = jsonObject(json, ['firstAttachment', 'first_attachment']);
+    final firstAttachmentUrl = firstAttachment.isEmpty
+        ? ''
+        : jsonString(firstAttachment, ['filePath', 'file_path', 'url', 'path', 'imageUrl']);
+
+    final resolved = AppConfig.resolveUrl(
+      cover.isNotEmpty
+          ? cover
+          : firstAttachmentUrl.isNotEmpty
+              ? firstAttachmentUrl
+              : jsonString(json, ['imageUrl', 'image_url', 'image', 'imagePath', 'filePath']),
     );
 
     return AnnouncementModel(
@@ -48,12 +61,18 @@ class AnnouncementModel extends Equatable {
       title: jsonString(json, ['title', 'subject']),
       content: jsonString(json, ['content', 'description', 'body']),
       date: displayDate(
-        jsonString(json, ['date', 'publishedAt', 'createdAt', 'created_at']),
+        jsonString(json, [
+          'date',
+          'publishedAt',
+          'published_at',
+          'createdAt',
+          'created_at',
+          'updatedAt',
+          'updated_at',
+        ]),
       ),
-      imageUrl: cover.isEmpty
-          ? jsonString(json, ['imageUrl', 'image_url', 'image', 'imagePath'])
-          : cover,
-      category: jsonString(json, ['category', 'type']),
+      imageUrl: resolved,
+      category: jsonString(json, ['category', 'type', 'audience']),
       isPinned: jsonBool(json, ['isPinned', 'is_pinned', 'pinned']),
     );
   }
@@ -74,10 +93,12 @@ class AnnouncementModel extends Equatable {
   String get coverImage => imageUrl.isEmpty ? AppAssets.mosqueLogo : imageUrl;
 
   static String _attachmentUrl(dynamic attachment) {
-    if (attachment is String) return attachment;
+    if (attachment is String) return AppConfig.resolveUrl(attachment);
     if (attachment is Map) {
       final json = attachment.cast<String, dynamic>();
-      return jsonString(json, ['url', 'path', 'imageUrl', 'image_url']);
+      return AppConfig.resolveUrl(
+        jsonString(json, ['filePath', 'file_path', 'url', 'path', 'imageUrl', 'image_url']),
+      );
     }
     return '';
   }

@@ -1,6 +1,5 @@
 import '../../core/constants/app_endpoints.dart';
 import '../../core/network/api_client.dart';
-import '../../core/utils/date_time_ext.dart';
 import '../../models/recitation_model.dart';
 
 /// `GET /recitations/page?date=` (plan §2 · row 7).
@@ -18,9 +17,12 @@ class ApiRecitationRepository implements RecitationRepository {
 
   @override
   Future<RecitationPageData> fetchPage({String? date}) async {
+    final trimmed = date?.trim();
     final data = await api.get(
       AppEndpoints.recitations,
-      queryParameters: {'date': date ?? todayIso()},
+      queryParameters: trimmed == null || trimmed.isEmpty
+          ? null
+          : {'date': trimmed},
     );
     final json = data is Map<String, dynamic>
         ? data

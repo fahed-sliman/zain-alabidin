@@ -8,9 +8,9 @@ import '../services/auth_service.dart';
 ///
 /// * `Authorization: Bearer <token>` when a token exists.
 /// * `x-student-id` when a student is selected (plan D5).
-/// * `401` → clear the session and hand control back to the app via
-///   [onUnauthorized], which routes to `/login` (assumption A2 — there is no
-///   refresh token).
+/// * `401` → hand control back to the app via [onUnauthorized], which clears
+///   both stores and routes to `/login` (assumption A2 — there is no refresh
+///   token).
 class AuthInterceptor extends Interceptor {
   final AuthService authService;
   final Future<void> Function(Failure failure)? onUnauthorized;
@@ -38,9 +38,16 @@ class AuthInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     if (err.response?.statusCode == 401) {
-      // Fire and forget: the UI must not block on session teardown.
-      authService.clearSession();
-      onUnauthorized?.call(dioErrorToFailure(err));
+      final callback = onUnauthorized;
+      if (callback != null) {
+        // Fire and forget: the UI must not block on session teardown. The app
+        // callback clears both stores and navigates once for concurrent 401s.
+        callback(dioErrorToFailure(err));
+      } else {
+        // A 401 cannot upload a token clear request; skip hooks and let the
+        // caller decide how to clear device tokens (see main.dart).
+        authService.clearSession(notify: false);
+      }
     }
     handler.next(err);
   }

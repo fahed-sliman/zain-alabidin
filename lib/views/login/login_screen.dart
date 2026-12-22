@@ -13,8 +13,30 @@ import '../shared/widgets/logo_header.dart';
 import 'widgets/login_action_button.dart';
 import 'widgets/login_form.dart';
 
-class LoginScreen extends StatelessWidget {
-  const LoginScreen({super.key});
+class LoginScreen extends StatefulWidget {
+  /// Optional message passed by the global 401 handler.
+  final String? sessionExpiredMessage;
+
+  const LoginScreen({super.key, this.sessionExpiredMessage});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  @override
+  void initState() {
+    super.initState();
+    final message = widget.sessionExpiredMessage;
+    if (message != null && message.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message), backgroundColor: Colors.red),
+        );
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +50,11 @@ class LoginScreen extends StatelessWidget {
             if (state.status == LoginStatus.success) {
               Navigator.of(context).pushReplacementNamed(
                 AppRoutes.otpVerification,
-                arguments: state.email,
+                arguments: {
+                  'email': state.email,
+                  'resendAfterSeconds': state.resendAfterSeconds,
+                  'role': state.role,
+                },
               );
             } else if (state.status == LoginStatus.failure &&
                 state.errorMessage != null) {
@@ -47,23 +73,23 @@ class LoginScreen extends StatelessWidget {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: const IntrinsicHeight(
+                  child: IntrinsicHeight(
                     child: Padding(
-                      padding: EdgeInsets.symmetric(
+                      padding: const EdgeInsets.symmetric(
                         horizontal: AppDimensions.p24,
                       ),
                       child: Column(
                         children: [
-                          LogoHeader(
+                          const LogoHeader(
                             title: AppStrings.salam,
                             subtitle: AppStrings.loginScreenSubtitle,
                           ),
-                          Spacer(),
-                          LoginForm(),
-                          SizedBox(height: AppDimensions.p20),
-                          LoginActionButton(),
-                          Spacer(),
-                          GoldBottomBar(),
+                          const Spacer(),
+                          const LoginForm(),
+                          const SizedBox(height: AppDimensions.p20),
+                          const LoginActionButton(),
+                          const Spacer(),
+                          const GoldBottomBar(),
                         ],
                       ),
                     ),
@@ -77,3 +103,4 @@ class LoginScreen extends StatelessWidget {
     );
   }
 }
+

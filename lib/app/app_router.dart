@@ -3,6 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../core/services/auth_service.dart';
 import '../core/services/storage_service.dart';
+import '../cubits/admin/admin_courses_cubit.dart';
+import '../cubits/admin/admin_list_cubit.dart';
+import '../cubits/admin/admin_navigation_cubit.dart';
+import '../cubits/admin/admin_settings_cubit.dart';
 import '../cubits/announcements/announcements_cubit.dart';
 import '../cubits/attendance/attendance_cubit.dart';
 import '../cubits/courses/courses_cubit.dart';
@@ -11,6 +15,14 @@ import '../cubits/navigation/navigation_cubit.dart';
 import '../cubits/notifications/notifications_cubit.dart';
 import '../cubits/profile/profile_cubit.dart';
 import '../cubits/recitation/recitation_cubit.dart';
+import '../cubits/teacher/teacher_home_cubit.dart';
+import '../cubits/teacher/teacher_navigation_cubit.dart';
+import '../cubits/teacher/teacher_profile_cubit.dart';
+import '../data/repositories/admin/admin_announcements_repository.dart';
+import '../data/repositories/admin/admin_courses_repository.dart';
+import '../data/repositories/admin/admin_students_repository.dart';
+import '../data/repositories/admin/admin_supervisors_repository.dart';
+import '../data/repositories/admin/admin_teachers_repository.dart';
 import '../data/repositories/announcements_repository.dart';
 import '../data/repositories/attendance_repository.dart';
 import '../data/repositories/courses_repository.dart';
@@ -18,13 +30,29 @@ import '../data/repositories/dashboard_repository.dart';
 import '../data/repositories/notifications_repository.dart';
 import '../data/repositories/recitation_repository.dart';
 import '../data/repositories/student_repository.dart';
+import '../data/repositories/teacher/teacher_repository.dart';
+import '../data/repositories/users_repository.dart';
+import '../models/admin/admin_announcement.dart';
+import '../models/admin/admin_student.dart';
+import '../models/admin/admin_supervisor.dart';
+import '../models/admin/admin_teacher.dart';
+import '../views/admin/announcements/create_announcement_screen.dart';
+import '../views/admin/courses/create_course_screen.dart';
+import '../views/admin/notifications/admin_notifications_screen.dart';
+import '../views/admin/students/register_student_screen.dart';
+import '../views/admin/admin_gate.dart';
+import '../views/admin/main_wrapper/admin_main_wrapper_screen.dart';
+import '../views/admin/settings/admin_settings_screen.dart';
 import '../views/courses/courses_screen.dart';
 import '../views/login/login_screen.dart';
 import '../views/main_wrapper/main_wrapper_screen.dart';
+import '../views/notifications/notifications_screen.dart';
 import '../views/onboarding/onboarding_screen.dart';
 import '../views/otp/otp_verification_screen.dart';
 import '../views/select_child/select_child_screen.dart';
 import '../views/surah_saved/surah_list_screen.dart';
+import '../views/teacher/main_wrapper/teacher_main_wrapper_screen.dart';
+import '../views/teacher/teacher_gate.dart';
 import 'injection.dart';
 
 /// Route names — the single source of truth for `Navigator` calls.
@@ -34,8 +62,16 @@ abstract final class AppRoutes {
   static const String otpVerification = '/otp-verification';
   static const String selectChild = '/select_child';
   static const String home = '/home';
+  static const String teacher = '/teacher';
+  static const String admin = '/admin';
+  static const String adminSettings = '/admin/settings';
+  static const String adminNotifications = '/admin/notifications';
+  static const String adminCreateCourse = '/admin/courses/create';
+  static const String adminRegisterStudent = '/admin/students/register';
+  static const String adminCreateAnnouncement = '/admin/announcements/create';
   static const String courses = '/courses';
   static const String surahList = '/surah-list';
+  static const String notifications = '/notifications';
 }
 
 /// Global navigator key so non-UI layers (e.g. the `401` handler) can navigate.
@@ -45,19 +81,54 @@ final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 abstract final class AppRouter {
   static Map<String, WidgetBuilder> get routes => {
     AppRoutes.onboarding: (_) => const OnboardingScreen(),
-    AppRoutes.login: (_) => const LoginScreen(),
+    AppRoutes.login: (context) {
+      final arguments = ModalRoute.of(context)?.settings.arguments;
+      final message = arguments is String
+          ? arguments
+          : arguments is Map
+          ? arguments['message']?.toString()
+          : null;
+      return LoginScreen(sessionExpiredMessage: message);
+    },
     AppRoutes.otpVerification: (context) {
-      final email = ModalRoute.of(context)?.settings.arguments as String? ?? '';
-      return OtpVerificationScreen(email: email);
+      final args = ModalRoute.of(context)?.settings.arguments;
+      final email = args is String
+          ? args
+          : args is Map
+          ? (args['email'] ?? '').toString()
+          : '';
+      final resendAfterSeconds = args is Map
+          ? int.tryParse((args['resendAfterSeconds'] ?? '').toString())
+          : null;
+      final role = args is Map
+          ? (args['role'] ?? args['userRole'] ?? '').toString()
+          : '';
+      return OtpVerificationScreen(
+        email: email,
+        resendAfterSeconds: resendAfterSeconds,
+        role: role,
+      );
     },
     AppRoutes.selectChild: (_) => const SelectChildScreen(),
     AppRoutes.home: (_) => _home(),
+    AppRoutes.teacher: (_) => _teacher(),
+    AppRoutes.admin: (_) => _admin(),
+    AppRoutes.adminSettings: (_) => _adminSettings(),
+    AppRoutes.adminNotifications: (_) =>
+        const AdminGate(child: AdminNotificationsScreen()),
+    AppRoutes.adminCreateCourse: (_) =>
+        const AdminGate(child: AdminCreateCourseScreen()),
+    AppRoutes.adminRegisterStudent: (_) =>
+        const AdminGate(child: AdminRegisterStudentScreen()),
+    AppRoutes.adminCreateAnnouncement: (_) =>
+        const AdminGate(child: AdminCreateAnnouncementScreen()),
     AppRoutes.courses: (_) => BlocProvider(
       create: (_) =>
           CoursesCubit(coursesRepository: getIt<CoursesRepository>()),
       child: const CoursesScreen(),
     ),
     AppRoutes.surahList: (_) => const SurahListScreen(),
+    AppRoutes.notifications: (_) => const NotificationsScreen(),
   };
 
   static Widget _home() {
@@ -65,9 +136,11 @@ abstract final class AppRouter {
       providers: [
         BlocProvider(create: (_) => NavigationCubit()),
         BlocProvider(
-          create: (_) =>
-              HomeCubit(dashboardRepository: getIt<DashboardRepository>())
-                ..loadDashboard(),
+          create: (_) => HomeCubit(
+            dashboardRepository: getIt<DashboardRepository>(),
+            storageService: getIt<StorageService>(),
+            authService: getIt<AuthService>(),
+          )..loadDashboard(),
         ),
         BlocProvider(
           create: (_) => RecitationCubit(
@@ -99,6 +172,95 @@ abstract final class AppRouter {
         ),
       ],
       child: const MainWrapperScreen(),
+    );
+  }
+
+  static Widget _admin() {
+    return AdminGate(
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => AdminNavigationCubit()),
+          BlocProvider(
+            create: (_) =>
+                AdminCoursesCubit(repository: getIt<AdminCoursesRepository>()),
+          ),
+          BlocProvider(
+            create: (_) => AdminListCubit<AdminStudent>(
+              fetch: () => getIt<AdminStudentsRepository>().fetchStudents(),
+              matches: (student, query) =>
+                  student.name.toLowerCase().contains(query) ||
+                  student.guardianName.toLowerCase().contains(query) ||
+                  student.phone.toLowerCase().contains(query) ||
+                  student.level.toLowerCase().contains(query),
+            ),
+          ),
+          BlocProvider(
+            create: (_) => AdminListCubit<AdminTeacher>(
+              fetch: () => getIt<AdminTeachersRepository>().fetchTeachers(),
+              matches: (teacher, query) =>
+                  teacher.name.toLowerCase().contains(query) ||
+                  teacher.email.toLowerCase().contains(query) ||
+                  teacher.specialty.toLowerCase().contains(query),
+            ),
+          ),
+          BlocProvider(
+            create: (_) => AdminListCubit<AdminSupervisor>(
+              fetch: () =>
+                  getIt<AdminSupervisorsRepository>().fetchSupervisors(),
+              matches: (supervisor, query) =>
+                  supervisor.name.toLowerCase().contains(query) ||
+                  supervisor.email.toLowerCase().contains(query) ||
+                  supervisor.role.toLowerCase().contains(query),
+            ),
+          ),
+          BlocProvider(
+            create: (_) => AdminListCubit<AdminAnnouncement>(
+              fetch: () =>
+                  getIt<AdminAnnouncementsRepository>().fetchAnnouncements(),
+              matches: (announcement, query) =>
+                  announcement.title.toLowerCase().contains(query) ||
+                  announcement.content.toLowerCase().contains(query) ||
+                  announcement.category.toLowerCase().contains(query),
+            ),
+          ),
+        ],
+        child: const AdminMainWrapperScreen(),
+      ),
+    );
+  }
+
+  static Widget _adminSettings() {
+    return BlocProvider(
+      create: (_) => AdminSettingsCubit(
+        authService: getIt<AuthService>(),
+        storageService: getIt<StorageService>(),
+        usersRepository: getIt<UsersRepository>(),
+      )..loadProfile(),
+      child: const AdminSettingsScreen(),
+    );
+  }
+
+  static Widget _teacher() {
+    return TeacherGate(
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => TeacherNavigationCubit()),
+          BlocProvider(
+            create: (_) => TeacherHomeCubit(
+              repository: getIt<TeacherRepository>(),
+              storageService: getIt<StorageService>(),
+            )..load(),
+          ),
+          BlocProvider(
+            create: (_) => TeacherProfileCubit(
+              repository: getIt<TeacherRepository>(),
+              authService: getIt<AuthService>(),
+              storageService: getIt<StorageService>(),
+            )..load(),
+          ),
+        ],
+        child: const TeacherMainWrapperScreen(),
+      ),
     );
   }
 }

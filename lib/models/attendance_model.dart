@@ -66,7 +66,10 @@ class AttendanceSummary extends Equatable {
   ];
 }
 
-/// `{courseName, courseSchedule, sessionDate, attendanceState}`.
+/// `{courseName, courseSchedule, sessionDate, status}`.
+///
+/// The canonical backend field is `status`; `attendanceState`/`state` are
+/// retained as tolerant aliases for older payloads.
 class AttendanceRecord extends Equatable {
   final String courseName;
   final String courseSchedule;
@@ -92,7 +95,12 @@ class AttendanceRecord extends Equatable {
         jsonString(json, ['sessionDate', 'session_date', 'date']),
       ),
       kind: attendanceKindFrom(
-        jsonString(json, ['attendanceState', 'attendance_state', 'state']),
+        jsonString(json, [
+          'status',
+          'attendanceState',
+          'attendance_state',
+          'state',
+        ]),
       ),
     );
   }
@@ -102,7 +110,7 @@ class AttendanceRecord extends Equatable {
       'courseName': courseName,
       'courseSchedule': courseSchedule,
       'sessionDate': sessionDate,
-      'attendanceState': kind.name,
+      'status': kind.name,
     };
   }
 

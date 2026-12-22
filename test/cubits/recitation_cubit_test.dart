@@ -11,12 +11,14 @@ const baqarah = RecitationRecord(
   fromAyah: 1,
   toAyah: 5,
   ayahsCount: 5,
+  grade: 0,
 );
 const yaasin = RecitationRecord(
   surahName: 'يس',
   fromAyah: 1,
   toAyah: 3,
   ayahsCount: 3,
+  grade: 0,
 );
 const durablePage = RecitationPageData(records: [baqarah, yaasin]);
 

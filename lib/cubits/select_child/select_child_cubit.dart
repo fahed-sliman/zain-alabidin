@@ -26,18 +26,23 @@ class SelectChildCubit extends Cubit<SelectChildState> {
   }
 
   Future<void> loadChildren() async {
+    if (isClosed) return;
     emit(state.copyWith(status: SelectChildStatus.loading, clearFailure: true));
 
     try {
       final children = await _studentRepository.fetchStudents();
+      if (isClosed) return;
       emit(
         state.copyWith(
-          status: SelectChildStatus.success,
+          status: children.isEmpty
+              ? SelectChildStatus.empty
+              : SelectChildStatus.success,
           children: children,
           clearFailure: true,
         ),
       );
     } on AppException catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: SelectChildStatus.failure,
@@ -45,6 +50,7 @@ class SelectChildCubit extends Cubit<SelectChildState> {
         ),
       );
     } catch (_) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: SelectChildStatus.failure,
@@ -59,6 +65,7 @@ class SelectChildCubit extends Cubit<SelectChildState> {
     await _authService?.writeStudentId(child.id);
     await _authService?.writeStudentName(child.displayName);
 
+    if (isClosed) return;
     emit(
       state.copyWith(status: SelectChildStatus.selected, selectedChild: child),
     );

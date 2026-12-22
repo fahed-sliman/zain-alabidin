@@ -16,7 +16,7 @@ void main() {
     });
 
     test('formattedTimer renders mm:ss', () {
-      expect(const OtpState().formattedTimer, '01:45');
+      expect(const OtpState().formattedTimer, '00:00');
       expect(const OtpState(resendTimer: 5).formattedTimer, '00:05');
       expect(const OtpState(resendTimer: 65).formattedTimer, '01:05');
     });
@@ -39,9 +39,101 @@ void main() {
       await cubit.verifyOtp();
 
       expect(cubit.state.status, OtpStatus.success);
+      expect(cubit.state.isAdmin, isFalse);
       expect(repository.verifyOtpCalls, 1);
       expect(repository.verifiedOtps, <String>['123456']);
       expect(authService.token, 'access-abc');
+      expect(authService.role, '');
+      expect(storage.isLoggedIn, isTrue);
+    });
+
+    test('persists the admin role and flags the session', () async {
+      final repository = FakeAuthRepository(
+        token: 'admin-token',
+        role: ' Admin ',
+      );
+      final authService = FakeAuthService();
+      final cubit = OtpCubit(
+        authRepository: repository,
+        authService: authService,
+        email: 'admin@example.com',
+      );
+      addTearDown(cubit.close);
+
+      cubit.otpChanged('123456');
+      await cubit.verifyOtp();
+
+      expect(cubit.state.status, OtpStatus.success);
+      expect(cubit.state.isAdmin, isTrue);
+      expect(authService.token, 'admin-token');
+      expect(authService.role, 'admin');
+      expect(await authService.isAdmin(), isTrue);
+    });
+
+    test('uses the login role when verify-otp omits it', () async {
+      final repository = FakeAuthRepository(token: 'admin-token');
+      final authService = FakeAuthService();
+      final cubit = OtpCubit(
+        authRepository: repository,
+        authService: authService,
+        email: 'fahed@example.com',
+        loginRole: 'super_admin',
+      );
+      addTearDown(cubit.close);
+
+      cubit.otpChanged('123456');
+      await cubit.verifyOtp();
+
+      expect(cubit.state.status, OtpStatus.success);
+      expect(cubit.state.isAdmin, isTrue);
+      expect(authService.token, 'admin-token');
+      expect(authService.role, 'super_admin');
+      expect(await authService.isSuperAdmin(), isTrue);
+    });
+
+    test('a role returned by verify-otp wins over the login role', () async {
+      final repository = FakeAuthRepository(
+        token: 'parent-token',
+        role: 'parent',
+      );
+      final authService = FakeAuthService();
+      final cubit = OtpCubit(
+        authRepository: repository,
+        authService: authService,
+        email: 'fahed@example.com',
+        loginRole: 'admin',
+      );
+      addTearDown(cubit.close);
+
+      cubit.otpChanged('123456');
+      await cubit.verifyOtp();
+
+      expect(cubit.state.status, OtpStatus.success);
+      expect(cubit.state.isAdmin, isFalse);
+      expect(authService.role, 'parent');
+    });
+
+    test('teacher accounts are persisted and routed to teacher shell', () async {
+      final repository = FakeAuthRepository(token: 'teacher-token');
+      final authService = FakeAuthService();
+      final storage = await createStorageService();
+      final cubit = OtpCubit(
+        authRepository: repository,
+        authService: authService,
+        storageService: storage,
+        email: 'teacher@example.com',
+        loginRole: 'teacher',
+      );
+      addTearDown(cubit.close);
+
+      cubit.otpChanged('123456');
+      await cubit.verifyOtp();
+
+      expect(cubit.state.status, OtpStatus.success);
+      expect(cubit.state.isTeacher, isTrue);
+      expect(cubit.state.isAdmin, isFalse);
+      expect(authService.token, 'teacher-token');
+      expect(authService.role, 'teacher');
       expect(storage.isLoggedIn, isTrue);
     });
 
@@ -131,7 +223,7 @@ void main() {
         email: 'parent@example.com',
       );
 
-      await tester.pump(const Duration(seconds: 106));
+      await tester.pump(const Duration(seconds: 121));
       expect(cubit.state.canResend, isTrue);
       expect(cubit.state.formattedTimer, '00:00');
 

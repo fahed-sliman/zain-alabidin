@@ -61,6 +61,22 @@ void main() {
       expect(repository.requestedEmails, <String>['parent@example.com']);
     });
 
+    test('forwards the login role and resend cooldown to the state', () async {
+      final repository = FakeAuthRepository(
+        loginRole: 'super_admin',
+        resendAfterSeconds: 120,
+      );
+      final cubit = LoginCubit(authRepository: repository);
+      addTearDown(cubit.close);
+
+      cubit.emailChanged('fahed@example.com');
+      await cubit.sendVerificationCode();
+
+      expect(cubit.state.status, LoginStatus.success);
+      expect(cubit.state.role, 'super_admin');
+      expect(cubit.state.resendAfterSeconds, 120);
+    });
+
     test('maps an AppException to its failure message', () async {
       final repository = FakeAuthRepository(
         requestOtpError: appError('تعذّر إرسال الرمز'),

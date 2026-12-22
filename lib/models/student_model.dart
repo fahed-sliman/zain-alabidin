@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../core/constants/app_assets.dart';
-import '../core/utils/json_reader.dart';
+import 'user_summary.dart';
 
 /// A child as the backend knows them (`/users/students`).
 ///
@@ -33,12 +33,18 @@ class StudentModel extends Equatable {
 
   String get avatarPath => AppAssets.childAvatar;
 
+  bool get hasId => id.trim().isNotEmpty;
+
   factory StudentModel.fromJson(Map<String, dynamic> json) {
+    return StudentModel.fromUser(UserSummary.fromJson(json));
+  }
+
+  factory StudentModel.fromUser(UserSummary user) {
     return StudentModel(
-      id: jsonString(json, ['id']),
-      firstName: jsonString(json, ['firstName', 'first_name']),
-      lastName: jsonString(json, ['lastName', 'last_name']),
-      isActive: jsonBool(json, ['isActive', 'is_active'], fallback: true),
+      id: user.id ?? '',
+      firstName: user.firstName,
+      lastName: user.lastName,
+      isActive: user.isActive,
     );
   }
 

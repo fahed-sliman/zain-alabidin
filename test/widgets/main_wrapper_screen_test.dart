@@ -24,8 +24,12 @@ void main() {
       recitationRepository: FakeRecitationRepository(
         page: const RecitationPageData(
           records: <RecitationRecord>[
-            RecitationRecord(surahName: 'البقرة', fromAyah: 1, toAyah: 5),
-          ],
+            RecitationRecord(
+              surahName: 'البقرة',
+              fromAyah: 1,
+              toAyah: 5,
+              grade: 0,
+            ),          ],
         ),
       ),
     ).register();

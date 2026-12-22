@@ -3,6 +3,14 @@ import 'package:get_it/get_it.dart';
 import '../core/network/api_client.dart';
 import '../core/services/auth_service.dart';
 import '../core/services/storage_service.dart';
+import '../data/repositories/admin/admin_announcements_repository.dart';
+import '../data/repositories/admin/admin_courses_repository.dart';
+import '../data/repositories/admin/admin_read_repository.dart';
+import '../data/repositories/admin/admin_sessions_repository.dart';
+import '../data/repositories/admin/admin_students_repository.dart';
+import '../data/repositories/admin/admin_write_repository.dart';
+import '../data/repositories/admin/admin_supervisors_repository.dart';
+import '../data/repositories/admin/admin_teachers_repository.dart';
 import '../data/repositories/announcements_repository.dart';
 import '../data/repositories/attendance_repository.dart';
 import '../data/repositories/auth_repository.dart';
@@ -13,6 +21,9 @@ import '../data/repositories/progress_repository.dart';
 import '../data/repositories/notifications_repository.dart';
 import '../data/repositories/recitation_repository.dart';
 import '../data/repositories/student_repository.dart';
+import '../data/repositories/teacher/api_teacher_repository.dart';
+import '../data/repositories/teacher/teacher_repository.dart';
+import '../data/repositories/users_repository.dart';
 
 /// Service locator for the composition root.
 ///
@@ -36,10 +47,33 @@ Future<void> setupInjection({
 
   getIt.registerLazySingleton<AuthService>(AuthService.new);
 
+  Future<void>? pendingUnauthorized;
+
+  Future<void> runUnauthorizedCallback() async {
+    try {
+      await onUnauthorized!();
+    } catch (_) {
+      // A failed session teardown must never crash the request that saw 401.
+    }
+  }
+
+  Future<void> handleUnauthorized() async {
+    final pending = pendingUnauthorized;
+    if (pending != null) return pending;
+
+    final future = runUnauthorizedCallback();
+    pendingUnauthorized = future;
+    try {
+      await future;
+    } finally {
+      pendingUnauthorized = null;
+    }
+  }
+
   getIt.registerLazySingleton<ApiClient>(
     () => ApiClient(
       authService: getIt<AuthService>(),
-      onUnauthorized: onUnauthorized == null ? null : (_) => onUnauthorized(),
+      onUnauthorized: onUnauthorized == null ? null : (_) => handleUnauthorized(),
     ),
   );
 
@@ -50,8 +84,15 @@ Future<void> setupInjection({
     ),
   );
 
+  getIt.registerLazySingleton<UsersRepository>(
+    () => ApiUsersRepository(api: getIt<ApiClient>()),
+  );
+
   getIt.registerLazySingleton<StudentRepository>(
-    () => ApiStudentRepository(api: getIt<ApiClient>()),
+    () => ApiStudentRepository(
+      api: getIt<ApiClient>(),
+      users: getIt<UsersRepository>(),
+    ),
   );
 
   getIt.registerLazySingleton<DashboardRepository>(
@@ -84,5 +125,48 @@ Future<void> setupInjection({
 
   getIt.registerLazySingleton<ProgressRepository>(
     () => ApiProgressRepository(api: getIt<ApiClient>()),
+  );
+
+  getIt.registerLazySingleton<AdminCoursesRepository>(
+    () => ApiAdminCoursesRepository(api: getIt<ApiClient>()),
+  );
+  getIt.registerLazySingleton<AdminReadRepository>(
+    () => ApiAdminReadRepository(
+      api: getIt<ApiClient>(),
+      users: getIt<UsersRepository>(),
+    ),
+  );
+  getIt.registerLazySingleton<AdminSessionsRepository>(
+    () => ApiAdminSessionsRepository(api: getIt<ApiClient>()),
+  );
+  getIt.registerLazySingleton<AdminStudentsRepository>(
+    () => ApiAdminStudentsRepository(
+      api: getIt<ApiClient>(),
+      users: getIt<UsersRepository>(),
+    ),
+  );
+  getIt.registerLazySingleton<AdminTeachersRepository>(
+    () => ApiAdminTeachersRepository(
+      api: getIt<ApiClient>(),
+      users: getIt<UsersRepository>(),
+    ),
+  );
+  getIt.registerLazySingleton<AdminSupervisorsRepository>(
+    () => ApiAdminSupervisorsRepository(
+      api: getIt<ApiClient>(),
+      users: getIt<UsersRepository>(),
+    ),
+  );
+  getIt.registerLazySingleton<AdminAnnouncementsRepository>(
+    () => ApiAdminAnnouncementsRepository(
+      announcements: getIt<AnnouncementsRepository>(),
+    ),
+  );
+  getIt.registerLazySingleton<AdminWriteRepository>(
+    () => ApiAdminWriteRepository(api: getIt<ApiClient>()),
+  );
+
+  getIt.registerLazySingleton<TeacherRepository>(
+    () => ApiTeacherRepository(api: getIt<ApiClient>()),
   );
 }

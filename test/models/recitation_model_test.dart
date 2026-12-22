@@ -48,8 +48,8 @@ void main() {
       expect(record.fromAyah, 1);
       expect(record.toAyah, 10);
       expect(record.ayahsCount, 10);
-      expect(record.grade, 9);
-      expect(record.rating, '9/10');
+      expect(record.grade, 8.8);
+      expect(record.rating, '8.8/10');
       expect(record.sessionDate, '04/09/2026');
       expect(record.date, '04/09/2026');
       expect(record.teacherNote, 'أحسنت');
@@ -75,13 +75,24 @@ void main() {
       expect(record.rating, '6/10');
     });
 
+    test('accepts string grades from the backend', () {
+      final record = RecitationRecord.fromJson(<String, dynamic>{
+        'surahName': 'البقرة',
+        'grade': '88',
+        'rating': '9',
+      });
+
+      expect(record.grade, 8.8);
+      expect(record.rating, '8.8/10');
+    });
+
     test('handles a missing grade and notes', () {
       final record = RecitationRecord.fromJson(<String, dynamic>{
         'surahName': 'x',
       });
 
       expect(record.grade, 0);
-      expect(record.rating, '');
+      expect(record.rating, '0/10');
       expect(record.teacherNote, isNull);
       expect(record.ayatsRange, '');
     });
@@ -94,12 +105,18 @@ void main() {
         fromAyah: 1,
         toAyah: 10,
         ayahsCount: 10,
+        grade: 0,
       );
       expect(record.ayatsRange, 'من الآية 1 إلى الآية 10 (10 آية)');
     });
 
     test('omits the count when unknown', () {
-      const record = RecitationRecord(surahName: 'x', fromAyah: 1, toAyah: 10);
+      const record = RecitationRecord(
+        surahName: 'x',
+        fromAyah: 1,
+        toAyah: 10,
+        grade: 0,
+      );
       expect(record.ayatsRange, 'من الآية 1 إلى الآية 10');
     });
   });

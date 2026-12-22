@@ -123,6 +123,27 @@ class SurahNames {
     'الناس',
   ];
 
+  static const List<int> ayahCounts = [
+    7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128,
+    111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73,
+    54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60,
+    49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44,
+    28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30,
+    20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4,
+    5, 6,
+  ];
+
+  static int ayahCountForSurahId(int id) {
+    if (id < 1 || id > ayahCounts.length) return 1;
+    return ayahCounts[id - 1];
+  }
+
+  static int ayahCountForSurahName(String name) {
+    final idx = indexOfArabic(name.trim());
+    if (idx < 0) return 286;
+    return ayahCounts[idx];
+  }
+
   /// Latin (API) name → Arabic display name. Normalises diacritics/case so the
   /// backend's `Al-Fātiḥah`, `Al-Fatiha`, `al-fatiha` all resolve.
   static const Map<String, String> _latinToArabic = {
@@ -135,6 +156,7 @@ class SurahNames {
     'al-araf': 'الأعراف',
     'al-anfal': 'الأنفال',
     'at-tawbah': 'التوبة',
+    'at-tawba': 'التوبة',
     'yunus': 'يونس',
     'hud': 'هود',
     'yusuf': 'يوسف',
@@ -160,16 +182,21 @@ class SurahNames {
     'as-sajdah': 'السجدة',
     'al-ahzab': 'الأحزاب',
     'saba': 'سبأ',
+    'sabae': 'سبأ',
     'fatir': 'فاطر',
     'ya-sin': 'يس',
+    'yasin': 'يس',
     'as-saffat': 'الصافات',
     'sad': 'ص',
     'az-zumar': 'الزمر',
     'ghafir': 'غافر',
     'fussilat': 'فصلت',
     'ash-shura': 'الشورى',
+    'ash-shuraa': 'الشورى',
     'az-zukhruf': 'الزخرف',
     'ad-dukhani': 'الدخان',
+    'ad-dukhān': 'الدخان',
+    'ad-dukhan': 'الدخان',
     'al-jathiyah': 'الجاثية',
     'al-ahqaf': 'الأحقاف',
     'muhammad': 'محمد',
@@ -237,18 +264,34 @@ class SurahNames {
     'al-kafirun': 'الكافرون',
     'an-nasr': 'النصر',
     'al-masasad': 'المسد',
+    'al-lahab': 'المسد',
     'al-ikhlas': 'الإخلاص',
     'al-falaq': 'الفلق',
     'an-nas': 'الناس',
   };
 
-  static String _key(String raw) {
-    var s = raw.toLowerCase().trim();
-    const marks = ['ā', 'ī', 'ū', 'à', 'á', 'â', 'ä', 'é', 'è'];
-    for (final m in marks) {
-      s = s.replaceAll(m, '');
+  static String _stripDiacritics(String input) {
+    const map = <String, String>{
+      'ā': 'a', 'á': 'a', 'à': 'a', 'â': 'a', 'ä': 'a',
+      'ī': 'i', 'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
+      'ū': 'u', 'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
+      'ē': 'e', 'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+      'ō': 'o', 'ó': 'o', 'ò': 'o', 'ô': 'o', 'ö': 'o',
+      'ḥ': 'h', 'Ḥ': 'h', 'ṣ': 's', 'Ṣ': 's', 'ḍ': 'd', 'Ḍ': 'd',
+      'ṭ': 't', 'Ṭ': 't', 'ẓ': 'z', 'Ẓ': 'z',
+      '‘': '', '’': '', 'ʻ': '', '`': '', "'": '', '-': ' ', '_': ' ',
+    };
+    final buffer = StringBuffer();
+    for (final rune in input.runes) {
+      final ch = String.fromCharCode(rune);
+      buffer.write(map[ch] ?? ch);
     }
-    s = s.replaceAll(RegExp("[’'`\\-_]"), ' ');
+    return buffer.toString();
+  }
+
+  static String _key(String raw) {
+    var s = _stripDiacritics(raw).toLowerCase().trim();
+    s = s.replaceAll(RegExp(r'[^a-z0-9\s]'), ' ');
     s = s.replaceAll(RegExp(r'\s+'), '-').trim();
     while (s.contains('--')) {
       s = s.replaceAll('--', '-');

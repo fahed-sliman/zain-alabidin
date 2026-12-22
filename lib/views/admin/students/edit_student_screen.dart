@@ -1,0 +1,449 @@
+import 'package:flutter/material.dart';
+
+import '../../../app/injection.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_dimensions.dart';
+import '../../../core/constants/app_strings.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/utils/json_reader.dart';
+import '../../../data/repositories/admin/admin_courses_repository.dart';
+import '../../../data/repositories/admin/admin_read_repository.dart';
+import '../../../data/repositories/admin/admin_write_repository.dart';
+import '../../../data/repositories/users_repository.dart';
+import '../../../models/admin/admin_halaqah.dart';
+import '../../../models/admin/admin_student.dart';
+import '../../shared/widgets/app_button.dart';
+import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_screen_scaffold.dart';
+import '../shared/widgets/admin_image_upload_area.dart';
+import '../shared/widgets/admin_circle_assignment_section.dart';
+import '../shared/widgets/admin_text_field.dart';
+
+class AdminEditStudentScreen extends StatefulWidget {
+  final AdminStudent student;
+
+  const AdminEditStudentScreen({super.key, required this.student});
+
+  @override
+  State<AdminEditStudentScreen> createState() => _AdminEditStudentScreenState();
+}
+
+class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
+  late AdminStudent student;
+  late final TextEditingController _nameController;
+  late final TextEditingController _levelController;
+  late final TextEditingController _guardianNameController;
+  late final TextEditingController _guardianEmailController;
+  String? _imagePath;
+  bool _isSaving = false;
+
+  bool _loadingCircles = true;
+  String? _circlesError;
+  bool _circlesTouched = false;
+  List<AdminHalaqah> _quranOptions = const [];
+  List<AdminHalaqah> _scientificOptions = const [];
+  final Set<String> _selectedQuranIds = <String>{};
+  final Set<String> _selectedScientificIds = <String>{};
+  final Map<String, String> _circleNameById = <String, String>{};
+  bool _showQuranCircles = true;
+
+  @override
+  void initState() {
+    super.initState();
+    student = widget.student;
+    _nameController = TextEditingController(text: widget.student.name);
+    _levelController = TextEditingController(text: widget.student.level);
+    _guardianNameController = TextEditingController(
+      text: widget.student.guardianName,
+    );
+    _guardianEmailController = TextEditingController();
+    _seedSelectionsFromStudent(widget.student);
+    _loadStudentDetails();
+    _loadAvailableCircles();
+  }
+
+  void _seedSelectionsFromStudent(AdminStudent source) {
+    _selectedQuranIds
+      ..clear()
+      ..addAll(source.quranCircleIds.where((e) => e.trim().isNotEmpty));
+    _selectedScientificIds
+      ..clear()
+      ..addAll(source.scientificCircleIds.where((e) => e.trim().isNotEmpty));
+    _rememberCircleNames(source.circles);
+  }
+
+  void _rememberCircleNames(List<Map<String, dynamic>> circles) {
+    for (final circle in circles) {
+      final id = jsonString(circle, ['id', 'circleId', 'circle_id']).trim();
+      final name = jsonString(circle, [
+        'name',
+        'circleName',
+        'circle_name',
+        'title',
+      ]).trim();
+      if (id.isNotEmpty && name.isNotEmpty) {
+        _circleNameById[id] = name;
+      }
+    }
+  }
+
+  Future<void> _loadStudentDetails() async {
+    if (!student.hasId) return;
+    try {
+      final user = await getIt<UsersRepository>().fetchAdminStudent(student.id);
+      if (!mounted) return;
+      final circles = user.circles.isNotEmpty ? user.circles : student.circles;
+      setState(() {
+        student = AdminStudent.fromUser(
+          user,
+          level: student.level,
+          guardianName: student.guardianName,
+          phone: student.phone,
+          imageUrl: user.imagePath ?? '',
+          coursesCount: student.coursesCount,
+          joinedAt: student.joinedAt,
+          circles: circles,
+        );
+        _rememberCircleNames(circles);
+        if (!_circlesTouched) {
+          _selectedQuranIds
+            ..clear()
+            ..addAll(student.quranCircleIds.where((e) => e.trim().isNotEmpty));
+          _selectedScientificIds
+            ..clear()
+            ..addAll(
+              student.scientificCircleIds.where((e) => e.trim().isNotEmpty),
+            );
+        }
+        if (_nameController.text.trim().isEmpty &&
+            user.displayName.isNotEmpty) {
+          _nameController.text = user.displayName;
+        }
+        if (_levelController.text.trim().isEmpty && user.age != null) {
+          _levelController.text = '${user.age} سنة';
+        }
+        if (user.parentName.isNotEmpty) {
+          _guardianNameController.text = user.parentName;
+        }
+        if (user.email.isNotEmpty) {
+          _guardianEmailController.text = user.email;
+        }
+      });
+    } on AppException catch (_) {
+      // Keep values already supplied by the trusted list/detail context.
+    }
+  }
+
+  Future<void> _loadAvailableCircles() async {
+    setState(() {
+      _loadingCircles = true;
+      _circlesError = null;
+    });
+    try {
+      final courses = await getIt<AdminCoursesRepository>().fetchCourses();
+      final results = await Future.wait(
+        courses.map((course) async {
+          try {
+            final circles = await getIt<AdminReadRepository>().fetchHalaqat(
+              course.id,
+            );
+            return (course: course, circles: circles);
+          } catch (_) {
+            return (course: course, circles: const <AdminHalaqah>[]);
+          }
+        }),
+      );
+
+      final quran = <String, AdminHalaqah>{};
+      final scientific = <String, AdminHalaqah>{};
+      for (final result in results) {
+        for (final circle in result.circles) {
+          if (!circle.hasId) continue;
+          final normalized = AdminHalaqah(
+            id: circle.id,
+            name: circle.name,
+            courseId: circle.courseId.isNotEmpty
+                ? circle.courseId
+                : result.course.id,
+            courseName: circle.courseName.isNotEmpty
+                ? circle.courseName
+                : result.course.name,
+            teacherName: circle.teacherName,
+            studentsCount: circle.studentsCount,
+            schedule: circle.schedule,
+            isActive: circle.isActive,
+          );
+          _circleNameById[normalized.id] = _displayCircleName(normalized);
+          if (result.course.isQuranCourse) {
+            quran[normalized.id] = normalized;
+          } else {
+            scientific[normalized.id] = normalized;
+          }
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _quranOptions = quran.values.toList()
+          ..sort((a, b) => a.name.compareTo(b.name));
+        _scientificOptions = scientific.values.toList()
+          ..sort((a, b) => a.name.compareTo(b.name));
+        _loadingCircles = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadingCircles = false;
+        _circlesError = AppStrings.adminCirclesLoadError;
+      });
+    }
+  }
+
+  String _displayCircleName(AdminHalaqah circle) {
+    final name = circle.name.trim();
+    final course = circle.courseName.trim();
+    if (name.isEmpty) return course.isEmpty ? AppStrings.noData : course;
+    if (course.isEmpty || course == name) return name;
+    return '$name — $course';
+  }
+
+  String _nameForSelected(String id, List<AdminHalaqah> options) {
+    for (final c in options) {
+      if (c.id == id) return _displayCircleName(c);
+    }
+    return _circleNameById[id] ?? '${AppStrings.adminHalaqatTitle} #$id';
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _levelController.dispose();
+    _guardianNameController.dispose();
+    _guardianEmailController.dispose();
+    super.dispose();
+  }
+
+  List<int> _parseIds(Set<String> ids) {
+    return ids.map((e) => int.tryParse(e.trim())).whereType<int>().toList();
+  }
+
+  Future<void> _saveStudent() async {
+    if (!student.hasId) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text(AppStrings.adminMissingId)));
+      return;
+    }
+    final fullName = _nameController.text.trim();
+    if (fullName.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AppStrings.adminStudentNameRequired)),
+      );
+      return;
+    }
+
+    final parts = fullName.split(RegExp(r'\s+'));
+    final firstName = parts.first;
+    final lastName = parts.length > 1 ? parts.skip(1).join(' ') : '';
+
+    setState(() => _isSaving = true);
+    try {
+      final dobRaw = _levelController.text.trim();
+      String? dateOfBirth;
+      // keep backward-compat: level field sometimes used for age; only send ISO if looks like date
+      if (dobRaw.contains('-') || dobRaw.contains('/')) {
+        final iso = DateTime.tryParse(dobRaw);
+        if (iso != null) {
+          dateOfBirth = iso.toIso8601String();
+        } else {
+          final parts = dobRaw.split(RegExp(r'[/-]'));
+          if (parts.length == 3) {
+            final d = int.tryParse(parts[0]);
+            final m = int.tryParse(parts[1]);
+            final y = int.tryParse(parts[2]);
+            if (d != null && m != null && y != null) {
+              dateOfBirth = DateTime(y, m, d).toIso8601String();
+            }
+          }
+        }
+      }
+      await getIt<AdminWriteRepository>().updateStudent(
+        student.id,
+        firstName: firstName,
+        lastName: lastName.isEmpty ? null : lastName,
+        dateOfBirth: dateOfBirth,
+        parentName: _guardianNameController.text.trim().isEmpty
+            ? null
+            : _guardianNameController.text.trim(),
+        email: _guardianEmailController.text.trim().isEmpty
+            ? null
+            : _guardianEmailController.text.trim(),
+        quranCircleIds: _parseIds(_selectedQuranIds),
+        scientificCircleIds: _parseIds(_selectedScientificIds),
+        imagePath: _imagePath,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
+      );
+      Navigator.of(context).pop(true);
+    } on AppException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  Future<void> _openCirclePicker({
+    required String title,
+    required List<AdminHalaqah> options,
+    required Set<String> selectedIds,
+  }) async {
+    if (_isSaving) return;
+    await showAdminCirclePicker(
+      context: context,
+      title: title,
+      options: options,
+      selectedIds: selectedIds,
+      displayName: _displayCircleName,
+      onConfirm: (result) {
+        setState(() {
+          _circlesTouched = true;
+          selectedIds
+            ..clear()
+            ..addAll(result);
+        });
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return AppScreenScaffold(
+      title: AppStrings.adminEditStudent,
+      onBack: () => Navigator.of(context).pop(),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppDimensions.p16),
+        physics: const BouncingScrollPhysics(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Student Info Card
+            AppCard(
+              padding: const EdgeInsets.all(AppDimensions.p16),
+              borderRadius: AppDimensions.radiusXL,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppStrings.adminStudentInfo,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : AppColors.textDark,
+                    ),
+                  ),
+                  const SizedBox(height: AppDimensions.p16),
+                  AdminTextField(
+                    label: AppStrings.adminStudentFullName,
+                    controller: _nameController,
+                  ),
+                  AdminTextField(
+                    label: 'العمر / المرحلة',
+                    controller: _levelController,
+                  ),
+                  AdminImageUploadArea(
+                    label: AppStrings.adminStudentPhoto,
+                    selectedPath: _imagePath,
+                    onChanged: (p) => setState(() => _imagePath = p),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppDimensions.p16),
+
+            // Guardian Info Card (with email instead of phone)
+            AppCard(
+              padding: const EdgeInsets.all(AppDimensions.p16),
+              borderRadius: AppDimensions.radiusXL,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppStrings.adminGuardianInfo,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : AppColors.textDark,
+                    ),
+                  ),
+                  const SizedBox(height: AppDimensions.p16),
+                  AdminTextField(
+                    label: AppStrings.adminGuardianName,
+                    controller: _guardianNameController,
+                  ),
+                  AdminTextField(
+                    label: AppStrings.emailLabel,
+                    controller: _guardianEmailController,
+                    keyboardType: TextInputType.emailAddress,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppDimensions.p16),
+
+            AdminCircleAssignmentSection(
+              isDark: isDark,
+              loading: _loadingCircles,
+              error: _circlesError,
+              onRetry: _loadAvailableCircles,
+              showQuran: _showQuranCircles,
+              onTabChanged: (value) =>
+                  setState(() => _showQuranCircles = value),
+              quranOptions: _quranOptions,
+              scientificOptions: _scientificOptions,
+              selectedQuranIds: _selectedQuranIds,
+              selectedScientificIds: _selectedScientificIds,
+              nameForSelected: _nameForSelected,
+              onAddQuran: () => _openCirclePicker(
+                title: AppStrings.adminSelectQuranCircle,
+                options: _quranOptions,
+                selectedIds: _selectedQuranIds,
+              ),
+              onAddScientific: () => _openCirclePicker(
+                title: AppStrings.adminSelectScientificCircle,
+                options: _scientificOptions,
+                selectedIds: _selectedScientificIds,
+              ),
+              onRemove: (selectedIds, id) => setState(() {
+                _circlesTouched = true;
+                selectedIds.remove(id);
+              }),
+              disabled: _isSaving,
+              title: AppStrings.adminCoursesAndHalaqatTitle,
+              subtitle: AppStrings.adminCoursesAndHalaqatSubtitle,
+            ),
+            const SizedBox(height: AppDimensions.p20),
+
+            // Save Button
+            Center(
+              child: SizedBox(
+                width: 200,
+                child: AppButton(
+                  label: AppStrings.adminActionSave,
+                  icon: Icons.save_rounded,
+                  onPressed: _isSaving ? null : _saveStudent,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

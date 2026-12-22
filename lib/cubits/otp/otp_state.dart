@@ -10,13 +10,17 @@ class OtpState extends Equatable {
   final String? errorMessage;
   final int resendTimer;
   final bool canResend;
+  final bool isAdmin;
+  final bool isTeacher;
 
   const OtpState({
     this.otpCode = '',
     this.status = OtpStatus.initial,
     this.errorMessage,
-    this.resendTimer = 105, // 01:45
+    this.resendTimer = 0,
     this.canResend = false,
+    this.isAdmin = false,
+    this.isTeacher = false,
   });
 
   bool get isOtpValid => otpCode.length == OtpCubit.codeLength;
@@ -24,6 +28,7 @@ class OtpState extends Equatable {
   String get formattedTimer {
     final minutes = (resendTimer / 60).floor().toString().padLeft(2, '0');
     final seconds = (resendTimer % 60).toString().padLeft(2, '0');
+    
     return '$minutes:$seconds';
   }
 
@@ -33,6 +38,8 @@ class OtpState extends Equatable {
     String? errorMessage,
     int? resendTimer,
     bool? canResend,
+    bool? isAdmin,
+    bool? isTeacher,
   }) {
     return OtpState(
       otpCode: otpCode ?? this.otpCode,
@@ -40,6 +47,8 @@ class OtpState extends Equatable {
       errorMessage: errorMessage,
       resendTimer: resendTimer ?? this.resendTimer,
       canResend: canResend ?? this.canResend,
+      isAdmin: isAdmin ?? this.isAdmin,
+      isTeacher: isTeacher ?? this.isTeacher,
     );
   }
 
@@ -50,5 +59,7 @@ class OtpState extends Equatable {
     errorMessage,
     resendTimer,
     canResend,
+    isAdmin,
+    isTeacher,
   ];
 }

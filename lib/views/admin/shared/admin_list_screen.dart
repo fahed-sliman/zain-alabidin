@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_dimensions.dart';
+import '../../../core/constants/app_strings.dart';
+import '../../../cubits/admin/admin_list_cubit.dart';
+import '../../shared/widgets/app_empty_state.dart';
+import '../../shared/widgets/app_error_state.dart';
+import '../../shared/widgets/app_loading.dart';
+import '../../shared/widgets/app_screen_scaffold.dart';
+import 'widgets/admin_search_field.dart';
+import 'widgets/admin_settings_action.dart';
+
+/// Shared shell for the four simple admin tabs.
+class AdminListScreen<T> extends StatefulWidget {
+  final String title;
+  final String searchHint;
+  final String emptyMessage;
+  final IconData emptyIcon;
+  final bool Function(T item, String query) matches;
+  final Widget Function(BuildContext context, T item) itemBuilder;
+  final VoidCallback? onAdd;
+
+  const AdminListScreen({
+    super.key,
+    required this.title,
+    required this.searchHint,
+    required this.emptyMessage,
+    required this.emptyIcon,
+    required this.matches,
+    required this.itemBuilder,
+    this.onAdd,
+  });
+
+  @override
+  State<AdminListScreen<T>> createState() => _AdminListScreenState<T>();
+}
+
+class _AdminListScreenState<T> extends State<AdminListScreen<T>> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<AdminListCubit<T>>().fetchItems();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fabAccent = isDark ? AppColors.primaryLight : AppColors.primary;
+
+    return AppScreenScaffold(
+      title: widget.title,
+      actions: const [AdminSettingsAction()],
+      resizeToAvoidBottomInset: false,
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: isDark ? AppColors.darkCardBackground : Colors.white,
+        foregroundColor: fabAccent,
+        elevation: 3,
+        shape: CircleBorder(
+          side: BorderSide(color: fabAccent, width: 2),
+        ),
+        onPressed:
+            widget.onAdd ??
+            () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text(AppStrings.adminComingSoon)),
+              );
+            },
+        child: const Icon(Icons.add_rounded, size: 30),
+      ),
+      body: BlocBuilder<AdminListCubit<T>, AdminListState<T>>(
+        builder: (context, state) {
+          if (state.status == AdminListStatus.loading ||
+              state.status == AdminListStatus.initial) {
+            return const AppLoading();
+          }
+
+          if (state.status == AdminListStatus.failure) {
+            return AppErrorState(
+              message: state.failure?.message ?? AppStrings.errorOccurred,
+              onRetry: () => context.read<AdminListCubit<T>>().fetchItems(),
+            );
+          }
+
+          final items = state.filtered(widget.matches);
+          final isEmpty = items.isEmpty;
+
+          return Column(
+            children: [
+              AdminSearchField(
+                hint: widget.searchHint,
+                onChanged: (query) {
+                  context.read<AdminListCubit<T>>().search(query);
+                },
+              ),
+              Expanded(
+                child: isEmpty
+                    ? AppEmptyState(
+                        message: state.query.trim().isEmpty
+                            ? widget.emptyMessage
+                            : AppStrings.adminNoResults,
+                        icon: state.query.trim().isEmpty
+                            ? widget.emptyIcon
+                            : Icons.search_off_rounded,
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppDimensions.p16,
+                          AppDimensions.p4,
+                          AppDimensions.p16,
+                          AppDimensions.p48,
+                        ),
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: items.length,
+                        itemBuilder: (context, index) {
+                          return widget.itemBuilder(context, items[index]);
+                        },
+                      ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

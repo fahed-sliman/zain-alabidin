@@ -16,7 +16,6 @@ class LoginCubit extends Cubit<LoginState> {
     emit(state.copyWith(email: value.trim(), status: LoginStatus.initial));
   }
 
-  /// `POST /users/login` — the backend mails a 6-digit code (assumption A1).
   Future<void> sendVerificationCode() async {
     if (!state.isValidEmail) {
       emit(
@@ -31,8 +30,14 @@ class LoginCubit extends Cubit<LoginState> {
     emit(state.copyWith(status: LoginStatus.loading));
 
     try {
-      await _authRepository.requestOtp(email: state.email);
-      emit(state.copyWith(status: LoginStatus.success));
+      final result = await _authRepository.requestOtp(email: state.email);
+      emit(
+        state.copyWith(
+          status: LoginStatus.success,
+          resendAfterSeconds: result.resendAfterSeconds,
+          role: result.role,
+        ),
+      );
     } on AppException catch (error) {
       emit(
         state.copyWith(

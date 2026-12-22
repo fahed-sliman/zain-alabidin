@@ -4,6 +4,7 @@ import '../core/constants/app_strings.dart';
 import '../core/utils/date_time_ext.dart';
 import '../core/utils/grade_label.dart';
 import '../core/utils/json_reader.dart';
+import '../core/utils/surah_names.dart';
 
 class RecitationSummary extends Equatable {
   final int totalAyahs;
@@ -49,7 +50,7 @@ class RecitationRecord extends Equatable {
   final int toAyah;
   final int ayahsCount;
   final String notes;
-  final int grade;
+  final double grade;
   final String sessionDate;
 
   const RecitationRecord({
@@ -58,18 +59,22 @@ class RecitationRecord extends Equatable {
     this.toAyah = 0,
     this.ayahsCount = 0,
     this.notes = '',
-    this.grade = 0,
+    this.grade = 0.0,
     this.sessionDate = '',
   });
 
   factory RecitationRecord.fromJson(Map<String, dynamic> json) {
     return RecitationRecord(
-      surahName: jsonString(json, ['surahName', 'surah_name', 'name']),
+      surahName: SurahNames.toArabic(
+        jsonString(json, ['surahName', 'surah_name', 'name']),
+      ),
       fromAyah: jsonInt(json, ['fromAyah', 'from_ayah', 'from']),
       toAyah: jsonInt(json, ['toAyah', 'to_ayah', 'to']),
       ayahsCount: jsonInt(json, ['ayahsCount', 'ayahs_count', 'count']),
       notes: jsonString(json, ['notes', 'note', 'teacherNote', 'teacher_note']),
-      grade: normalizeGrade(json['grade'] as num?),
+      grade: normalizeGrade(
+        jsonNum(json, ['grade', 'rating', 'score']),
+      ),
       sessionDate: displayDate(
         jsonString(json, ['sessionDate', 'session_date', 'date']),
       ),
@@ -152,8 +157,9 @@ class RecitationPageData extends Equatable {
   List<String> get surahNames {
     final names = <String>[];
     for (final record in records) {
-      if (record.surahName.isNotEmpty && !names.contains(record.surahName)) {
-        names.add(record.surahName);
+      final n = record.surahName.trim();
+      if (n.isNotEmpty && !names.contains(n)) {
+        names.add(n);
       }
     }
     return names;

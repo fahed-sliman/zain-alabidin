@@ -15,7 +15,10 @@ Failure dioErrorToFailure(Object error) {
     case DioExceptionType.sendTimeout:
     case DioExceptionType.receiveTimeout:
     case DioExceptionType.transformTimeout:
-      return const Failure(AppStrings.errorTimeout);
+      return Failure(
+        _serverMessage(error.response) ?? AppStrings.errorTimeout,
+        statusCode: error.response?.statusCode,
+      );
 
     case DioExceptionType.connectionError:
       return const Failure(AppStrings.errorNetwork);
@@ -36,7 +39,7 @@ Failure _fromStatusCode(Response<dynamic>? response) {
 
   switch (status) {
     case 400:
-      return Failure(
+      return Failure( 
         serverMessage ?? AppStrings.errorBadRequest,
         statusCode: status,
       );

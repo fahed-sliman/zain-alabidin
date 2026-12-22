@@ -8,6 +8,7 @@ import '../core/theme/app_theme.dart';
 import '../core/theme/theme_bloc/theme_bloc.dart';
 import '../core/theme/theme_bloc/theme_state.dart';
 import '../cubits/app/app_cubit.dart';
+import '../data/repositories/users_repository.dart';
 import '../views/custom_splash_screen.dart';
 import 'app_router.dart';
 import 'injection.dart';
@@ -31,6 +32,7 @@ class MyApp extends StatelessWidget {
             create: (_) => AppCubit(
               storageService: storageService,
               authService: getIt<AuthService>(),
+              users: getIt<UsersRepository>(),
             ),
           ),
         ],

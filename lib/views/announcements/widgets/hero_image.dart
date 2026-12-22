@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 
@@ -20,10 +21,19 @@ class AnnouncementCoverImage extends StatelessWidget {
     this.borderRadius = BorderRadius.zero,
   });
 
-  bool get _isRemote => imageUrl.startsWith('http');
+  bool get _isAsset => imageUrl.startsWith('assets/');
+
+  /// Backend attachment paths are relative (`uploads/...`); bundled assets are
+  /// the only non-remote values that should be loaded with `Image.asset`.
+  String get _resolvedUrl {
+    if (imageUrl.startsWith('http') || _isAsset) return imageUrl;
+    final path = imageUrl.startsWith('/') ? imageUrl : '/$imageUrl';
+    return '${AppConfig.baseUrl}$path';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final resolvedUrl = _resolvedUrl;
     return ClipRRect(
       borderRadius: borderRadius,
       child: SizedBox(
@@ -31,16 +41,28 @@ class AnnouncementCoverImage extends StatelessWidget {
         height: height,
         child: imageUrl.isEmpty
             ? _logo()
-            : _isRemote
-            ? Image.network(
+            : _isAsset
+            ? Image.asset(
                 imageUrl,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => _logo(),
+                errorBuilder: (_, _, _) => _logo(),
               )
-            : Image.asset(
-                imageUrl,
+            : Image.network(
+                resolvedUrl,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => _logo(),
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return Container(
+                    color: AppColors.avatarBg,
+                    alignment: Alignment.center,
+                    child: const SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    ),
+                  );
+                },
+                errorBuilder: (_, _, _) => _logo(),
               ),
       ),
     );

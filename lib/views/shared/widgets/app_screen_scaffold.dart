@@ -23,6 +23,7 @@ class AppScreenScaffold extends StatelessWidget {
   final Widget? leading;
   final List<Widget>? actions;
   final Widget body;
+  final Widget? floatingActionButton;
   final bool showBackground;
   final bool resizeToAvoidBottomInset;
 
@@ -40,6 +41,7 @@ class AppScreenScaffold extends StatelessWidget {
     this.leading,
     this.actions,
     required this.body,
+    this.floatingActionButton,
     this.showBackground = true,
     this.resizeToAvoidBottomInset = true,
   });
@@ -49,6 +51,7 @@ class AppScreenScaffold extends StatelessWidget {
     return BackgroundScaffold(
       showBackground: showBackground,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+      floatingActionButton: floatingActionButton,
       child: Column(
         children: [
           header ??
@@ -61,9 +64,9 @@ class AppScreenScaffold extends StatelessWidget {
                     (onBack == null
                         ? null
                         : HeaderCircleButton(
-                            icon: Icons.arrow_forward_ios_rounded,
+                            icon: Icons.chevron_left_rounded,
                             onTap: onBack,
-                            iconSize: 18,
+                            iconSize: 26,
                           )),
                 actions: actions,
               ),

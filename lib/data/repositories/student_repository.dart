@@ -1,48 +1,47 @@
-import '../../core/constants/app_endpoints.dart';
 import '../../core/network/api_client.dart';
-import '../../core/utils/json_reader.dart';
 import '../../models/parent_model.dart';
 import '../../models/student_model.dart';
+import '../../models/user_summary.dart';
+import 'users_repository.dart';
 
-/// The parent's profile and the children attached to it
-/// (plan §2 · rows 3–4).
+/// The parent's profile and the children attached to it.
 abstract class StudentRepository {
-  /// `GET /users/profile` → `{account, students}`.
+  /// Account from `GET /users/profile`; children from `GET /users/students`.
   Future<({ParentModel account, List<StudentModel> students})> fetchProfile();
 
-  /// `GET /users/students` → `[{id, firstName, lastName, isActive}]`.
+  /// `GET /users/students` → children with their backend ids.
   Future<List<StudentModel>> fetchStudents();
 }
 
 class ApiStudentRepository implements StudentRepository {
-  final ApiClient api;
+  ApiStudentRepository({
+    required this.api,
+    UsersRepository? users,
+  }) : users = users ?? ApiUsersRepository(api: api);
 
-  const ApiStudentRepository({required this.api});
+  final ApiClient api;
+  final UsersRepository users;
 
   @override
   Future<({ParentModel account, List<StudentModel> students})>
   fetchProfile() async {
-    final data = await api.get(AppEndpoints.profile);
-    final json = data is Map<String, dynamic>
-        ? data
-        : const <String, dynamic>{};
-
+    final account = await users.fetchAccountProfile();
+    final children = await users.fetchParentChildren();
     return (
-      account: ParentModel.fromJson(json),
-      students: jsonList(json, [
-        'students',
-      ]).map(StudentModel.fromJson).toList(),
+      account: ParentModel.fromUser(account),
+      students: children.map(StudentModel.fromUser).toList(growable: false),
     );
   }
 
   @override
   Future<List<StudentModel>> fetchStudents() async {
-    final data = await api.get(AppEndpoints.students);
-    if (data is! List) return const [];
-
-    return data
-        .whereType<Map>()
-        .map((item) => StudentModel.fromJson(item.cast<String, dynamic>()))
-        .toList();
+    final children = await users.fetchParentChildren();
+    return children.map(StudentModel.fromUser).toList(growable: false);
   }
+}
+
+/// Convenience for tests and callers that already hold summaries.
+extension StudentSummaries on Iterable<UserSummary> {
+  List<StudentModel> toStudentModels() =>
+      map(StudentModel.fromUser).toList(growable: false);
 }
