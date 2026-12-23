@@ -79,9 +79,18 @@ class _AdminAnnouncementsScreenState extends State<AdminAnnouncementsScreen> {
 
               final announcements = state.items;
               if (announcements.isEmpty) {
-                return const AppEmptyState(
-                  message: AppStrings.adminNoAnnouncements,
-                  icon: Icons.campaign_outlined,
+                return RefreshIndicator(
+                  onRefresh: () => context.read<AdminListCubit<AdminAnnouncement>>().fetchItems(),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                    children: const [
+                      SizedBox(height: 320),
+                      AppEmptyState(
+                        message: AppStrings.adminNoAnnouncements,
+                        icon: Icons.campaign_outlined,
+                      ),
+                    ],
+                  ),
                 );
               }
 
@@ -168,15 +177,18 @@ class _AdminAnnouncementsScreenState extends State<AdminAnnouncementsScreen> {
                 );
               }
 
-              return ListView(
-                padding: const EdgeInsets.all(AppDimensions.p16),
-                physics: const BouncingScrollPhysics(),
-                children: [
-                  ...pinned.map(buildCard),
-                  if (pinned.isNotEmpty && rest.isNotEmpty)
-                    const SizedBox(height: AppDimensions.p12),
-                  ...rest.map(buildCard),
-                ],
+              return RefreshIndicator(
+                onRefresh: () => context.read<AdminListCubit<AdminAnnouncement>>().fetchItems(),
+                child: ListView(
+                  padding: const EdgeInsets.all(AppDimensions.p16),
+                  physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                  children: [
+                    ...pinned.map(buildCard),
+                    if (pinned.isNotEmpty && rest.isNotEmpty)
+                      const SizedBox(height: AppDimensions.p12),
+                    ...rest.map(buildCard),
+                  ],
+                ),
               );
             },
           ),

@@ -50,6 +50,18 @@ class AdminTeacherCard extends StatelessWidget {
                         color: isDark ? Colors.white : AppColors.textDark,
                       ),
                     ),
+                    if (teacher.joinedAt.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        teacher.joinedAt,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark
+                              ? AppColors.textMutedDark
+                              : AppColors.textMuted,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

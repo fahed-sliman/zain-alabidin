@@ -41,24 +41,37 @@ class SurahListScreen extends StatelessWidget {
             }
 
             if (state.surahs.isEmpty) {
-              return const AppEmptyState(
-                message: AppStrings.noSurahProgress,
-                icon: Icons.menu_book_outlined,
+              return RefreshIndicator(
+                onRefresh: () => context.read<ProgressCubit>().fetchSurahProgress(),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                  children: const [
+                    SizedBox(height: 320),
+                    AppEmptyState(
+                      message: AppStrings.noSurahProgress,
+                      icon: Icons.menu_book_outlined,
+                    ),
+                  ],
+                ),
               );
             }
 
-            return ListView.builder(
-              padding: const EdgeInsets.symmetric(
-                vertical: AppDimensions.p8,
-                horizontal: AppDimensions.p16,
+            return RefreshIndicator(
+              onRefresh: () => context.read<ProgressCubit>().fetchSurahProgress(),
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(
+                  vertical: AppDimensions.p8,
+                  horizontal: AppDimensions.p16,
+                ),
+                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                itemCount: state.surahs.length,
+                itemBuilder: (context, index) {
+                  return SurahProgressTile(
+                    index: index,
+                    surah: state.surahs[index],
+                  );
+                },
               ),
-              itemCount: state.surahs.length,
-              itemBuilder: (context, index) {
-                return SurahProgressTile(
-                  index: index,
-                  surah: state.surahs[index],
-                );
-              },
             );
           },
         ),

@@ -143,6 +143,8 @@ class UserSummary extends Equatable {
           'date_of_join',
           'createdAt',
           'created_at',
+          'enrolledAt',
+          'enrolled_at',
           'joinedAt',
           'joined_at',
         ]),

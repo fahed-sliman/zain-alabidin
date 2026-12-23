@@ -95,28 +95,43 @@ class _AdminListScreenState<T> extends State<AdminListScreen<T>> {
                 },
               ),
               Expanded(
-                child: isEmpty
-                    ? AppEmptyState(
-                        message: state.query.trim().isEmpty
-                            ? widget.emptyMessage
-                            : AppStrings.adminNoResults,
-                        icon: state.query.trim().isEmpty
-                            ? widget.emptyIcon
-                            : Icons.search_off_rounded,
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppDimensions.p16,
-                          AppDimensions.p4,
-                          AppDimensions.p16,
-                          AppDimensions.p48,
+                child: RefreshIndicator(
+                  onRefresh: () => context.read<AdminListCubit<T>>().fetchItems(),
+                  child: isEmpty
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(
+                            parent: BouncingScrollPhysics(),
+                          ),
+                          children: [
+                            SizedBox(
+                              height: 320,
+                              child: AppEmptyState(
+                                message: state.query.trim().isEmpty
+                                    ? widget.emptyMessage
+                                    : AppStrings.adminNoResults,
+                                icon: state.query.trim().isEmpty
+                                    ? widget.emptyIcon
+                                    : Icons.search_off_rounded,
+                              ),
+                            ),
+                          ],
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppDimensions.p16,
+                            AppDimensions.p4,
+                            AppDimensions.p16,
+                            AppDimensions.p48,
+                          ),
+                          physics: const AlwaysScrollableScrollPhysics(
+                            parent: BouncingScrollPhysics(),
+                          ),
+                          itemCount: items.length,
+                          itemBuilder: (context, index) {
+                            return widget.itemBuilder(context, items[index]);
+                          },
                         ),
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: items.length,
-                        itemBuilder: (context, index) {
-                          return widget.itemBuilder(context, items[index]);
-                        },
-                      ),
+                ),
               ),
             ],
           );

@@ -55,23 +55,32 @@ class _CoursesScreenState extends State<CoursesScreen> {
                 },
               ),
               Expanded(
-                child: state.filteredCourses.isEmpty
-                    ? const AppEmptyState(
-                        message: AppStrings.noCourses,
-                        icon: Icons.menu_book_outlined,
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppDimensions.p16,
+                child: RefreshIndicator(
+                  onRefresh: () => context.read<CoursesCubit>().fetchCourses(),
+                  child: state.filteredCourses.isEmpty
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                          children: const [
+                            SizedBox(height: 320),
+                            AppEmptyState(
+                              message: AppStrings.noCourses,
+                              icon: Icons.menu_book_outlined,
+                            ),
+                          ],
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppDimensions.p16,
+                          ),
+                          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                          itemCount: state.filteredCourses.length,
+                          itemBuilder: (context, index) {
+                            return CourseItemCard(
+                              course: state.filteredCourses[index],
+                            );
+                          },
                         ),
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: state.filteredCourses.length,
-                        itemBuilder: (context, index) {
-                          return CourseItemCard(
-                            course: state.filteredCourses[index],
-                          );
-                        },
-                      ),
+                ),
               ),
             ],
           );

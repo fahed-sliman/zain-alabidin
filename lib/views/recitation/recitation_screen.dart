@@ -68,42 +68,45 @@ class _RecitationScreenState extends State<RecitationScreen> {
             );
           }
 
-          return SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.all(AppDimensions.p16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                RecitationFiltersRow(
-                  selectedCourse: state.selectedCourse,
-                  selectedDate: state.selectedDate == null
-                      ? null
-                      : displayDate(state.selectedDate),
-                  courseOptions: _courseOptions(state),
-                  dateOptions: _dateOptions(),
-                  onCourseSelected: (choice) =>
-                      context.read<RecitationCubit>().filterByName(choice),
-                  onDateSelected: (iso) =>
-                      context.read<RecitationCubit>().filterByDate(iso),
-                ),
-                const SizedBox(height: AppDimensions.p16),
-                SummaryCard(
-                  summary: state.data.summary,
-                  onViewSurahsTap: () {
-                    Navigator.of(context).pushNamed(AppRoutes.surahList);
-                  },
-                ),
-                const SizedBox(height: AppDimensions.p24),
-                const AppSectionTitle(title: AppStrings.recitationLog),
-                const SizedBox(height: AppDimensions.p12),
-                if (state.records.isEmpty)
-                  const AppEmptyState(
-                    message: AppStrings.noData,
-                    icon: Icons.menu_book_outlined,
-                  )
-                else
-                  RecitationRecordList(records: state.records),
-              ],
+          return RefreshIndicator(
+            onRefresh: () => context.read<RecitationCubit>().fetchRecitationData(),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+              padding: const EdgeInsets.all(AppDimensions.p16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  RecitationFiltersRow(
+                    selectedCourse: state.selectedCourse,
+                    selectedDate: state.selectedDate == null
+                        ? null
+                        : displayDate(state.selectedDate),
+                    courseOptions: _courseOptions(state),
+                    dateOptions: _dateOptions(),
+                    onCourseSelected: (choice) =>
+                        context.read<RecitationCubit>().filterByName(choice),
+                    onDateSelected: (iso) =>
+                        context.read<RecitationCubit>().filterByDate(iso),
+                  ),
+                  const SizedBox(height: AppDimensions.p16),
+                  SummaryCard(
+                    summary: state.data.summary,
+                    onViewSurahsTap: () {
+                      Navigator.of(context).pushNamed(AppRoutes.surahList);
+                    },
+                  ),
+                  const SizedBox(height: AppDimensions.p24),
+                  const AppSectionTitle(title: AppStrings.recitationLog),
+                  const SizedBox(height: AppDimensions.p12),
+                  if (state.records.isEmpty)
+                    const AppEmptyState(
+                      message: AppStrings.noData,
+                      icon: Icons.menu_book_outlined,
+                    )
+                  else
+                    RecitationRecordList(records: state.records),
+                ],
+              ),
             ),
           );
         },

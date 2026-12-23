@@ -61,86 +61,106 @@ class _AdminNotificationsView extends StatelessWidget {
       );
     }
     if (state.items.isEmpty) {
-      return const AppEmptyState(message: 'لا توجد إشعارات', icon: Icons.notifications_none_rounded);
+      return RefreshIndicator(
+        onRefresh: () =>
+            context.read<AdminDataCubit<NotificationModel>>().load(),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          children: const [
+            SizedBox(height: 320),
+            AppEmptyState(
+              message: 'لا توجد إشعارات',
+              icon: Icons.notifications_none_rounded,
+            ),
+          ],
+        ),
+      );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(AppDimensions.p16),
-      physics: const BouncingScrollPhysics(),
-      itemCount: state.items.length,
-      itemBuilder: (context, index) {
-        final item = state.items[index];
-        final style = _styleFor(item.type, isDark);
-        return AppCard(
-          margin: const EdgeInsets.only(bottom: AppDimensions.p12),
-          padding: const EdgeInsets.all(AppDimensions.p16),
-          borderRadius: AppDimensions.radiusXL,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isDark ? Colors.white10 : style.backgroundColor,
-                  border: Border.all(
-                    color: style.iconColor.withValues(alpha: 0.5),
-                    width: 1.5,
+    return RefreshIndicator(
+      onRefresh: () => context.read<AdminDataCubit<NotificationModel>>().load(),
+      child: ListView.builder(
+        padding: const EdgeInsets.all(AppDimensions.p16),
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        itemCount: state.items.length,
+        itemBuilder: (context, index) {
+          final item = state.items[index];
+          final style = _styleFor(item.type, isDark);
+          return AppCard(
+            margin: const EdgeInsets.only(bottom: AppDimensions.p12),
+            padding: const EdgeInsets.all(AppDimensions.p16),
+            borderRadius: AppDimensions.radiusXL,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isDark ? Colors.white10 : style.backgroundColor,
+                    border: Border.all(
+                      color: style.iconColor.withValues(alpha: 0.5),
+                      width: 1.5,
+                    ),
                   ),
+                  child: Icon(style.icon, color: style.iconColor, size: 22),
                 ),
-                child: Icon(style.icon, color: style.iconColor, size: 22),
-              ),
-              const SizedBox(width: AppDimensions.p12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.title,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : AppColors.textDark,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.body,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark
-                            ? AppColors.textMutedDark
-                            : AppColors.textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
-                      child: Text(
-                        style.actionLabel,
+                const SizedBox(width: AppDimensions.p12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.title,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: isDark
-                              ? AppColors.primaryLight
-                              : AppColors.primary,
-                          decoration: TextDecoration.underline,
-                          decorationColor: isDark
-                              ? AppColors.primaryLight
-                              : AppColors.primary,
+                          color: isDark ? Colors.white : AppColors.textDark,
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      Text(
+                        item.body,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark
+                              ? AppColors.textMutedDark
+                              : AppColors.textMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      GestureDetector(
+                        onTap: () => Navigator.of(context).pop(),
+                        child: Text(
+                          style.actionLabel,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: isDark
+                                ? AppColors.primaryLight
+                                : AppColors.primary,
+                            decoration: TextDecoration.underline,
+                            decorationColor: isDark
+                                ? AppColors.primaryLight
+                                : AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppDimensions.p8),
-              AppDateBadge(date: item.date),
-            ],
-          ),
-        );
-      },
+                const SizedBox(width: AppDimensions.p8),
+                AppDateBadge(date: item.date),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 

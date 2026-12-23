@@ -41,20 +41,33 @@ class NotificationsScreen extends StatelessWidget {
             }
 
             if (state.notifications.isEmpty) {
-              return const AppEmptyState(
-                message: AppStrings.noNotifications,
-                icon: Icons.notifications_none_rounded,
+              return RefreshIndicator(
+                onRefresh: () => context.read<NotificationsCubit>().fetchNotifications(),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                  children: const [
+                    SizedBox(height: 320),
+                    AppEmptyState(
+                      message: AppStrings.noNotifications,
+                      icon: Icons.notifications_none_rounded,
+                    ),
+                  ],
+                ),
               );
             }
 
-            return ListView.builder(
-              padding: const EdgeInsets.all(AppDimensions.p16),
-              itemCount: state.notifications.length,
-              itemBuilder: (context, index) {
-                return NotificationCard(
-                  notification: state.notifications[index],
-                );
-              },
+            return RefreshIndicator(
+              onRefresh: () => context.read<NotificationsCubit>().fetchNotifications(),
+              child: ListView.builder(
+                padding: const EdgeInsets.all(AppDimensions.p16),
+                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                itemCount: state.notifications.length,
+                itemBuilder: (context, index) {
+                  return NotificationCard(
+                    notification: state.notifications[index],
+                  );
+                },
+              ),
             );
           },
         ),

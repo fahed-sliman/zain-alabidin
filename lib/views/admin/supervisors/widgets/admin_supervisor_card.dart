@@ -91,6 +91,17 @@ class AdminSupervisorCard extends StatelessWidget {
                         ),
                       ),
                     ],
+                    if (supervisor.joinedAt.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        supervisor.joinedAt,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: emailColor,
+                          height: 1.2,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

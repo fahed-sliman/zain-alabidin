@@ -49,20 +49,29 @@ class _TeacherAnnouncementsScreenState
       title: AppStrings.announcementsScreenTitle,
       body: _isLoading
           ? const AppLoading()
-          : _announcements.isEmpty
-          ? const AppEmptyState(
-              message: AppStrings.noAnnouncements,
-              icon: Icons.campaign_outlined,
-            )
-          : ListView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.all(AppDimensions.p16),
-              children: [
-                ...pinned.map((a) => _buildCard(context, a)),
-                if (pinned.isNotEmpty)
-                  const SizedBox(height: AppDimensions.p12),
-                ...rest.map((a) => _buildCard(context, a)),
-              ],
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: _announcements.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                      children: const [
+                        SizedBox(height: 320),
+                        AppEmptyState(
+                          message: AppStrings.noAnnouncements,
+                          icon: Icons.campaign_outlined,
+                        ),
+                      ],
+                    )
+                  : ListView(
+                      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                      padding: const EdgeInsets.all(AppDimensions.p16),
+                      children: [
+                        ...pinned.map((a) => _buildCard(context, a)),
+                        if (pinned.isNotEmpty)
+                          const SizedBox(height: AppDimensions.p12),
+                        ...rest.map((a) => _buildCard(context, a)),
+                      ],
+                    ),
             ),
     );
   }

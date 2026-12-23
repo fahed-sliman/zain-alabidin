@@ -189,53 +189,68 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
                 },
               ),
               Expanded(
-                child: courses.isEmpty
-                    ? AppEmptyState(
-                        message: state.query.trim().isEmpty
-                            ? AppStrings.adminNoCourses
-                            : AppStrings.adminNoResults,
-                        icon: state.query.trim().isEmpty
-                            ? Icons.menu_book_outlined
-                            : Icons.search_off_rounded,
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppDimensions.p16,
-                          AppDimensions.p4,
-                          AppDimensions.p16,
-                          AppDimensions.p48,
-                        ),
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: courses.length,
-                        itemBuilder: (context, index) {
-                          final course = courses[index];
-                          return AdminCourseCard(
-                            course: course,
-                            onView: course.hasId
-                                ? () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) => AdminHalaqatScreen(
-                                          courseId: course.id,
-                                          courseName: course.name,
+                child: RefreshIndicator(
+                  onRefresh: () => context.read<AdminCoursesCubit>().fetchCourses(),
+                  child: courses.isEmpty
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(
+                            parent: BouncingScrollPhysics(),
+                          ),
+                          children: [
+                            SizedBox(
+                              height: 320,
+                              child: AppEmptyState(
+                                message: state.query.trim().isEmpty
+                                    ? AppStrings.adminNoCourses
+                                    : AppStrings.adminNoResults,
+                                icon: state.query.trim().isEmpty
+                                    ? Icons.menu_book_outlined
+                                    : Icons.search_off_rounded,
+                              ),
+                            ),
+                          ],
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppDimensions.p16,
+                            AppDimensions.p4,
+                            AppDimensions.p16,
+                            AppDimensions.p48,
+                          ),
+                          physics: const AlwaysScrollableScrollPhysics(
+                            parent: BouncingScrollPhysics(),
+                          ),
+                          itemCount: courses.length,
+                          itemBuilder: (context, index) {
+                            final course = courses[index];
+                            return AdminCourseCard(
+                              course: course,
+                              onView: course.hasId
+                                  ? () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => AdminHalaqatScreen(
+                                            courseId: course.id,
+                                            courseName: course.name,
+                                          ),
                                         ),
-                                      ),
-                                    );
-                                  }
-                                : null,
-                            onEdit: course.hasId
-                                ? () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            AdminEditCourseScreen(course: course),
-                                      ),
-                                    );
-                                  }
-                                : null,
-                          );
-                        },
-                      ),
+                                      );
+                                    }
+                                  : null,
+                              onEdit: course.hasId
+                                  ? () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              AdminEditCourseScreen(course: course),
+                                        ),
+                                      );
+                                    }
+                                  : null,
+                            );
+                          },
+                        ),
+                ),
               ),
             ],
           );

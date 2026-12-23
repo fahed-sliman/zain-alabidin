@@ -42,12 +42,14 @@ class ProfileScreen extends StatelessWidget {
         title: AppStrings.profileScreenTitle,
         body: BlocBuilder<ProfileCubit, ProfileState>(
           builder: (context, state) {
-            return SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.all(AppDimensions.p16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+            return RefreshIndicator(
+              onRefresh: () => context.read<ProfileCubit>().loadProfile(),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                padding: const EdgeInsets.all(AppDimensions.p16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                   ParentInfoCard(parent: state.parent),
                   const SizedBox(height: AppDimensions.p16),
                   ChildrenCard(
@@ -82,6 +84,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
             );
           },
         ),

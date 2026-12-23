@@ -23,7 +23,10 @@ class AdminStudentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final subtitle = student.level;
+    final subtitle = [
+      student.level.trim(),
+      student.joinedAt.trim(),
+    ].where((value) => value.isNotEmpty).join(' • ');
 
     return AppCard(
       margin: const EdgeInsets.only(bottom: AppDimensions.p12),

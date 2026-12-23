@@ -48,7 +48,14 @@ class AdminStudent extends Equatable {
         'enrolledCourses',
       ]),
       joinedAt: displayDate(
-        jsonString(json, ['joinedAt', 'joined_at', 'createdAt', 'created_at']),
+        jsonString(json, [
+          'joinedAt',
+          'joined_at',
+          'enrolledAt',
+          'enrolled_at',
+          'createdAt',
+          'created_at',
+        ]),
       ),
     );
   }
@@ -61,8 +68,12 @@ class AdminStudent extends Equatable {
     String imageUrl = '',
     int coursesCount = 0,
     String joinedAt = '',
+    String enrolledAt = '',
+    String createdAt = '',
     List<Map<String, dynamic>>? circles,
   }) {
+    final rawDate = [joinedAt, enrolledAt, createdAt, user.dateOfJoin]
+        .firstWhere((value) => value.trim().isNotEmpty, orElse: () => '');
     return AdminStudent(
       id: user.id ?? '',
       name: user.displayName.isEmpty ? user.name : user.displayName,
@@ -72,7 +83,7 @@ class AdminStudent extends Equatable {
       imageUrl: imageUrl.isNotEmpty ? imageUrl : (user.imagePath ?? ''),
       coursesCount: coursesCount,
       isActive: user.isActive,
-      joinedAt: joinedAt.isEmpty ? user.dateOfJoin : joinedAt,
+      joinedAt: displayDate(rawDate),
       circles: circles ?? user.circles,
     );
   }
@@ -94,6 +105,10 @@ class AdminStudent extends Equatable {
 
   String get status =>
       isActive ? AppStrings.statusActive : AppStrings.statusInactive;
+
+  String get enrolledAt => joinedAt;
+
+  String get createdAt => joinedAt;
 
   bool get hasId => id.trim().isNotEmpty;
 

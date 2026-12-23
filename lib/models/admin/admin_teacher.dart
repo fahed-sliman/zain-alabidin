@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../core/constants/app_strings.dart';
+import '../../core/utils/date_time_ext.dart';
 import '../../core/utils/json_reader.dart';
 import '../user_summary.dart';
 
@@ -12,6 +13,7 @@ class AdminTeacher extends Equatable {
   final String specialty;
   final int coursesCount;
   final bool isActive;
+  final String joinedAt;
   final List<Map<String, dynamic>> circles;
 
   const AdminTeacher({
@@ -22,6 +24,7 @@ class AdminTeacher extends Equatable {
     this.specialty = '',
     this.coursesCount = 0,
     this.isActive = true,
+    this.joinedAt = '',
     this.circles = const <Map<String, dynamic>>[],
   });
 
@@ -31,6 +34,16 @@ class AdminTeacher extends Equatable {
       phone: jsonString(json, ['phone']),
       specialty: jsonString(json, ['specialty', 'subject', 'specialization']),
       coursesCount: jsonInt(json, ['coursesCount', 'courses_count']),
+      joinedAt: displayDate(
+        jsonString(json, [
+          'createdAt',
+          'created_at',
+          'dateOfJoin',
+          'date_of_join',
+          'joinedAt',
+          'joined_at',
+        ]),
+      ),
     );
   }
 
@@ -39,8 +52,12 @@ class AdminTeacher extends Equatable {
     String phone = '',
     String specialty = '',
     int coursesCount = 0,
+    String joinedAt = '',
+    String createdAt = '',
     List<Map<String, dynamic>>? circles,
   }) {
+    final rawDate = [joinedAt, createdAt, user.dateOfJoin]
+        .firstWhere((value) => value.trim().isNotEmpty, orElse: () => '');
     return AdminTeacher(
       id: user.id ?? '',
       name: user.displayName.isEmpty ? user.name : user.displayName,
@@ -49,6 +66,7 @@ class AdminTeacher extends Equatable {
       specialty: specialty,
       coursesCount: coursesCount,
       isActive: user.isActive,
+      joinedAt: displayDate(rawDate),
       circles: circles ?? user.circles,
     );
   }
@@ -62,12 +80,15 @@ class AdminTeacher extends Equatable {
       'specialty': specialty,
       'coursesCount': coursesCount,
       'isActive': isActive,
+      'joinedAt': joinedAt,
       'circles': circles,
     };
   }
 
   String get status =>
       isActive ? AppStrings.statusActive : AppStrings.statusInactive;
+
+  String get createdAt => joinedAt;
 
   bool get hasId => id.trim().isNotEmpty;
 
@@ -87,6 +108,7 @@ class AdminTeacher extends Equatable {
     specialty,
     coursesCount,
     isActive,
+    joinedAt,
     circleKey,
   ];
 }

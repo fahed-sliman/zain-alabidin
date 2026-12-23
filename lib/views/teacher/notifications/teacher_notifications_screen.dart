@@ -52,15 +52,23 @@ class _TeacherNotificationsScreenState
       onBack: () => Navigator.of(context).pop(),
       body: _isLoading
           ? const AppLoading()
-          : _items.isEmpty
-          ? const AppEmptyState(
-              message: 'لا توجد إشعارات',
-              icon: Icons.notifications_none_rounded,
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.all(AppDimensions.p16),
-              physics: const BouncingScrollPhysics(),
-              itemCount: _items.length,
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: _items.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                      children: const [
+                        SizedBox(height: 320),
+                        AppEmptyState(
+                          message: 'لا توجد إشعارات',
+                          icon: Icons.notifications_none_rounded,
+                        ),
+                      ],
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(AppDimensions.p16),
+                      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                      itemCount: _items.length,
               itemBuilder: (context, index) {
                 final item = _items[index];
                 final isAnnouncement = item.type == 'announcement';
@@ -158,6 +166,7 @@ class _TeacherNotificationsScreenState
                 );
               },
             ),
+          ),
     );
   }
 }

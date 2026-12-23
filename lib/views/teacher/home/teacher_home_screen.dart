@@ -174,34 +174,46 @@ class TeacherHomeScreen extends StatelessWidget {
 
     final items = state.filteredHalaqat;
     if (items.isEmpty) {
-      return const AppEmptyState(
-        message: AppStrings.teacherNoHalaqat,
-        icon: Icons.menu_book_rounded,
+      return RefreshIndicator(
+        onRefresh: () => context.read<TeacherHomeCubit>().load(),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          children: const [
+            SizedBox(height: 320),
+            AppEmptyState(
+              message: AppStrings.teacherNoHalaqat,
+              icon: Icons.menu_book_rounded,
+            ),
+          ],
+        ),
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(
-        AppDimensions.p20,
-        0,
-        AppDimensions.p20,
-        AppDimensions.p20,
+    return RefreshIndicator(
+      onRefresh: () => context.read<TeacherHomeCubit>().load(),
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(
+          AppDimensions.p20,
+          0,
+          AppDimensions.p20,
+          AppDimensions.p20,
+        ),
+        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+        itemCount: items.length,
+        itemBuilder: (context, index) {
+          final halaqah = items[index];
+          return TeacherHalaqahCard(
+            halaqah: halaqah,
+            onView: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => TeacherHalaqahManageScreen(halaqah: halaqah),
+                ),
+              );
+            },
+          );
+        },
       ),
-      physics: const BouncingScrollPhysics(),
-      itemCount: items.length,
-      itemBuilder: (context, index) {
-        final halaqah = items[index];
-        return TeacherHalaqahCard(
-          halaqah: halaqah,
-          onView: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => TeacherHalaqahManageScreen(halaqah: halaqah),
-              ),
-            );
-          },
-        );
-      },
     );
   }
 }
