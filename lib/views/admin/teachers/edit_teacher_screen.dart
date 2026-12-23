@@ -31,6 +31,8 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
   bool _isSaving = false;
+  bool _isActive = true;
+  bool _statusTouched = false;
 
   bool _loadingCircles = true;
   String? _circlesError;
@@ -45,6 +47,7 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
   void initState() {
     super.initState();
     teacher = widget.teacher;
+    _isActive = widget.teacher.isActive;
     _nameController = TextEditingController(text: widget.teacher.name);
     _emailController = TextEditingController(text: widget.teacher.email);
     _seedSelectionsFromTeacher(widget.teacher);
@@ -111,6 +114,9 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
       );
       setState(() {
         teacher = merged;
+        if (!_statusTouched) {
+          _isActive = merged.isActive;
+        }
         if (_nameController.text.trim().isEmpty && merged.name.isNotEmpty) {
           _nameController.text = merged.name;
         }
@@ -307,6 +313,7 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
         teacher.id,
         name: name,
         email: email,
+        isActive: _isActive,
         circleIds: _parseIds(combinedIds),
       );
       // keep firstName/lastName split available for backends that need it via name; name is sent.
@@ -368,6 +375,33 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
                     ),
                   ],
                 ),
+              ),
+            ),
+            const SizedBox(height: AppDimensions.p16),
+            AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.p16,
+                vertical: AppDimensions.p8,
+              ),
+              borderRadius: AppDimensions.radius2XL,
+              child: SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  AppStrings.teacherActiveStatus,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : AppColors.textDark,
+                  ),
+                ),
+                value: _isActive,
+                activeColor: AppColors.primary,
+                onChanged: _isSaving
+                    ? null
+                    : (value) => setState(() {
+                        _statusTouched = true;
+                        _isActive = value;
+                      }),
               ),
             ),
             const SizedBox(height: AppDimensions.p16),

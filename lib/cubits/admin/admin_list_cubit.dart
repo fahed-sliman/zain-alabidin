@@ -49,22 +49,30 @@ class AdminListState<T> extends Equatable {
 
 class AdminListCubit<T> extends Cubit<AdminListState<T>> {
   final Future<List<T>> Function() _fetch;
+  final Future<List<T>> Function({String? courseId, String? circleId})?
+      _fetchFiltered;
   final bool Function(T item, String query) _matches;
 
   AdminListCubit({
     required Future<List<T>> Function() fetch,
     required bool Function(T item, String query) matches,
+    Future<List<T>> Function({String? courseId, String? circleId})?
+        fetchFiltered,
   }) : _fetch = fetch,
+       _fetchFiltered = fetchFiltered,
        _matches = matches,
        super(AdminListState<T>());
 
-  Future<void> fetchItems() async {
+  Future<void> fetchItems({String? courseId, String? circleId}) async {
     emit(
       state.copyWith(status: AdminListStatus.loading, clearFailure: true),
     );
 
     try {
-      final items = await _fetch();
+      final items =
+          _fetchFiltered != null && (courseId != null || circleId != null)
+              ? await _fetchFiltered(courseId: courseId, circleId: circleId)
+              : await _fetch();
       if (isClosed) return;
       emit(
         state.copyWith(

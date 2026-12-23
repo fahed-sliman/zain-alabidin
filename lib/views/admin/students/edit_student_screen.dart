@@ -36,6 +36,8 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
   late final TextEditingController _guardianEmailController;
   String? _imagePath;
   bool _isSaving = false;
+  bool _isActive = true;
+  bool _statusTouched = false;
 
   bool _loadingCircles = true;
   String? _circlesError;
@@ -51,6 +53,7 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
   void initState() {
     super.initState();
     student = widget.student;
+    _isActive = widget.student.isActive;
     _nameController = TextEditingController(text: widget.student.name);
     _levelController = TextEditingController(text: widget.student.level);
     _guardianNameController = TextEditingController(
@@ -93,18 +96,35 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
       final user = await getIt<UsersRepository>().fetchAdminStudent(student.id);
       if (!mounted) return;
       final circles = user.circles.isNotEmpty ? user.circles : student.circles;
+      final merged = AdminStudent.fromUser(
+        user,
+        level: student.level,
+        guardianName: student.guardianName,
+        phone: student.phone,
+        imageUrl: user.imagePath ?? '',
+        coursesCount: student.coursesCount,
+        joinedAt: student.joinedAt,
+        circles: circles,
+      );
       setState(() {
-        student = AdminStudent.fromUser(
-          user,
-          level: student.level,
-          guardianName: student.guardianName,
-          phone: student.phone,
-          imageUrl: user.imagePath ?? '',
-          coursesCount: student.coursesCount,
-          joinedAt: student.joinedAt,
-          circles: circles,
-        );
-        _rememberCircleNames(circles);
+        student = merged.hasId
+            ? merged
+            : AdminStudent(
+                id: student.id,
+                name: merged.name,
+                level: merged.level,
+                guardianName: merged.guardianName,
+                phone: merged.phone,
+                imageUrl: merged.imageUrl,
+                coursesCount: merged.coursesCount,
+                isActive: merged.isActive,
+                joinedAt: merged.joinedAt,
+                circles: merged.circles,
+              );
+        _rememberCircleNames(student.circles);
+        if (!_statusTouched) {
+          _isActive = student.isActive;
+        }
         if (!_circlesTouched) {
           _selectedQuranIds
             ..clear()
@@ -278,6 +298,7 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
         email: _guardianEmailController.text.trim().isEmpty
             ? null
             : _guardianEmailController.text.trim(),
+        isActive: _isActive,
         quranCircleIds: _parseIds(_selectedQuranIds),
         scientificCircleIds: _parseIds(_selectedScientificIds),
         imagePath: _imagePath,
@@ -393,6 +414,31 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
                     keyboardType: TextInputType.emailAddress,
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: AppDimensions.p16),
+            AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.p16,
+                vertical: AppDimensions.p8,
+              ),
+              borderRadius: AppDimensions.radiusXL,
+              child: SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  AppStrings.teacherActiveStatus,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : AppColors.textDark,
+                  ),
+                ),
+                value: _isActive,
+                activeColor: AppColors.primary,
+                onChanged: (value) => setState(() {
+                  _statusTouched = true;
+                  _isActive = value;
+                }),
               ),
             ),
             const SizedBox(height: AppDimensions.p16),

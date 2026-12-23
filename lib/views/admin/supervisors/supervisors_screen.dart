@@ -166,14 +166,20 @@ class _AdminSupervisorsScreenState extends State<AdminSupervisorsScreen> {
                 ...supervisors.map(
                   (supervisor) {
                     final openEditor = supervisor.hasId
-                        ? () {
-                            Navigator.of(context).push(
+                        ? () async {
+                            final updated = await Navigator.of(context)
+                                .push<bool>(
                               MaterialPageRoute(
                                 builder: (_) => AdminEditSupervisorScreen(
                                   supervisor: supervisor,
                                 ),
                               ),
                             );
+                            if (updated == true && context.mounted) {
+                              context
+                                  .read<AdminListCubit<AdminSupervisor>>()
+                                  .fetchItems();
+                            }
                           }
                         : null;
                     return AdminSupervisorCard(

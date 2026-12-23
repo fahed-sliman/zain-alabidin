@@ -17,8 +17,8 @@ import '../../shared/widgets/app_header_bar.dart';
 import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../halaqat/admin_halaqat_screen.dart';
-import '../notifications/admin_notifications_screen.dart';
 import '../settings/admin_settings_screen.dart';
+import '../shared/widgets/admin_settings_action.dart';
 import 'create_course_screen.dart';
 import 'edit_course_screen.dart';
 import 'widgets/admin_course_card.dart';
@@ -108,49 +108,7 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
             ],
           ),
         ),
-        actions: [
-          Material(
-            color: circleBg,
-            shape: const CircleBorder(),
-            elevation: isDark ? 0 : 2,
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<dynamic>(
-                    builder: (_) => const AdminNotificationsScreen(),
-                  ),
-                );
-              },
-              child: SizedBox(
-                width: 36,
-                height: 36,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Icon(
-                      Icons.notifications_none_rounded,
-                      color: AppColors.accentGold,
-                      size: 22,
-                    ),
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: AppColors.adminRed,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
+        actions: const [AdminSettingsAction()],
       ),
       resizeToAvoidBottomInset: false,
       floatingActionButton: FloatingActionButton(

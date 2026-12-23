@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/utils/date_time_ext.dart';
 import '../../core/utils/json_reader.dart';
 import '../announcement_model.dart';
@@ -24,6 +25,10 @@ class AdminAnnouncement extends Equatable {
   });
 
   factory AdminAnnouncement.fromJson(Map<String, dynamic> json) {
+    final rawAttachments = json['attachments'];
+    final attachmentUrl = rawAttachments is List && rawAttachments.isNotEmpty
+        ? _attachmentUrl(rawAttachments.first)
+        : '';
     return AdminAnnouncement(
       id: jsonString(json, ['id']),
       title: jsonString(json, ['title', 'subject']),
@@ -41,16 +46,38 @@ class AdminAnnouncement extends Equatable {
       ),
       category: jsonString(json, ['category', 'type', 'audience']),
       isPinned: jsonBool(json, ['isPinned', 'is_pinned', 'pinned']),
-      imageUrl: jsonString(json, [
-        'imageUrl',
-        'image_url',
-        'imagePath',
-        'image_path',
-        'image',
-        'coverImage',
-        'cover_image',
-      ]),
+      imageUrl: attachmentUrl.isNotEmpty
+          ? attachmentUrl
+          : AppConfig.resolveUrl(
+              jsonString(json, [
+                'imageUrl',
+                'image_url',
+                'imagePath',
+                'image_path',
+                'image',
+                'coverImage',
+                'cover_image',
+              ]),
+            ),
     );
+  }
+
+  static String _attachmentUrl(dynamic attachment) {
+    if (attachment is String) return AppConfig.resolveUrl(attachment);
+    if (attachment is Map) {
+      final json = attachment.cast<String, dynamic>();
+      return AppConfig.resolveUrl(
+        jsonString(json, [
+          'filePath',
+          'file_path',
+          'url',
+          'path',
+          'imageUrl',
+          'image_url',
+        ]),
+      );
+    }
+    return '';
   }
 
   /// Admin view of the one shared announcement model/parser.

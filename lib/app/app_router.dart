@@ -189,6 +189,11 @@ abstract final class AppRouter {
           BlocProvider(
             create: (_) => AdminListCubit<AdminStudent>(
               fetch: () => getIt<AdminStudentsRepository>().fetchStudents(),
+              fetchFiltered: ({courseId, circleId}) =>
+                  getIt<AdminStudentsRepository>().fetchStudents(
+                courseId: courseId,
+                circleId: circleId,
+              ),
               matches: (student, query) =>
                   student.name.toLowerCase().contains(query) ||
                   student.guardianName.toLowerCase().contains(query) ||

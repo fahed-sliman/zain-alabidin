@@ -6,6 +6,7 @@ import '../../models/notification_model.dart';
 /// `GET /users/student-notifications` (plan §2 · row 10).
 abstract class NotificationsRepository {
   Future<List<NotificationModel>> fetchNotifications();
+  Future<int> fetchUnreadNotificationsCount();
 }
 
 class ApiNotificationsRepository implements NotificationsRepository {
@@ -18,5 +19,12 @@ class ApiNotificationsRepository implements NotificationsRepository {
     final data = await api.get(AppEndpoints.studentNotifications);
 
     return jsonObjectList(data).map(NotificationModel.fromJson).toList();
+  }
+
+  @override
+  Future<int> fetchUnreadNotificationsCount() async {
+    final data = await api.get(AppEndpoints.unreadNotificationsCount);
+    final json = data is Map ? data.cast<String, dynamic>() : <String, dynamic>{};
+    return jsonInt(json, ['count', 'unreadCount', 'unread_count']);
   }
 }

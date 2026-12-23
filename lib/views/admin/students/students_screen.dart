@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../app/injection.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../cubits/admin/admin_list_cubit.dart';
+import '../../../data/repositories/admin/admin_courses_repository.dart';
+import '../../../data/repositories/admin/admin_read_repository.dart';
+import '../../../models/admin/admin_course.dart';
+import '../../../models/admin/admin_halaqah.dart';
 import '../../../models/admin/admin_student.dart';
 import '../../shared/widgets/app_empty_state.dart';
 import '../../shared/widgets/app_error_state.dart';
@@ -24,19 +29,69 @@ class AdminStudentsScreen extends StatefulWidget {
 }
 
 class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
-  String _selectedCourse = 'جميع الدورات';
-  String _selectedHalaqah = 'جميع الحلقات';
+  static const String _all = '__all__';
 
-  // Only the unfiltered option is available until course/circle filter values
-  // are supplied by the API; never show invented halaqah names.
-  final List<String> _courses = <String>['جميع الدورات'];
-
-  final List<String> _halaqat = <String>['جميع الحلقات'];
+  String _selectedCourse = _all;
+  String _selectedHalaqah = _all;
+  List<AdminCourse> _courses = const <AdminCourse>[];
+  List<AdminHalaqah> _halaqat = const <AdminHalaqah>[];
 
   @override
   void initState() {
     super.initState();
-    context.read<AdminListCubit<AdminStudent>>().fetchItems();
+    _loadCourses();
+    _fetchStudents();
+  }
+
+  Future<void> _loadCourses() async {
+    try {
+      final courses = await getIt<AdminCoursesRepository>().fetchCourses();
+      if (!mounted) return;
+      final options = courses
+          .where((course) => course.hasId && course.name.isNotEmpty)
+          .toList()
+        ..sort((a, b) => a.name.compareTo(b.name));
+      setState(() => _courses = options);
+    } catch (_) {
+      // Keep the unfiltered students list usable if options cannot be loaded.
+    }
+  }
+
+  Future<void> _loadHalaqat(String courseId) async {
+    try {
+      final halaqat = await getIt<AdminReadRepository>().fetchHalaqat(courseId);
+      if (!mounted) return;
+      final options = halaqat
+          .where((halaqah) => halaqah.hasId && halaqah.name.isNotEmpty)
+          .toList()
+        ..sort((a, b) => a.name.compareTo(b.name));
+      setState(() => _halaqat = options);
+    } catch (_) {
+      if (mounted) setState(() => _halaqat = const <AdminHalaqah>[]);
+    }
+  }
+
+  Future<void> _fetchStudents() async {
+    await context.read<AdminListCubit<AdminStudent>>().fetchItems(
+          courseId: _selectedCourse == _all ? null : _selectedCourse,
+          circleId: _selectedHalaqah == _all ? null : _selectedHalaqah,
+        );
+  }
+
+  void _onCourseChanged(String? value) {
+    final courseId = value ?? _all;
+    setState(() {
+      _selectedCourse = courseId;
+      _selectedHalaqah = _all;
+      _halaqat = const <AdminHalaqah>[];
+    });
+    if (courseId != _all) _loadHalaqat(courseId);
+    _fetchStudents();
+  }
+
+  void _onHalaqahChanged(String? value) {
+    setState(() => _selectedHalaqah = value ?? _all);
+    _fetchStudents();
   }
 
   @override
@@ -53,12 +108,15 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
         foregroundColor: fabAccent,
         elevation: 3,
         shape: CircleBorder(side: BorderSide(color: fabAccent, width: 2)),
-        onPressed: () {
-          Navigator.of(context).push(
+        onPressed: () async {
+          final created = await Navigator.of(context).push<bool>(
             MaterialPageRoute(
               builder: (_) => const AdminRegisterStudentScreen(),
             ),
           );
+          if (created == true && context.mounted) {
+            _fetchStudents();
+          }
         },
         child: const Icon(Icons.add_rounded, size: 30),
       ),
@@ -76,8 +134,7 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
               if (state.status == AdminListStatus.failure) {
                 return AppErrorState(
                   message: state.failure?.message ?? AppStrings.errorOccurred,
-                  onRetry: () =>
-                      context.read<AdminListCubit<AdminStudent>>().fetchItems(),
+                  onRetry: _fetchStudents,
                 );
               }
 
@@ -102,12 +159,15 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
                             context,
                             label: 'الدورة',
                             value: _selectedCourse,
-                            items: _courses,
-                            onChanged: (val) {
-                              if (val != null) {
-                                setState(() => _selectedCourse = val);
-                              }
-                            },
+                            allLabel: 'جميع الدورات',
+                            items: [
+                              for (final course in _courses)
+                                DropdownMenuItem<String>(
+                                  value: course.id,
+                                  child: Text(course.name),
+                                ),
+                            ],
+                            onChanged: _onCourseChanged,
                           ),
                         ),
                         const SizedBox(width: AppDimensions.p12),
@@ -116,12 +176,15 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
                             context,
                             label: 'الحلقة',
                             value: _selectedHalaqah,
-                            items: _halaqat,
-                            onChanged: (val) {
-                              if (val != null) {
-                                setState(() => _selectedHalaqah = val);
-                              }
-                            },
+                            allLabel: 'جميع الحلقات',
+                            items: [
+                              for (final halaqah in _halaqat)
+                                DropdownMenuItem<String>(
+                                  value: halaqah.id,
+                                  child: Text(halaqah.name),
+                                ),
+                            ],
+                            onChanged: _onHalaqahChanged,
                           ),
                         ),
                       ],
@@ -167,14 +230,18 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
                                   }
                                 : null,
                             onEdit: student.hasId
-                                ? () {
-                                    Navigator.of(context).push(
+                                ? () async {
+                                    final updated = await Navigator.of(context)
+                                        .push<bool>(
                                       MaterialPageRoute(
                                         builder: (_) => AdminEditStudentScreen(
                                           student: student,
                                         ),
                                       ),
                                     );
+                                    if (updated == true && context.mounted) {
+                                      _fetchStudents();
+                                    }
                                   }
                                 : null,
                           );
@@ -192,7 +259,8 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
     BuildContext context, {
     required String label,
     required String value,
-    required List<String> items,
+    required String allLabel,
+    required List<DropdownMenuItem<String>> items,
     required ValueChanged<String?> onChanged,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -231,19 +299,20 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
                 color: AppColors.textMuted,
                 size: 20,
               ),
-              items: items.map((item) {
-                return DropdownMenuItem<String>(
-                  value: item,
+              items: [
+                DropdownMenuItem<String>(
+                  value: _all,
                   child: Text(
-                    item,
+                    allLabel,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: isDark ? Colors.white : AppColors.textDark,
                     ),
                   ),
-                );
-              }).toList(),
+                ),
+                ...items,
+              ],
               onChanged: onChanged,
             ),
           ),

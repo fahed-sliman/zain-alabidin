@@ -40,6 +40,7 @@ abstract class AdminWriteRepository {
     String? content,
     String? audience,
     List<String> attachmentPaths = const <String>[],
+    bool clearAttachments = false,
   });
   Future<void> deleteAnnouncement(String id);
 
@@ -74,6 +75,7 @@ abstract class AdminWriteRepository {
     String id, {
     String? name,
     String? email,
+    bool? isActive,
     List<int>? circleIds,
   });
 
@@ -91,6 +93,7 @@ abstract class AdminWriteRepository {
     String? dateOfBirth,
     String? parentName,
     String? email,
+    bool? isActive,
     List<int>? quranCircleIds,
     List<int>? scientificCircleIds,
     String? imagePath,
@@ -218,6 +221,7 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
     String? content,
     String? audience,
     List<String> attachmentPaths = const <String>[],
+    bool clearAttachments = false,
   }) async {
     final trimmed = _trim(<String, dynamic>{
       'title': title,
@@ -233,6 +237,9 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
       form.files.add(
         MapEntry('attachments', await MultipartFile.fromFile(path)),
       );
+    }
+    if (form.files.isEmpty && clearAttachments) {
+      trimmed['clearAttachments'] = true;
     }
     final data = form.files.isEmpty
         ? await api.patch(AppEndpoints.announcement(id), data: trimmed)
@@ -321,6 +328,7 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
     String id, {
     String? name,
     String? email,
+    bool? isActive,
     List<int>? circleIds,
   }) async {
     final data = await api.patch(
@@ -328,6 +336,7 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
       data: _trim(<String, dynamic>{
         'name': name,
         'email': email,
+        'isActive': isActive,
         if (circleIds != null) 'circleIds': circleIds,
       }),
     );
@@ -367,6 +376,7 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
     String? dateOfBirth,
     String? parentName,
     String? email,
+    bool? isActive,
     List<int>? quranCircleIds,
     List<int>? scientificCircleIds,
     String? imagePath,
@@ -377,6 +387,7 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
       'dateOfBirth': dateOfBirth,
       'parentName': parentName,
       'email': email,
+      'isActive': isActive,
       if (quranCircleIds != null) 'quranCircleIds': quranCircleIds,
       if (scientificCircleIds != null)
         'scientificCircleIds': scientificCircleIds,

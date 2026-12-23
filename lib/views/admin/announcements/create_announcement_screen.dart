@@ -10,8 +10,8 @@ import '../../../data/repositories/admin/admin_write_repository.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_form_action_button.dart';
+import '../shared/widgets/admin_image_upload_area.dart';
 import '../shared/widgets/admin_select_field.dart';
-import 'widgets/announcement_attachments_picker.dart';
 import '../shared/widgets/admin_text_field.dart';
 
 class AdminCreateAnnouncementScreen extends StatefulWidget {
@@ -27,7 +27,7 @@ class _AdminCreateAnnouncementScreenState
   final _titleController = TextEditingController();
   final _contentController = TextEditingController();
   String _selectedAudience = Audience.displayOptions.first;
-  List<String> _attachmentPaths = <String>[];
+  String? _imagePath;
   bool _isSaving = false;
 
   List<String> get _audienceOptions => Audience.displayOptions;
@@ -55,7 +55,7 @@ class _AdminCreateAnnouncementScreenState
         title: _titleController.text.trim(),
         content: _contentController.text.trim(),
         audience: Audience.fromDisplayLabel(_selectedAudience),
-        attachmentPaths: _attachmentPaths,
+        attachmentPaths: _imagePath == null ? const <String>[] : [_imagePath!],
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -116,10 +116,10 @@ class _AdminCreateAnnouncementScreenState
                     options: _audienceOptions,
                     onChanged: (val) => setState(() => _selectedAudience = val),
                   ),
-                  AnnouncementAttachmentsPicker(
-                    paths: _attachmentPaths,
-                    onChanged: (paths) =>
-                        setState(() => _attachmentPaths = paths),
+                  AdminImageUploadArea(
+                    label: AppStrings.adminAnnouncementImage,
+                    selectedPath: _imagePath,
+                    onChanged: (path) => setState(() => _imagePath = path),
                   ),
                 ],
               ),

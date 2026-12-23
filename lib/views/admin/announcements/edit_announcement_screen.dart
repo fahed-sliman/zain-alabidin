@@ -12,6 +12,7 @@ import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_confirm_dialog.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_form_action_button.dart';
+import '../shared/widgets/admin_image_upload_area.dart';
 import '../shared/widgets/admin_select_field.dart';
 import '../shared/widgets/admin_text_field.dart';
 
@@ -30,6 +31,8 @@ class _AdminEditAnnouncementScreenState
   late final TextEditingController _titleController;
   late final TextEditingController _contentController;
   late String _selectedAudience;
+  String? _imagePath;
+  bool _clearImage = false;
   bool _isSaving = false;
 
   @override
@@ -65,6 +68,8 @@ class _AdminEditAnnouncementScreenState
         title: _titleController.text.trim(),
         content: _contentController.text.trim(),
         audience: Audience.fromDisplayLabel(_selectedAudience),
+        attachmentPaths: _imagePath == null ? const <String>[] : [_imagePath!],
+        clearAttachments: _clearImage,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -153,6 +158,17 @@ class _AdminEditAnnouncementScreenState
                     value: _selectedAudience,
                     options: Audience.displayOptions,
                     onChanged: (val) => setState(() => _selectedAudience = val),
+                  ),
+                  AdminImageUploadArea(
+                    label: AppStrings.adminAnnouncementImage,
+                    selectedPath: _imagePath,
+                    existingImageUrl: _clearImage
+                        ? ''
+                        : widget.announcement.imageUrl,
+                    onChanged: (path) => setState(() {
+                      _imagePath = path;
+                      _clearImage = path == null;
+                    }),
                   ),
                 ],
               ),

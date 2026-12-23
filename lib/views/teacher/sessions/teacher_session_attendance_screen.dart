@@ -7,7 +7,6 @@ import '../../../core/constants/app_strings.dart';
 import '../../../data/repositories/teacher/teacher_repository.dart';
 import '../../../models/teacher/teacher_attendance_record.dart';
 import '../../admin/shared/widgets/admin_avatar.dart';
-import '../../admin/shared/widgets/admin_status_filter_switch.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_empty_state.dart';
 import '../../shared/widgets/app_loading.dart';
@@ -33,7 +32,6 @@ class _TeacherSessionAttendanceScreenState
   bool _isLoading = true;
   bool _isSaving = false;
   List<TeacherAttendanceRecord> _records = [];
-  AdminStatusFilter _filter = AdminStatusFilter.all;
 
   @override
   void initState() {
@@ -109,13 +107,6 @@ class _TeacherSessionAttendanceScreenState
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final visibleIndexes = <int>[
-      for (var i = 0; i < _records.length; i++)
-        if (_filter == AdminStatusFilter.all ||
-            (_filter == AdminStatusFilter.active && _records[i].isPresent) ||
-            (_filter == AdminStatusFilter.inactive && !_records[i].isPresent))
-          i,
-    ];
 
     return AppScreenScaffold(
       title: AppStrings.teacherRecordAttendance,
@@ -132,18 +123,7 @@ class _TeacherSessionAttendanceScreenState
               physics: const BouncingScrollPhysics(),
               child: Column(
                 children: [
-                  AdminStatusFilterSwitch(
-                    selected: _filter,
-                    onChanged: (v) => setState(() => _filter = v),
-                  ),
-                  const SizedBox(height: AppDimensions.p8),
-                  if (visibleIndexes.isEmpty)
-                    const AppEmptyState(
-                      message: AppStrings.noAttendanceData,
-                      icon: Icons.filter_list_off_rounded,
-                    )
-                  else
-                    ...visibleIndexes.map((index) {
+                  ...List.generate(_records.length, (index) {
                     final record = _records[index];
                     return AppCard(
                       margin: const EdgeInsets.only(bottom: AppDimensions.p12),
@@ -189,7 +169,7 @@ class _TeacherSessionAttendanceScreenState
                         ],
                       ),
                     );
-                    }),
+                  }),
                   const SizedBox(height: AppDimensions.p16),
                   SizedBox(
                     height: 46,

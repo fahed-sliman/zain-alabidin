@@ -36,6 +36,7 @@ class _AdminEditSupervisorScreenState extends State<AdminEditSupervisorScreen> {
     super.initState();
     _nameController = TextEditingController(text: widget.supervisor.name);
     _emailController = TextEditingController(text: widget.supervisor.email);
+    _isActive = widget.supervisor.isActive;
   }
 
   @override
@@ -71,12 +72,13 @@ class _AdminEditSupervisorScreenState extends State<AdminEditSupervisorScreen> {
         widget.supervisor.id,
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
+        isActive: _isActive,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
       );
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
     } on AppException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(

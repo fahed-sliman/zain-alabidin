@@ -92,7 +92,7 @@ class _AdminRegisterStudentScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
       );
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
     } on AppException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(

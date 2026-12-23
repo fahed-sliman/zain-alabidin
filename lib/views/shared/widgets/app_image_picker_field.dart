@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
@@ -14,6 +15,7 @@ import '../../../core/constants/app_strings.dart';
 class AppImagePickerField extends StatelessWidget {
   final String label;
   final String? selectedPath;
+  final String? existingImageUrl;
   final ValueChanged<String?> onChanged;
   final double height;
 
@@ -22,6 +24,7 @@ class AppImagePickerField extends StatelessWidget {
     required this.label,
     required this.selectedPath,
     required this.onChanged,
+    this.existingImageUrl,
     this.height = 110,
   });
 
@@ -90,7 +93,11 @@ class AppImagePickerField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final path = selectedPath;
+    final rawPath = selectedPath;
+    final localPath =
+        rawPath != null && rawPath.isNotEmpty && !kIsWeb ? rawPath : null;
+    final remoteUrl = AppConfig.resolveUrl(existingImageUrl);
+    final hasPreview = localPath != null || remoteUrl.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,13 +125,25 @@ class AppImagePickerField extends StatelessWidget {
                 width: 1.5,
               ),
             ),
-            child: path != null && path.isNotEmpty && !kIsWeb
+            child: hasPreview
                 ? ClipRRect(
                     borderRadius: BorderRadius.circular(AppDimensions.radiusM),
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        Image.file(File(path), fit: BoxFit.cover),
+                        localPath != null
+                            ? Image.file(File(localPath), fit: BoxFit.cover)
+                            : Image.network(
+                                remoteUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => Icon(
+                                  Icons.image_outlined,
+                                  size: 40,
+                                  color: isDark
+                                      ? AppColors.accentGold
+                                      : AppColors.adminGreen,
+                                ),
+                              ),
                         Positioned(
                           top: 6,
                           left: 6,
