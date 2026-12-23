@@ -74,11 +74,17 @@ class AdminSettingsScreen extends StatelessWidget {
                 },
               ),
               const SizedBox(height: AppDimensions.p16),
-              AppMenuTile(
-                icon: Icons.logout_rounded,
-                title: AppStrings.logout,
-                isDestructive: true,
-                onTap: () => _confirmLogout(context),
+              BlocBuilder<AdminSettingsCubit, AdminSettingsState>(
+                buildWhen: (p, c) => p.status != c.status,
+                builder: (context, state) {
+                  final loading = state.status == AdminSettingsStatus.loggingOut;
+                  return AppMenuTile(
+                    icon: loading ? Icons.hourglass_top_rounded : Icons.logout_rounded,
+                    title: loading ? AppStrings.loading : AppStrings.logout,
+                    isDestructive: true,
+                    onTap: loading ? null : () => _confirmLogout(context),
+                  );
+                },
               ),
               const SizedBox(height: AppDimensions.p24),
               Center(
@@ -110,7 +116,15 @@ class AdminSettingsScreen extends StatelessWidget {
       confirmLabel: AppStrings.logout,
     );
 
-    if (shouldLogout) {
+    if (shouldLogout && context.mounted) {
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const PopScope(
+          canPop: false,
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      );
       await cubit.logout();
     }
   }

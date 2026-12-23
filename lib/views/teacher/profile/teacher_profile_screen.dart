@@ -119,11 +119,16 @@ class TeacherProfileScreen extends StatelessWidget {
                     },
                   ),
                   const SizedBox(height: AppDimensions.p16),
-                  AppMenuTile(
-                    icon: Icons.logout_rounded,
-                    title: AppStrings.logout,
-                    isDestructive: true,
-                    onTap: () => _confirmLogout(context),
+                  BlocBuilder<TeacherProfileCubit, TeacherProfileState>(
+                    buildWhen: (p, c) => p.isLoggingOut != c.isLoggingOut,
+                    builder: (context, s) {
+                      return AppMenuTile(
+                        icon: s.isLoggingOut ? Icons.hourglass_top_rounded : Icons.logout_rounded,
+                        title: s.isLoggingOut ? AppStrings.loading : AppStrings.logout,
+                        isDestructive: true,
+                        onTap: s.isLoggingOut ? null : () => _confirmLogout(context),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -142,6 +147,14 @@ class TeacherProfileScreen extends StatelessWidget {
       confirmLabel: AppStrings.logout,
     );
     if (confirmed && context.mounted) {
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const PopScope(
+          canPop: false,
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      );
       await context.read<TeacherProfileCubit>().logout();
     }
   }

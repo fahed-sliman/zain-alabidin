@@ -5,6 +5,7 @@ import '../../core/errors/app_exception.dart';
 import '../../core/errors/failure.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/storage_service.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/student_repository.dart';
 import '../../models/parent_model.dart';
 import '../../models/student_model.dart';
@@ -14,14 +15,17 @@ class ProfileCubit extends Cubit<ProfileState> {
   final StudentRepository _studentRepository;
   final StorageService? _storageService;
   final AuthService? _authService;
+  final AuthRepository? _authRepository;
 
   ProfileCubit({
     required StudentRepository studentRepository,
     StorageService? storageService,
     AuthService? authService,
+    AuthRepository? authRepository,
   }) : _studentRepository = studentRepository,
        _storageService = storageService,
        _authService = authService,
+       _authRepository = authRepository,
        super(const ProfileState()) {
     loadProfile();
   }
@@ -129,8 +133,20 @@ class ProfileCubit extends Cubit<ProfileState> {
   }
 
   Future<void> logout() async {
-    await _storageService?.clearSession();
-    await _authService?.clearSession();
-    emit(const ProfileState(status: ProfileStatus.loggedOut));
+    emit(state.copyWith(status: ProfileStatus.loggingOut, clearFailure: true));
+    try {
+      // Best-effort server logout (clears FCM token) then local session clear.
+      if (_authRepository != null) {
+        await _authRepository.logout();
+      } else {
+        await _storageService?.clearSession();
+        await _authService?.clearSession();
+      }
+    } catch (_) {
+      await _storageService?.clearSession();
+      await _authService?.clearSession();
+    } finally {
+      emit(const ProfileState(status: ProfileStatus.loggedOut));
+    }
   }
 }

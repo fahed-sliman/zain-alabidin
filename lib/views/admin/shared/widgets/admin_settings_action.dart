@@ -5,6 +5,7 @@ import '../../../../app/injection.dart';
 import '../../../../core/services/auth_service.dart';
 import '../../../../core/services/storage_service.dart';
 import '../../../../cubits/admin/admin_settings_cubit.dart';
+import '../../../../data/repositories/auth_repository.dart';
 import '../../../../data/repositories/users_repository.dart';
 import '../../../shared/widgets/app_header_bar.dart';
 import '../../notifications/admin_notifications_screen.dart';
@@ -39,6 +40,7 @@ class AdminSettingsAction extends StatelessWidget {
                     authService: getIt<AuthService>(),
                     storageService: getIt<StorageService>(),
                     usersRepository: getIt<UsersRepository>(),
+                    authRepository: getIt<AuthRepository>(),
                   )..loadProfile(),
                   child: const AdminSettingsScreen(),
                 ),

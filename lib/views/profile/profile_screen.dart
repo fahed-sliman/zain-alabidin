@@ -64,10 +64,16 @@ class ProfileScreen extends StatelessWidget {
                   const ThemeToggleTile(),
                   const SizedBox(height: AppDimensions.p16),
                   AppMenuTile(
-                    icon: Icons.logout_rounded,
-                    title: AppStrings.logout,
+                    icon: state.status == ProfileStatus.loggingOut
+                        ? Icons.hourglass_top_rounded
+                        : Icons.logout_rounded,
+                    title: state.status == ProfileStatus.loggingOut
+                        ? AppStrings.loading
+                        : AppStrings.logout,
                     isDestructive: true,
-                    onTap: () => _confirmLogout(context),
+                    onTap: state.status == ProfileStatus.loggingOut
+                        ? null
+                        : () => _confirmLogout(context),
                   ),
                   const SizedBox(height: AppDimensions.p24),
                   Center(
@@ -102,7 +108,15 @@ class ProfileScreen extends StatelessWidget {
       confirmLabel: AppStrings.logout,
     );
 
-    if (shouldLogout) {
+    if (shouldLogout && context.mounted) {
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const PopScope(
+          canPop: false,
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      );
       await cubit.logout();
     }
   }

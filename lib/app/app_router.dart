@@ -31,6 +31,7 @@ import '../data/repositories/notifications_repository.dart';
 import '../data/repositories/recitation_repository.dart';
 import '../data/repositories/student_repository.dart';
 import '../data/repositories/teacher/teacher_repository.dart';
+import '../data/repositories/auth_repository.dart';
 import '../data/repositories/users_repository.dart';
 import '../models/admin/admin_announcement.dart';
 import '../models/admin/admin_student.dart';
@@ -168,6 +169,7 @@ abstract final class AppRouter {
             studentRepository: getIt<StudentRepository>(),
             storageService: getIt<StorageService>(),
             authService: getIt<AuthService>(),
+            authRepository: getIt<AuthRepository>(),
           ),
         ),
       ],
@@ -235,6 +237,7 @@ abstract final class AppRouter {
         authService: getIt<AuthService>(),
         storageService: getIt<StorageService>(),
         usersRepository: getIt<UsersRepository>(),
+        authRepository: getIt<AuthRepository>(),
       )..loadProfile(),
       child: const AdminSettingsScreen(),
     );
@@ -256,6 +259,7 @@ abstract final class AppRouter {
               repository: getIt<TeacherRepository>(),
               authService: getIt<AuthService>(),
               storageService: getIt<StorageService>(),
+              authRepository: getIt<AuthRepository>(),
             )..load(),
           ),
         ],

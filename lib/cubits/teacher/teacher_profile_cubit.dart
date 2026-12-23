@@ -3,10 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/storage_service.dart';
+import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/teacher/teacher_repository.dart';
 import '../../../models/teacher/teacher_profile.dart';
 
-enum TeacherProfileStatus { initial, loading, loaded, failure, loggedOut }
+enum TeacherProfileStatus { initial, loading, loaded, failure, loggingOut, loggedOut }
 
 class TeacherProfileState extends Equatable {
   final TeacherProfileStatus status;
@@ -18,6 +19,8 @@ class TeacherProfileState extends Equatable {
     this.profile,
     this.errorMessage,
   });
+
+  bool get isLoggingOut => status == TeacherProfileStatus.loggingOut;
 
   TeacherProfileState copyWith({
     TeacherProfileStatus? status,
@@ -39,14 +42,17 @@ class TeacherProfileCubit extends Cubit<TeacherProfileState> {
   final TeacherRepository _repository;
   final AuthService _authService;
   final StorageService _storageService;
+  final AuthRepository? _authRepository;
 
   TeacherProfileCubit({
     required TeacherRepository repository,
     required AuthService authService,
     required StorageService storageService,
+    AuthRepository? authRepository,
   }) : _repository = repository,
        _authService = authService,
        _storageService = storageService,
+       _authRepository = authRepository,
        super(const TeacherProfileState());
 
   Future<void> load() async {
@@ -94,9 +100,19 @@ class TeacherProfileCubit extends Cubit<TeacherProfileState> {
   }
 
   Future<void> logout() async {
-    await _authService.clearSession();
-    await _storageService.clearSession();
-    if (isClosed) return;
-    emit(state.copyWith(status: TeacherProfileStatus.loggedOut));
+    emit(state.copyWith(status: TeacherProfileStatus.loggingOut));
+    try {
+      if (_authRepository != null) {
+        await _authRepository.logout();
+      } else {
+        await _authService.clearSession();
+        await _storageService.clearSession();
+      }
+    } catch (_) {
+      await _authService.clearSession();
+      await _storageService.clearSession();
+    } finally {
+      if (!isClosed) emit(state.copyWith(status: TeacherProfileStatus.loggedOut));
+    }
   }
 }

@@ -6,6 +6,7 @@ import '../../core/errors/app_exception.dart';
 import '../../core/errors/failure.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/storage_service.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/users_repository.dart';
 import '../../models/user_summary.dart';
 
@@ -51,14 +52,17 @@ class AdminSettingsCubit extends Cubit<AdminSettingsState> {
   final AuthService _authService;
   final StorageService _storageService;
   final UsersRepository _users;
+  final AuthRepository? _authRepository;
 
   AdminSettingsCubit({
     required AuthService authService,
     required StorageService storageService,
     required UsersRepository usersRepository,
+    AuthRepository? authRepository,
   }) : _authService = authService,
        _storageService = storageService,
        _users = usersRepository,
+       _authRepository = authRepository,
        super(const AdminSettingsState());
 
   Future<void> loadProfile() async {
@@ -180,8 +184,18 @@ class AdminSettingsCubit extends Cubit<AdminSettingsState> {
 
   Future<void> logout() async {
     emit(state.copyWith(status: AdminSettingsStatus.loggingOut));
-    await _authService.clearSession();
-    await _storageService.clearSession();
-    emit(state.copyWith(status: AdminSettingsStatus.loggedOut));
+    try {
+      if (_authRepository != null) {
+        await _authRepository.logout();
+      } else {
+        await _authService.clearSession();
+        await _storageService.clearSession();
+      }
+    } catch (_) {
+      await _authService.clearSession();
+      await _storageService.clearSession();
+    } finally {
+      emit(state.copyWith(status: AdminSettingsStatus.loggedOut));
+    }
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/app_router.dart';
 import '../../app/injection.dart';
 import '../../core/services/auth_service.dart';
+import '../../core/constants/app_strings.dart';
 import '../shared/widgets/app_loading.dart';
 
 /// Exposes the admin's privilege level to the shell without a second async
@@ -50,8 +51,10 @@ class _AdminGateState extends State<AdminGate> {
 
   Future<void> _checkRole() async {
     final authService = getIt<AuthService>();
-    final isAdmin = await authService.isAdmin();
-    final isSuperAdmin = await authService.isSuperAdmin();
+    // Read role once from secure storage (fast) and decide immediately.
+    final role = await authService.readRole() ?? '';
+    final isAdmin = role == 'admin' || role == 'super_admin';
+    final isSuperAdmin = role == 'super_admin';
     if (!mounted) return;
 
     if (!isAdmin) {
@@ -68,7 +71,7 @@ class _AdminGateState extends State<AdminGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_allowed) return const AppLoading();
+    if (!_allowed) return const AppLoadingScaffold(message: AppStrings.loading);
 
     return AdminRoleScope(isSuperAdmin: _isSuperAdmin, child: widget.child);
   }

@@ -28,6 +28,8 @@ class AppEndpoints {
   static const String attendance = '/attendance';
   static const String studentNotifications = '/users/student-notifications';
   static const String fcmToken = '/users/fcm-token';
+  static const String logout = '/users/logout';
+  static const String unreadNotificationsCount = '/users/unread-notifications-count';
   static const String parentNotes = '/parent-notes/student';
   static const String surahsProgress = '/recitations/surahs/progress';
 

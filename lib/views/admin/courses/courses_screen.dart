@@ -9,6 +9,7 @@ import '../../../core/services/auth_service.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../cubits/admin/admin_courses_cubit.dart';
 import '../../../cubits/admin/admin_settings_cubit.dart';
+import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/users_repository.dart';
 import '../../shared/widgets/app_empty_state.dart';
 import '../../shared/widgets/app_error_state.dart';
@@ -77,6 +78,7 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
                     authService: getIt<AuthService>(),
                     storageService: getIt<StorageService>(),
                     usersRepository: getIt<UsersRepository>(),
+                    authRepository: getIt<AuthRepository>(),
                   )..loadProfile(),
                   child: const AdminSettingsScreen(),
                 ),

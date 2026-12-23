@@ -33,12 +33,57 @@ class _OtpInputCardState extends State<OtpInputCard> {
     context.read<OtpCubit>().otpChanged(code);
   }
 
+  void _handleChanged(int index, String value) {
+    final digits = value.replaceAll(RegExp(r'\D'), '');
+
+    // Paste / autofill: distribute up to 6 digits across boxes.
+    if (digits.length > 1) {
+      for (var i = 0; i < OtpCubit.codeLength; i++) {
+        _controllers[i].text = i < digits.length ? digits[i] : '';
+      }
+      final last = (digits.length.clamp(1, OtpCubit.codeLength) - 1);
+      _focusNodes[last].requestFocus();
+      _controllers[last].selection = TextSelection.collapsed(
+        offset: _controllers[last].text.length,
+      );
+      _onCodeChanged();
+      _submitIfComplete();
+      return;
+    }
+
+    final char = digits.isEmpty ? '' : digits.characters.last;
+    if (_controllers[index].text != char) {
+      _controllers[index].text = char;
+      _controllers[index].selection =
+          TextSelection.collapsed(offset: char.length);
+    }
+
+    if (char.isNotEmpty && index < OtpCubit.codeLength - 1) {
+      _focusNodes[index + 1].requestFocus();
+    } else if (char.isEmpty && index > 0) {
+      // Backspace to previous box when current is cleared.
+      _controllers[index - 1].clear();
+      _focusNodes[index - 1].requestFocus();
+    }
+    _onCodeChanged();
+    _submitIfComplete();
+  }
+
+  void _submitIfComplete() {
+    final code = _controllers.map((e) => e.text).join();
+    if (code.length == OtpCubit.codeLength &&
+        !_controllers.any((c) => c.text.isEmpty)) {
+      FocusScope.of(context).unfocus();
+      context.read<OtpCubit>().verifyOtp();
+    }
+  }
+
   @override
   void dispose() {
-    for (var controller in _controllers) {
+    for (final controller in _controllers) {
       controller.dispose();
     }
-    for (var node in _focusNodes) {
+    for (final node in _focusNodes) {
       node.dispose();
     }
     super.dispose();
@@ -103,13 +148,15 @@ class _OtpInputCardState extends State<OtpInputCard> {
                     focusNode: _focusNodes[index],
                     keyboardType: TextInputType.number,
                     textAlign: TextAlign.center,
+                    autofillHints:
+                        index == 0 ? const [AutofillHints.oneTimeCode] : null,
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: isDark ? Colors.white : AppColors.textDark,
                     ),
                     inputFormatters: [
-                      LengthLimitingTextInputFormatter(1),
+                      LengthLimitingTextInputFormatter(6),
                       FilteringTextInputFormatter.digitsOnly,
                     ],
                     decoration: InputDecoration(
@@ -135,14 +182,7 @@ class _OtpInputCardState extends State<OtpInputCard> {
                         ),
                       ),
                     ),
-                    onChanged: (value) {
-                      if (value.isNotEmpty && index < OtpCubit.codeLength - 1) {
-                        _focusNodes[index + 1].requestFocus();
-                      } else if (value.isEmpty && index > 0) {
-                        _focusNodes[index - 1].requestFocus();
-                      }
-                      _onCodeChanged();
-                    },
+                    onChanged: (value) => _handleChanged(index, value),
                   ),
                 ),
               ),
