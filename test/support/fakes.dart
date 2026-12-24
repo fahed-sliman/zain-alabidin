@@ -357,11 +357,13 @@ class FakeRecitationRepository implements RecitationRepository {
   Object? error;
   int calls = 0;
   final List<String?> requestedDates = <String?>[];
+  final List<String?> requestedCourseIds = <String?>[];
 
   @override
-  Future<RecitationPageData> fetchPage({String? date}) async {
+  Future<RecitationPageData> fetchPage({String? date, String? courseId}) async {
     calls++;
     requestedDates.add(date);
+    requestedCourseIds.add(courseId);
     if (error != null) throw error!;
     return page;
   }
@@ -390,10 +392,12 @@ class FakeAttendanceRepository implements AttendanceRepository {
 class FakeNotificationsRepository implements NotificationsRepository {
   FakeNotificationsRepository({
     this.notifications = const <NotificationModel>[],
+    this.unreadCount = 0,
     this.error,
   });
 
   List<NotificationModel> notifications;
+  int unreadCount;
   Object? error;
   int calls = 0;
 
@@ -402,6 +406,12 @@ class FakeNotificationsRepository implements NotificationsRepository {
     calls++;
     if (error != null) throw error!;
     return notifications;
+  }
+
+  @override
+  Future<int> fetchUnreadNotificationsCount() async {
+    if (error != null) throw error!;
+    return unreadCount;
   }
 }
 
@@ -698,6 +708,7 @@ class FakeAdminWriteRepository implements AdminWriteRepository {
   String? lastStartTime;
   String? lastEndTime;
   String? lastNotes;
+  List<int>? lastTeacherCircleIds;
 
   @override
   Future<AdminCourse> createCourse({
@@ -766,6 +777,7 @@ class FakeAdminWriteRepository implements AdminWriteRepository {
     String? content,
     String? audience,
     List<String> attachmentPaths = const <String>[],
+    bool clearAttachments = false,
   }) async {
     calls.add('updateAnnouncement:$id');
     if (error != null) throw error!;
@@ -846,9 +858,11 @@ class FakeAdminWriteRepository implements AdminWriteRepository {
     String id, {
     String? name,
     String? email,
+    bool? isActive,
     List<int>? circleIds,
   }) async {
     calls.add('updateTeacher:$id');
+    lastTeacherCircleIds = circleIds;
     if (error != null) throw error!;
     return <String, dynamic>{'id': id, 'name': name ?? ''};
   }
@@ -874,6 +888,7 @@ class FakeAdminWriteRepository implements AdminWriteRepository {
     String? dateOfBirth,
     String? parentName,
     String? email,
+    bool? isActive,
     List<int>? quranCircleIds,
     List<int>? scientificCircleIds,
     String? imagePath,

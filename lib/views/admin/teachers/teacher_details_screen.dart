@@ -59,7 +59,7 @@ class _AdminTeacherDetailsScreenState extends State<AdminTeacherDetailsScreen> {
         circles: user.circles,
       );
       final resolvedDate = user.dateOfJoin.isNotEmpty ? user.dateOfJoin : jsonString(json, ['createdAt', 'created_at']);
-      final assigned = await _resolveAssignedCircles(merged.circleIds);
+      final assigned = _circlesFromTeacher(merged);
       if (!mounted) return;
       setState(() {
         teacher = merged;
@@ -85,6 +85,23 @@ class _AdminTeacherDetailsScreenState extends State<AdminTeacherDetailsScreen> {
         });
       }
     }
+  }
+
+  /// The teacher details endpoint already returns assigned circles with course
+  /// and schedule data, so avoid per-circle lookup requests on the normal path.
+  List<AdminHalaqah> _circlesFromTeacher(AdminTeacher source) {
+    return source.circles.map((circle) {
+      final id = jsonString(circle, ['id', 'circleId', 'circle_id']).trim();
+      final name = jsonString(circle, ['name', 'circleName', 'circle_name', 'title']).trim();
+      final courseName = jsonString(circle, ['courseName', 'course_name']).trim();
+      final schedule = jsonString(circle, ['scheduleTime', 'schedule_time', 'schedule']).trim();
+      return AdminHalaqah(
+        id: id,
+        name: name,
+        courseName: courseName,
+        schedule: schedule,
+      );
+    }).where((circle) => circle.id.isNotEmpty).toList();
   }
 
   Future<List<AdminHalaqah>> _resolveAssignedCircles(List<String> ids) async {

@@ -69,6 +69,34 @@ class AdminTeacherCard extends StatelessWidget {
               _StatusBadge(isActive: teacher.isActive),
             ],
           ),
+          const SizedBox(height: AppDimensions.p12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.menu_book_outlined,
+                size: 15,
+                color: isDark ? AppColors.primaryLight : AppColors.adminGreen,
+              ),
+              const SizedBox(width: AppDimensions.p8),
+              Expanded(
+                child: Text(
+                  teacher.assignmentSummary.isNotEmpty
+                      ? '${AppStrings.adminAssignedHalaqat}: ${teacher.assignmentSummary}'
+                      : AppStrings.adminNoAssignedHalaqat,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: isDark
+                        ? AppColors.textMutedDark
+                        : AppColors.textMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: AppDimensions.p16),
           Row(
             children: [

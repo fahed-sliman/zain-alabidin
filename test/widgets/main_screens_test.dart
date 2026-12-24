@@ -166,6 +166,7 @@ void main() {
       ).register();
       final cubit = RecitationCubit(
         recitationRepository: services.recitationRepository,
+        coursesRepository: services.coursesRepository,
       );
       addTearDown(cubit.close);
 

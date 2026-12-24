@@ -29,6 +29,14 @@ class TeacherSessionRecitationScreen extends StatefulWidget {
 class _TeacherSessionRecitationScreenState
     extends State<TeacherSessionRecitationScreen> {
   static const List<String> _surahOptions = SurahNames.arabic;
+  static final List<DropdownMenuItem<String>> _surahMenuItems = _surahOptions
+      .map(
+        (name) => DropdownMenuItem<String>(
+          value: name,
+          child: Text(name, overflow: TextOverflow.ellipsis),
+        ),
+      )
+      .toList(growable: false);
 
   int _surahIdFromName(String name) {
     final idx = _surahOptions.indexOf(name.trim());
@@ -321,6 +329,7 @@ class _TeacherSessionRecitationScreenState
                               icon: Icons.menu_book_outlined,
                               value: reciteSurahName,
                               items: _surahOptions,
+                              menuItems: _surahMenuItems,
                               itemLabel: (v) => v,
                               onChanged: (v) {
                                 if (v != null) {
@@ -409,6 +418,7 @@ class _TeacherSessionRecitationScreenState
                               icon: Icons.bookmark_border_rounded,
                               value: homeworkSurahName,
                               items: _surahOptions,
+                              menuItems: _surahMenuItems,
                               itemLabel: (v) => v,
                               onChanged: (v) {
                                 if (v != null) {
@@ -494,7 +504,6 @@ class _TeacherSessionRecitationScreenState
                               controller: noteController,
                               maxLines: 3,
                               maxLength: 500,
-                              onChanged: (_) => setState(() {}),
                               decoration: InputDecoration(
                                 hintText: AppStrings.teacherExtraNotesHint,
                                 counterText: '${noteController.text.length}/500',
@@ -555,6 +564,14 @@ class _AyahNumberField extends StatelessWidget {
     required this.onChanged,
   });
 
+  void _step(int delta) {
+    final current = int.tryParse(controller.text.trim()) ?? 1;
+    final next = current + delta;
+    if (next < 1 || next > maxAyah) return;
+    controller.text = '$next';
+    onChanged(next);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -576,23 +593,86 @@ class _AyahNumberField extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            filled: true,
-            fillColor: isDark ? AppColors.darkInputBackground : AppColors.inputBackground,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusM), borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusM), borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder)),
-          ),
-          onChanged: (v) {
-            final n = int.tryParse(v.trim());
-            if (n != null) onChanged(n);
-          },
+        Row(
+          children: [
+            _NumberStepButton(
+              icon: Icons.remove_rounded,
+              semanticLabel: '${AppStrings.stepDecreaseLabel} $label',
+              isDark: isDark,
+              onPressed: () => _step(-1),
+            ),
+            Expanded(
+              child: TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.center,
+                decoration: InputDecoration(
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                  filled: true,
+                  fillColor: isDark ? AppColors.darkInputBackground : AppColors.inputBackground,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusM), borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusM), borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder)),
+                ),
+                onChanged: (v) {
+                  final n = int.tryParse(v.trim());
+                  if (n != null) onChanged(n);
+                },
+              ),
+            ),
+            _NumberStepButton(
+              icon: Icons.add_rounded,
+              semanticLabel: '${AppStrings.stepIncreaseLabel} $label',
+              isDark: isDark,
+              onPressed: () => _step(1),
+            ),
+          ],
         ),
       ],
+    );
+  }
+}
+
+class _NumberStepButton extends StatelessWidget {
+  final IconData icon;
+  final String semanticLabel;
+  final bool isDark;
+  final VoidCallback onPressed;
+
+  const _NumberStepButton({
+    required this.icon,
+    required this.semanticLabel,
+    required this.isDark,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      child: Material(
+        color: isDark ? AppColors.darkInputBackground : AppColors.inputBackground,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppDimensions.radiusM),
+          side: BorderSide(
+            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+          ),
+        ),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(AppDimensions.radiusM),
+          child: SizedBox(
+            width: 32,
+            height: 38,
+            child: Icon(
+              icon,
+              size: 18,
+              color: isDark ? AppColors.primaryLight : AppColors.primary,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -602,6 +682,13 @@ class _GradeNumberField extends StatelessWidget {
   final ValueChanged<double> onChanged;
 
   const _GradeNumberField({required this.controller, required this.onChanged});
+
+  void _step(double delta) {
+    final current = double.tryParse(controller.text.trim()) ?? 0;
+    final next = (current + delta).clamp(0.0, 10.0).toDouble();
+    controller.text = next.toStringAsFixed(1);
+    onChanged(next);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -624,21 +711,40 @@ class _GradeNumberField extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        TextField(
-          controller: controller,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            filled: true,
-            fillColor: isDark ? AppColors.darkInputBackground : AppColors.inputBackground,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusM), borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusM), borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder)),
-          ),
-          onChanged: (v) {
-            final n = double.tryParse(v.trim());
-            if (n != null) onChanged(n);
-          },
+        Row(
+          children: [
+            _NumberStepButton(
+              icon: Icons.remove_rounded,
+              semanticLabel: '${AppStrings.stepDecreaseLabel} ${AppStrings.adminGrade}',
+              isDark: isDark,
+              onPressed: () => _step(-0.5),
+            ),
+            Expanded(
+              child: TextField(
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                textAlign: TextAlign.center,
+                decoration: InputDecoration(
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                  filled: true,
+                  fillColor: isDark ? AppColors.darkInputBackground : AppColors.inputBackground,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusM), borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusM), borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder)),
+                ),
+                onChanged: (v) {
+                  final n = double.tryParse(v.trim());
+                  if (n != null) onChanged(n);
+                },
+              ),
+            ),
+            _NumberStepButton(
+              icon: Icons.add_rounded,
+              semanticLabel: '${AppStrings.stepIncreaseLabel} ${AppStrings.adminGrade}',
+              isDark: isDark,
+              onPressed: () => _step(0.5),
+            ),
+          ],
         ),
       ],
     );
@@ -652,6 +758,7 @@ class _DropdownField<T> extends StatelessWidget {
   final List<T> items;
   final String Function(T) itemLabel;
   final ValueChanged<T?> onChanged;
+  final List<DropdownMenuItem<T>>? menuItems;
 
   const _DropdownField({
     required this.label,
@@ -660,6 +767,7 @@ class _DropdownField<T> extends StatelessWidget {
     required this.items,
     required this.itemLabel,
     required this.onChanged,
+    this.menuItems,
   });
 
   @override
@@ -707,12 +815,13 @@ class _DropdownField<T> extends StatelessWidget {
                 color: isDark ? Colors.white : AppColors.textDark,
                 fontFamily: 'Alexandria',
               ),
-              items: items
-                  .map((item) => DropdownMenuItem<T>(
-                        value: item,
-                        child: Text(itemLabel(item), overflow: TextOverflow.ellipsis),
-                      ))
-                  .toList(),
+              items: menuItems ??
+                  items
+                      .map((item) => DropdownMenuItem<T>(
+                            value: item,
+                            child: Text(itemLabel(item), overflow: TextOverflow.ellipsis),
+                          ))
+                      .toList(),
               onChanged: onChanged,
             ),
           ),

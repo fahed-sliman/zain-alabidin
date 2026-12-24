@@ -146,6 +146,7 @@ abstract final class AppRouter {
         BlocProvider(
           create: (_) => RecitationCubit(
             recitationRepository: getIt<RecitationRepository>(),
+            coursesRepository: getIt<CoursesRepository>(),
           ),
         ),
         BlocProvider(

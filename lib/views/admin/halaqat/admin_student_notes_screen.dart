@@ -92,7 +92,6 @@ class _AdminStudentNotesScreenState extends State<AdminStudentNotesScreen> {
     setState(() => _isLoading = true);
     try {
       final sessionId = await _resolveSessionId();
-      _sessionId = sessionId;
       final notes = sessionId == null
           ? <AdminStudentNote>[]
           : await getIt<AdminSessionsRepository>().fetchStudentNotes(
@@ -101,6 +100,7 @@ class _AdminStudentNotesScreenState extends State<AdminStudentNotesScreen> {
             );
       if (mounted) {
         setState(() {
+          _sessionId = sessionId;
           _notes = notes;
           _isLoading = false;
         });
@@ -198,12 +198,16 @@ class _AdminStudentNotesScreenState extends State<AdminStudentNotesScreen> {
                         ),
                       ),
                       const SizedBox(width: AppDimensions.p10),
-                      Text(
-                        '${AppStrings.adminNoteAuthorLabel} ${_authorName.trim().isEmpty ? AppStrings.adminNoteUnknownAuthor : _authorName}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : AppColors.primary,
+                      Expanded(
+                        child: Text(
+                          '${AppStrings.adminNoteAuthorLabel} ${_authorName.trim().isEmpty ? AppStrings.adminNoteUnknownAuthor : _authorName}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : AppColors.primary,
+                          ),
                         ),
                       ),
                     ],
@@ -357,28 +361,35 @@ class _AdminStudentNotesScreenState extends State<AdminStudentNotesScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.edit_note_rounded,
-                                  size: 18,
-                                  color: isDark
-                                      ? AppColors.primaryLight
-                                      : AppColors.primary,
-                                ),
-                                const SizedBox(width: AppDimensions.p8),
-                                Text(
-                                  '${AppStrings.adminNoteAuthorLabel} ${note.authorName.trim().isEmpty ? AppStrings.adminNoteUnknownAuthor : note.authorName}',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.edit_note_rounded,
+                                    size: 16,
                                     color: isDark
-                                        ? Colors.white
-                                        : AppColors.textDark,
+                                        ? AppColors.primaryLight
+                                        : AppColors.primary,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: AppDimensions.p8),
+                                  Expanded(
+                                    child: Text(
+                                      '${AppStrings.adminNoteAuthorLabel} ${note.authorName.trim().isEmpty ? AppStrings.adminNoteUnknownAuthor : note.authorName}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDark
+                                            ? Colors.white
+                                            : AppColors.textDark,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: AppDimensions.p8),
                             AppDateBadge(date: note.date),
                           ],
                         ),

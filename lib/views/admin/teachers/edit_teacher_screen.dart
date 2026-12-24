@@ -12,6 +12,7 @@ import '../../../data/repositories/admin/admin_write_repository.dart';
 import '../../../data/repositories/users_repository.dart';
 import '../../../models/admin/admin_halaqah.dart';
 import '../../../models/admin/admin_teacher.dart';
+import '../../../models/user_summary.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
@@ -42,6 +43,8 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
   final Set<String> _selectedQuranIds = <String>{};
   final Set<String> _selectedScientificIds = <String>{};
   final Map<String, String> _circleNameById = <String, String>{};
+  bool _selectionsTouched = false;
+  UserSummary? _detailsUser;
 
   @override
   void initState() {
@@ -62,6 +65,11 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
     super.dispose();
   }
 
+  bool _isScientificType(String raw) {
+    final type = raw.toLowerCase();
+    return type.contains('scientific') || type.contains('علم');
+  }
+
   void _seedSelectionsFromTeacher(AdminTeacher source) {
     _selectedQuranIds.clear();
     _selectedScientificIds.clear();
@@ -73,23 +81,30 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
         'circle_name',
         'title',
       ]).trim();
-      if (id.isNotEmpty && name.isNotEmpty) _circleNameById[id] = name;
+      final courseName =
+          jsonString(circle, ['courseName', 'course_name']).trim();
+      if (id.isNotEmpty) {
+        if (name.isNotEmpty && courseName.isNotEmpty && name != courseName) {
+          _circleNameById[id] = '$name — $courseName';
+        } else if (name.isNotEmpty) {
+          _circleNameById[id] = name;
+        } else if (courseName.isNotEmpty) {
+          _circleNameById[id] = courseName;
+        }
+      }
       if (id.isEmpty) continue;
       final type = jsonString(circle, [
         'type',
         'courseType',
         'course_type',
         'category',
-      ]).toLowerCase();
-      final isQuran = type.contains('quran') || type.contains('قر');
-      final isScientific = type.contains('scientific') || type.contains('علم');
-      if (isScientific && !isQuran) {
+      ]);
+      if (_isScientificType(type)) {
         _selectedScientificIds.add(id);
-      } else if (isQuran) {
-        _selectedQuranIds.add(id);
+        _selectedQuranIds.remove(id);
       } else {
-        // unknown type: keep for now; will be reconciled after options load
         _selectedQuranIds.add(id);
+        _selectedScientificIds.remove(id);
       }
     }
     // fallback: if circles maps had no ids but circleIds exist
@@ -105,6 +120,7 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
     try {
       final user = await getIt<UsersRepository>().fetchAdminTeacher(teacher.id);
       if (!mounted) return;
+      _detailsUser = user;
       final json = user.toJson();
       final merged = AdminTeacher.fromUser(
         user,
@@ -112,6 +128,7 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
         specialty: jsonString(json, ['specialty', 'subject', 'specialization']),
         circles: user.circles,
       );
+      if (!_selectionsTouched) _seedSelectionsFromTeacher(merged);
       setState(() {
         teacher = merged;
         if (!_statusTouched) {
@@ -122,17 +139,6 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
         }
         if (_emailController.text.trim().isEmpty && merged.email.isNotEmpty) {
           _emailController.text = merged.email;
-        }
-        // Merge any newly discovered ids/names without dropping user changes.
-        for (final circle in merged.circles) {
-          final id = jsonString(circle, ['id', 'circleId', 'circle_id']).trim();
-          final name = jsonString(circle, [
-            'name',
-            'circleName',
-            'circle_name',
-            'title',
-          ]).trim();
-          if (id.isNotEmpty && name.isNotEmpty) _circleNameById[id] = name;
         }
       });
       _reconcileSelections();
@@ -147,44 +153,91 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
       _circlesError = null;
     });
     try {
-      final courses = await getIt<AdminCoursesRepository>().fetchCourses();
-      final results = await Future.wait(
-        courses.map((course) async {
-          try {
-            final circles = await getIt<AdminReadRepository>().fetchHalaqat(
-              course.id,
-            );
-            return (course: course, circles: circles);
-          } catch (_) {
-            return (course: course, circles: const <AdminHalaqah>[]);
-          }
-        }),
-      );
-
       final quran = <String, AdminHalaqah>{};
       final scientific = <String, AdminHalaqah>{};
-      for (final result in results) {
-        for (final circle in result.circles) {
-          if (!circle.hasId) continue;
+      UserSummary? details;
+      if (teacher.hasId) {
+        try {
+          details = _detailsUser ??
+              await getIt<UsersRepository>().fetchAdminTeacher(teacher.id);
+          if (!mounted) return;
+          _detailsUser = details;
+        } catch (_) {
+          details = null;
+        }
+      }
+      final available = details?.availableCircles ?? const <Map<String, dynamic>>[];
+      if (available.isNotEmpty) {
+        // Teacher details already carry every circle with its course name/type;
+        // avoids N+1 course -> circle requests when opening the edit picker.
+        for (final circle in available) {
+          final id = jsonString(circle, ['id', 'circleId', 'circle_id']).trim();
+          if (id.isEmpty) continue;
+          final name = jsonString(circle, [
+            'name',
+            'circleName',
+            'circle_name',
+            'title',
+          ]).trim();
+          final courseName =
+              jsonString(circle, ['courseName', 'course_name']).trim();
           final normalized = AdminHalaqah(
-            id: circle.id,
-            name: circle.name,
-            courseId: circle.courseId.isNotEmpty
-                ? circle.courseId
-                : result.course.id,
-            courseName: circle.courseName.isNotEmpty
-                ? circle.courseName
-                : result.course.name,
-            teacherName: circle.teacherName,
-            studentsCount: circle.studentsCount,
-            schedule: circle.schedule,
-            isActive: circle.isActive,
+            id: id,
+            name: name,
+            courseName: courseName,
+            schedule: jsonString(circle, ['scheduleTime', 'schedule_time', 'schedule']),
           );
-          _circleNameById[normalized.id] = _displayCircleName(normalized);
-          if (result.course.isQuranCourse) {
-            quran[normalized.id] = normalized;
+          _circleNameById[id] = _displayCircleName(normalized);
+          final type = jsonString(circle, [
+            'type',
+            'courseType',
+            'course_type',
+            'category',
+          ]);
+          if (_isScientificType(type)) {
+            scientific[id] = normalized;
           } else {
-            scientific[normalized.id] = normalized;
+            quran[id] = normalized;
+          }
+        }
+      } else {
+        final courses = await getIt<AdminCoursesRepository>().fetchCourses();
+        final results = await Future.wait(
+          courses.map((course) async {
+            try {
+              final circles = await getIt<AdminReadRepository>().fetchHalaqat(
+                course.id,
+              );
+              return (course: course, circles: circles);
+            } catch (_) {
+              return (course: course, circles: const <AdminHalaqah>[]);
+            }
+          }),
+        );
+
+        for (final result in results) {
+          for (final circle in result.circles) {
+            if (!circle.hasId) continue;
+            final normalized = AdminHalaqah(
+              id: circle.id,
+              name: circle.name,
+              courseId: circle.courseId.isNotEmpty
+                  ? circle.courseId
+                  : result.course.id,
+              courseName: circle.courseName.isNotEmpty
+                  ? circle.courseName
+                  : result.course.name,
+              teacherName: circle.teacherName,
+              studentsCount: circle.studentsCount,
+              schedule: circle.schedule,
+              isActive: circle.isActive,
+            );
+            _circleNameById[normalized.id] = _displayCircleName(normalized);
+            if (result.course.isQuranCourse) {
+              quran[normalized.id] = normalized;
+            } else {
+              scientific[normalized.id] = normalized;
+            }
           }
         }
       }
@@ -208,7 +261,9 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
   }
 
   void _reconcileSelections() {
-    if (_quranOptions.isEmpty && _scientificOptions.isEmpty) return;
+    if (!mounted || (_quranOptions.isEmpty && _scientificOptions.isEmpty)) {
+      return;
+    }
     final quranIds = _quranOptions.map((e) => e.id).toSet();
     final scientificIds = _scientificOptions.map((e) => e.id).toSet();
     final allSelected = {..._selectedQuranIds, ..._selectedScientificIds};
@@ -271,6 +326,7 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
       selectedIds: selectedIds,
       displayName: _displayCircleName,
       onConfirm: (result) {
+        _selectionsTouched = true;
         setState(() {
           selectedIds
             ..clear()
@@ -428,8 +484,10 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
                 options: _scientificOptions,
                 selectedIds: _selectedScientificIds,
               ),
-              onRemove: (selectedIds, id) =>
-                  setState(() => selectedIds.remove(id)),
+              onRemove: (selectedIds, id) => setState(() {
+                _selectionsTouched = true;
+                selectedIds.remove(id);
+              }),
               disabled: _isSaving,
             ),
             const SizedBox(height: AppDimensions.p24),

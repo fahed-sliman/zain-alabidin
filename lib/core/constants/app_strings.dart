@@ -194,10 +194,11 @@ class AppStrings {
   static const String imagePickerChoose = 'اختيار من المعرض';
   static const String imagePickerChange = 'تغيير الصورة';
   static const String imagePickerRemove = 'إزالة';
-  static const String imageTooLarge = 'حجم الصورة كبير جداً (الحد الأقصى 5 ميجابايت).';
-  static const String attachmentTooLarge = 'حجم المرفق كبير جداً (الحد الأقصى 5 ميجابايت).';
+  static const String imageTooLarge =
+      'حجم الصورة كبير جداً (الحد الأقصى 5 ميجابايت).';
+  static const String attachmentTooLarge =
+      'حجم المرفق كبير جداً (الحد الأقصى 5 ميجابايت).';
   static const String pickImageError = 'تعذر اختيار الصورة، حاول مرة أخرى.';
-
 
   // Surah progress
   static const String savedSurahsTitle = 'السور المحفوظة';
@@ -316,6 +317,7 @@ class AppStrings {
   static const String adminSelectQuranCircle = 'اختر حلقة قرآنية';
   static const String adminSelectScientificCircle = 'اختر حلقة علمية';
   static const String adminNoAvailableCircles = 'لا توجد حلقات متاحة حالياً';
+  static const String adminCourseFilterLabel = 'الدورة';
   static const String adminCirclesLoadError = 'تعذر تحميل الحلقات';
   static const String adminRemoveCircle = 'إزالة الحلقة';
   static const String adminSelectedCirclesCount = 'عدد الحلقات المختارة';
@@ -409,7 +411,7 @@ class AppStrings {
   // Admin Record Note
   static const String adminRecordNote = 'تسجيل ملاحظة';
   static const String adminNoteGuardianLabel = 'ولي أمر الطالب :';
-  static const String adminNoteAuthorLabel = 'أضيف بواسطة :';
+  static const String adminNoteAuthorLabel = 'أضيف من : :';
   static const String adminNoteUnknownAuthor = 'غير معروف';
   static const String adminNoteHint = 'أضف ملاحظة لولي الأمر هنا . . .';
   static const String adminNotePlaceholder = 'اكتب ملاحظة لولي الأمر...';
@@ -443,6 +445,8 @@ class AppStrings {
   static const String teacherRecordRecitation = 'تسجيل التسميع';
   static const String teacherSaveRecitation = 'حفظ التسميع';
   static const String teacherGradeRangeLabel = '$adminGrade (0-10)';
+  static const String stepDecreaseLabel = 'إنقاص';
+  static const String stepIncreaseLabel = 'زيادة';
   static const String teacherRoleLabel = 'الأستاذ';
   static const String teacherSavedSuccess = 'تم الحفظ بنجاح';
   static const String teacherDeleteSessionConfirm =

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_strings.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../core/constants/app_strings.dart';
 import '../../../models/recitation_model.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_date_badge.dart';
@@ -23,26 +24,29 @@ class RecitationRecordCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                record.surahName,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : AppColors.textDark,
+              Expanded(
+                child: Text(
+                  record.surahName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : AppColors.textDark,
+                  ),
                 ),
               ),
-              AppDateBadge(date: record.date),
             ],
           ),
           const SizedBox(height: AppDimensions.p10),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
                 child: Text(
                   record.ayatsRange,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12,
                     color: isDark
@@ -51,6 +55,7 @@ class RecitationRecordCard extends StatelessWidget {
                   ),
                 ),
               ),
+              const SizedBox(width: AppDimensions.p8),
               RichText(
                 text: TextSpan(
                   children: [
@@ -67,7 +72,6 @@ class RecitationRecordCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-
                         color: record.grade < 4
                             ? Colors.redAccent
                             : AppColors.primary,
@@ -103,6 +107,8 @@ class RecitationRecordCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     record.teacherNote!,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11,
                       height: 1.4,
@@ -111,6 +117,13 @@ class RecitationRecordCard extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ],
+          if (record.date.isNotEmpty) ...[
+            const SizedBox(height: AppDimensions.p10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [AppDateBadge(date: record.date)],
             ),
           ],
         ],

@@ -487,6 +487,14 @@ Future<void> showAdminCirclePicker({
   required String Function(AdminHalaqah circle) displayName,
 }) async {
   final temp = Set<String>.from(selectedIds);
+  final courseNames = <String>[AppStrings.allOption];
+  for (final option in options) {
+    final course = option.courseName.trim();
+    if (course.isNotEmpty && !courseNames.contains(course)) {
+      courseNames.add(course);
+    }
+  }
+  var selectedCourse = AppStrings.allOption;
   final result = await showModalBottomSheet<Set<String>>(
     context: context,
     isScrollControlled: true,
@@ -497,6 +505,13 @@ Future<void> showAdminCirclePicker({
         textDirection: TextDirection.rtl,
         child: StatefulBuilder(
           builder: (context, setSheetState) {
+            final visibleOptions = options
+                .where(
+                  (option) =>
+                      selectedCourse == AppStrings.allOption ||
+                      option.courseName.trim() == selectedCourse,
+                )
+                .toList();
             return SafeArea(
               child: Container(
                 constraints: BoxConstraints(
@@ -527,6 +542,45 @@ Future<void> showAdminCirclePicker({
                         color: isDark ? Colors.white : AppColors.textDark,
                       ),
                     ),
+                    if (courseNames.length > 1) ...[
+                      const SizedBox(height: AppDimensions.p12),
+                      Row(
+                        children: [
+                          Text(
+                            '${AppStrings.adminCourseFilterLabel}:',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? AppColors.textMutedDark
+                                  : AppColors.textMuted,
+                            ),
+                          ),
+                          const SizedBox(width: AppDimensions.p8),
+                          Expanded(
+                            child: DropdownButton<String>(
+                              isExpanded: true,
+                              value: selectedCourse,
+                              items: courseNames
+                                  .map(
+                                    (course) => DropdownMenuItem<String>(
+                                      value: course,
+                                      child: Text(
+                                        course,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (value) => setSheetState(() {
+                                selectedCourse = value ?? AppStrings.allOption;
+                              }),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: AppDimensions.p12),
                     if (options.isEmpty)
                       Padding(
@@ -549,7 +603,7 @@ Future<void> showAdminCirclePicker({
                       Flexible(
                         child: ListView.separated(
                           shrinkWrap: true,
-                          itemCount: options.length,
+                          itemCount: visibleOptions.length,
                           separatorBuilder: (_, __) => Divider(
                             height: 1,
                             color: isDark
@@ -557,7 +611,7 @@ Future<void> showAdminCirclePicker({
                                 : AppColors.lightBorder,
                           ),
                           itemBuilder: (context, index) {
-                            final option = options[index];
+                            final option = visibleOptions[index];
                             final selected = temp.contains(option.id);
                             return CheckboxListTile(
                               value: selected,

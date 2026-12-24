@@ -7,6 +7,7 @@ import '../../core/constants/app_strings.dart';
 import '../../core/utils/date_time_ext.dart';
 import '../../cubits/recitation/recitation_cubit.dart';
 import '../../cubits/recitation/recitation_state.dart';
+import '../../models/course_model.dart';
 import '../shared/widgets/app_empty_state.dart';
 import '../shared/widgets/app_error_state.dart';
 import '../shared/widgets/app_loading.dart';
@@ -24,6 +25,11 @@ class RecitationScreen extends StatefulWidget {
 }
 
 class _RecitationScreenState extends State<RecitationScreen> {
+  late final List<({String label, String? value})> _dateOptions =
+      _buildDateOptions();
+  List<CourseModel>? _cachedCourseSource;
+  List<({String label, String? value})>? _cachedCourseOptions;
+
   @override
   void initState() {
     super.initState();
@@ -31,19 +37,25 @@ class _RecitationScreenState extends State<RecitationScreen> {
   }
 
   List<({String label, String? value})> _courseOptions(RecitationState state) {
-    return [
-      (label: AppStrings.allOption, value: null),
-      ...state.surahNames.map((name) => (label: name, value: name)),
-    ];
+    if (!identical(_cachedCourseSource, state.courses) ||
+        _cachedCourseOptions == null) {
+      _cachedCourseSource = state.courses;
+      _cachedCourseOptions = <({String label, String? value})>[
+        (label: AppStrings.allOption, value: null),
+        ...state.courses.map((course) => (label: course.name, value: course.id)),
+      ];
+    }
+    return _cachedCourseOptions!;
   }
 
-  List<({String label, String? value})> _dateOptions() {
+  static List<({String label, String? value})> _buildDateOptions() {
     final now = DateTime.now();
+    final today = todayIso();
     return [
       (label: AppStrings.allOption, value: null),
       ...List.generate(7, (index) {
         final iso = isoDate(now.subtract(Duration(days: index)));
-        final label = iso == todayIso() ? AppStrings.today : displayDate(iso);
+        final label = iso == today ? AppStrings.today : displayDate(iso);
         return (label: label, value: iso);
       }),
     ];
@@ -77,14 +89,14 @@ class _RecitationScreenState extends State<RecitationScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   RecitationFiltersRow(
-                    selectedCourse: state.selectedCourse,
+                    selectedCourse: state.selectedCourseName,
                     selectedDate: state.selectedDate == null
                         ? null
                         : displayDate(state.selectedDate),
                     courseOptions: _courseOptions(state),
-                    dateOptions: _dateOptions(),
+                    dateOptions: _dateOptions,
                     onCourseSelected: (choice) =>
-                        context.read<RecitationCubit>().filterByName(choice),
+                        context.read<RecitationCubit>().filterByCourse(choice),
                     onDateSelected: (iso) =>
                         context.read<RecitationCubit>().filterByDate(iso),
                   ),

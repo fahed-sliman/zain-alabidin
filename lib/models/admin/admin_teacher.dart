@@ -99,6 +99,36 @@ class AdminTeacher extends Equatable {
 
   String get circleKey => circleIds.join('|');
 
+  /// Unique course names from the assigned circles, in backend order.
+  List<String> get assignedCourseNames {
+    final names = <String>[];
+    for (final circle in circles) {
+      final course = jsonString(circle, ['courseName', 'course_name', 'course'])
+          .trim();
+      if (course.isNotEmpty && !names.contains(course)) names.add(course);
+    }
+    return names;
+  }
+
+  /// Readable `circle — course` labels for compact card display.
+  List<String> get circleLabels {
+    final labels = <String>[];
+    for (final circle in circles) {
+      final name = jsonString(circle, ['name', 'circleName', 'circle_name', 'title'])
+          .trim();
+      final course = jsonString(circle, ['courseName', 'course_name']).trim();
+      final label = name.isEmpty
+          ? course
+          : (course.isEmpty || course == name ? name : '$name — $course');
+      if (label.isNotEmpty && !labels.contains(label)) labels.add(label);
+    }
+    return labels;
+  }
+
+  String get assignmentSummary => circleLabels.isNotEmpty
+      ? circleLabels.join(' • ')
+      : assignedCourseNames.join(' • ');
+
   @override
   List<Object?> get props => [
     id,

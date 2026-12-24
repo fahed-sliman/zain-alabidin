@@ -55,6 +55,8 @@ class NoteCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text.rich(
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         TextSpan(
                           children: [
                             TextSpan(
@@ -89,6 +91,8 @@ class NoteCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     note.content,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.4,

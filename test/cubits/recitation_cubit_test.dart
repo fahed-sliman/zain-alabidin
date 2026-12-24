@@ -2,10 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:my_masjid/cubits/recitation/recitation_cubit.dart';
 import 'package:my_masjid/cubits/recitation/recitation_state.dart';
+import 'package:my_masjid/models/course_model.dart';
 import 'package:my_masjid/models/recitation_model.dart';
 
 import '../support/fakes.dart';
 
+const courses = <CourseModel>[
+  CourseModel(id: '7', name: 'دورة القرآن الكريم'),
+  CourseModel(id: '9', name: 'دورة التجويد'),
+];
 const baqarah = RecitationRecord(
   surahName: 'البقرة',
   fromAyah: 1,
@@ -24,9 +29,13 @@ const durablePage = RecitationPageData(records: [baqarah, yaasin]);
 
 void main() {
   group('RecitationCubit.fetchRecitationData', () {
-    test('loading -> success and forwards the selected date', () async {
+    test('loads courses once, then fetches the recitation page', () async {
       final repository = FakeRecitationRepository(page: durablePage);
-      final cubit = RecitationCubit(recitationRepository: repository);
+      final courseRepository = FakeCoursesRepository(courses: courses);
+      final cubit = RecitationCubit(
+        recitationRepository: repository,
+        coursesRepository: courseRepository,
+      );
       addTearDown(cubit.close);
 
       final statuses = <RecitationStatus>[];
@@ -34,6 +43,7 @@ void main() {
         (state) => statuses.add(state.status),
       );
 
+      await cubit.fetchRecitationData();
       await cubit.fetchRecitationData();
       await Future<void>.delayed(Duration.zero);
       await subscription.cancel();
@@ -45,13 +55,19 @@ void main() {
           RecitationStatus.success,
         ]),
       );
+      expect(cubit.state.courses, courses);
       expect(cubit.state.data.records.length, 2);
-      expect(repository.requestedDates, <String?>[null]);
+      expect(courseRepository.calls, 1);
+      expect(repository.requestedDates, <String?>[null, null]);
+      expect(repository.requestedCourseIds, <String?>[null, null]);
     });
 
     test('maps failures', () async {
       final repository = FakeRecitationRepository(error: appError('فشل'));
-      final cubit = RecitationCubit(recitationRepository: repository);
+      final cubit = RecitationCubit(
+        recitationRepository: repository,
+        coursesRepository: FakeCoursesRepository(),
+      );
       addTearDown(cubit.close);
 
       await cubit.fetchRecitationData();
@@ -61,51 +77,70 @@ void main() {
     });
   });
 
-  group('RecitationCubit.filterByName', () {
-    test('filters locally without refetching (D14)', () async {
+  group('RecitationCubit.filterByCourse', () {
+    test('refetches with courseId and clears any active date filter', () async {
       final repository = FakeRecitationRepository(page: durablePage);
-      final cubit = RecitationCubit(recitationRepository: repository);
-      addTearDown(cubit.close);
-      await cubit.fetchRecitationData();
-      final callsAfterFetch = repository.calls;
-
-      cubit.filterByName('يس');
-
-      expect(cubit.state.selectedCourse, 'يس');
-      expect(cubit.state.records.single.surahName, 'يس');
-      expect(repository.calls, callsAfterFetch);
-    });
-
-    test('passing null clears the filter and restores all records', () async {
-      final repository = FakeRecitationRepository(page: durablePage);
-      final cubit = RecitationCubit(recitationRepository: repository);
-      addTearDown(cubit.close);
-      await cubit.fetchRecitationData();
-
-      cubit.filterByName('يس');
-      cubit.filterByName(null);
-
-      expect(cubit.state.selectedCourse, isNull);
-      expect(cubit.state.records.length, 2);
-    });
-  });
-
-  group('RecitationCubit.filterByDate', () {
-    test('refetches with the new date and stores it', () async {
-      final repository = FakeRecitationRepository(page: durablePage);
-      final cubit = RecitationCubit(recitationRepository: repository);
+      final cubit = RecitationCubit(
+        recitationRepository: repository,
+        coursesRepository: FakeCoursesRepository(courses: courses),
+      );
       addTearDown(cubit.close);
       await cubit.fetchRecitationData();
 
       await cubit.filterByDate('2026-09-04');
+      await cubit.filterByCourse('7');
+
+      expect(cubit.state.selectedCourseId, '7');
+      expect(cubit.state.selectedCourseName, 'دورة القرآن الكريم');
+      expect(cubit.state.selectedDate, isNull);
+      expect(repository.requestedDates.last, isNull);
+      expect(repository.requestedCourseIds.last, '7');
+    });
+
+    test('passing null clears the course filter and refetches all records',
+        () async {
+      final repository = FakeRecitationRepository(page: durablePage);
+      final cubit = RecitationCubit(
+        recitationRepository: repository,
+        coursesRepository: FakeCoursesRepository(courses: courses),
+      );
+      addTearDown(cubit.close);
+      await cubit.fetchRecitationData();
+
+      await cubit.filterByCourse('7');
+      await cubit.filterByCourse(null);
+
+      expect(cubit.state.selectedCourseId, isNull);
+      expect(cubit.state.records.length, 2);
+      expect(repository.requestedCourseIds.last, isNull);
+    });
+  });
+
+  group('RecitationCubit.filterByDate', () {
+    test('refetches with the new date and clears any course filter', () async {
+      final repository = FakeRecitationRepository(page: durablePage);
+      final cubit = RecitationCubit(
+        recitationRepository: repository,
+        coursesRepository: FakeCoursesRepository(courses: courses),
+      );
+      addTearDown(cubit.close);
+      await cubit.fetchRecitationData();
+      await cubit.filterByCourse('7');
+
+      await cubit.filterByDate('2026-09-04');
 
       expect(cubit.state.selectedDate, '2026-09-04');
-      expect(repository.requestedDates, <String?>[null, '2026-09-04']);
+      expect(cubit.state.selectedCourseId, isNull);
+      expect(repository.requestedDates.last, '2026-09-04');
+      expect(repository.requestedCourseIds.last, isNull);
     });
 
     test('passing null clears the date and refetches', () async {
       final repository = FakeRecitationRepository(page: durablePage);
-      final cubit = RecitationCubit(recitationRepository: repository);
+      final cubit = RecitationCubit(
+        recitationRepository: repository,
+        coursesRepository: FakeCoursesRepository(),
+      );
       addTearDown(cubit.close);
       await cubit.filterByDate('2026-09-04');
 

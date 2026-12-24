@@ -23,6 +23,7 @@ class UserSummary extends Equatable {
   final int? age;
   final String? imagePath;
   final List<Map<String, dynamic>> circles;
+  final List<Map<String, dynamic>> availableCircles;
 
   const UserSummary({
     this.id,
@@ -38,6 +39,7 @@ class UserSummary extends Equatable {
     this.age,
     this.imagePath,
     this.circles = const <Map<String, dynamic>>[],
+    this.availableCircles = const <Map<String, dynamic>>[],
   });
 
   const UserSummary.empty()
@@ -53,7 +55,8 @@ class UserSummary extends Equatable {
         dateOfJoin = '',
         age = null,
         imagePath = null,
-        circles = const <Map<String, dynamic>>[];
+        circles = const <Map<String, dynamic>>[],
+        availableCircles = const <Map<String, dynamic>>[];
 
   bool get hasId => id != null && id!.trim().isNotEmpty;
 
@@ -152,6 +155,7 @@ class UserSummary extends Equatable {
       age: int.tryParse(rawAge),
       imagePath: rawImage.isEmpty ? null : rawImage,
       circles: jsonList(source, ['circles', 'enrolledCircles']),
+      availableCircles: jsonList(source, ['availableCircles']),
     );
   }
 
@@ -175,6 +179,7 @@ class UserSummary extends Equatable {
       'age': age,
       'imagePath': imagePath,
       'circles': circles,
+      'availableCircles': availableCircles,
     };
   }
 
