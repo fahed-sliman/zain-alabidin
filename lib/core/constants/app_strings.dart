@@ -10,6 +10,14 @@ class AppStrings {
   static const String errorNetwork =
       'تعذّر الاتصال بالخادم، يرجى التحقق من الإنترنت';
   static const String errorTimeout = 'انتهت مهلة الاتصال بالخادم';
+  static const String noInternetTitle = 'لا يوجد اتصال بالإنترنت';
+  static const String noInternetMessage =
+      'تحقق من اتصالك بالشبكة ثم أعد المحاولة.';
+  static const String offlineBanner = 'لا يوجد اتصال بالإنترنت';
+  static const String closeApp = 'إغلاق التطبيق';
+  static const String closeAppConfirmTitle = 'إغلاق التطبيق';
+  static const String closeAppConfirmMessage =
+      'هل تريد إغلاق التطبيق؟';
   static const String errorServer = 'حدث خطأ في الخادم، يرجى المحاولة لاحقاً';
   static const String errorUnauthorized =
       'انتهت الجلسة، يرجى تسجيل الدخول من جديد';
@@ -220,6 +228,8 @@ class AppStrings {
   static const String adminSettingsTitle = 'إعدادات الإدارة';
   static const String adminAbout = 'عن التطبيق';
   static const String adminAboutSubtitle = 'لوحة إدارة المسجد';
+  static const String appAboutDescription =
+      'تطبيق مسجدي يساعد أولياء الأمور والمعلمين والإدارة على متابعة الحلقات، الحضور، التسميع، والإعلانات بسهولة.';
   static const String adminAdd = 'إضافة';
   static const String adminComingSoon =
       'ستتوفر الإضافة بعد ربط الواجهة البرمجية';
@@ -317,6 +327,7 @@ class AppStrings {
   static const String adminSelectQuranCircle = 'اختر حلقة قرآنية';
   static const String adminSelectScientificCircle = 'اختر حلقة علمية';
   static const String adminNoAvailableCircles = 'لا توجد حلقات متاحة حالياً';
+  static const String adminNoHalaqat = 'لا توجد حلقات';
   static const String adminCourseFilterLabel = 'الدورة';
   static const String adminCirclesLoadError = 'تعذر تحميل الحلقات';
   static const String adminRemoveCircle = 'إزالة الحلقة';
