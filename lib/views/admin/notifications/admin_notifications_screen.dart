@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../app/injection.dart';
-import '../../../core/services/admin_cache_service.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../cubits/admin/admin_data_cubit.dart';
@@ -41,22 +40,11 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     return BlocProvider<AdminDataCubit<NotificationModel>>(
       create: (_) => AdminDataCubit<NotificationModel>(
         fetch: () => getIt<AdminReadRepository>().fetchNotifications(),
-        readCache: () async {
-          final cache = getIt<AdminCacheService>();
-          final cached = await cache.readMapList('admin_notifications');
-          if (cached == null) return null;
-          return cached.map(NotificationModel.fromJson).toList();
-        },
-        writeCache: (items) async {
-          final cache = getIt<AdminCacheService>();
-          await cache.writeJson('admin_notifications', items.map((e) => e.toJson()).toList());
-        },
       )..load(),
       child: const _AdminNotificationsView(),
     );
   }
 }
-
 class _AdminNotificationsView extends StatelessWidget {
   const _AdminNotificationsView();
 

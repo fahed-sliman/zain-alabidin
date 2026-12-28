@@ -16,7 +16,6 @@ import '../../shared/widgets/app_empty_state.dart';
 import '../../shared/widgets/app_filter_chip.dart';
 import '../../shared/widgets/app_filters_row.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
-import '../../../core/services/admin_cache_service.dart';
 import '../shared/widgets/admin_settings_action.dart';
 import 'edit_student_screen.dart';
 import 'register_student_screen.dart';
@@ -40,26 +39,12 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
   bool _loadingHalaqat = false;
   bool _loadingCourses = true;
   int _halaqatRequest = 0;
-  late final AdminCacheService _cache;
 
   @override
   void initState() {
     super.initState();
-    _cache = getIt<AdminCacheService>();
-    _restoreCoursesCache();
     _loadCourses();
     _fetchStudents();
-  }
-
-  Future<void> _restoreCoursesCache() async {
-    final cached = await _cache.readMapList('admin_courses');
-    if (!mounted || cached == null || cached.isEmpty) return;
-    final options = cached.map(AdminCourse.fromJson).where((c) => c.hasId && c.name.isNotEmpty).toList()
-      ..sort((a, b) => a.name.compareTo(b.name));
-    setState(() {
-      _courses = options;
-      _loadingCourses = false;
-    });
   }
 
   Future<void> _loadCourses() async {
@@ -74,7 +59,6 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
         _courses = options;
         _loadingCourses = false;
       });
-      await _cache.writeJson('admin_courses', options.map((c) => c.toJson()).toList());
     } catch (_) {
       if (!mounted) return;
       setState(() => _loadingCourses = false);
@@ -84,15 +68,6 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
   Future<void> _loadHalaqat(String courseId) async {
     final request = ++_halaqatRequest;
     setState(() => _loadingHalaqat = true);
-    final cached = await _cache.readMapList('admin_halaqat_$courseId');
-    if (mounted && cached != null && cached.isNotEmpty && request == _halaqatRequest) {
-      final options = cached.map(AdminHalaqah.fromJson).where((h) => h.hasId && h.name.isNotEmpty).toList()
-        ..sort((a, b) => a.name.compareTo(b.name));
-      setState(() {
-        _halaqat = options;
-        _loadingHalaqat = false;
-      });
-    }
     try {
       final halaqat = await getIt<AdminReadRepository>().fetchHalaqat(courseId);
       if (!mounted || request != _halaqatRequest) return;
@@ -104,7 +79,6 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
         _halaqat = options;
         _loadingHalaqat = false;
       });
-      await _cache.writeJson('admin_halaqat_$courseId', options.map((h) => {'id': h.id, 'name': h.name, 'courseId': h.courseId, 'courseName': h.courseName}).toList());
     } catch (_) {
       if (!mounted || request != _halaqatRequest) return;
       setState(() => _loadingHalaqat = false);

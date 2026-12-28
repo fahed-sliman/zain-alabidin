@@ -97,18 +97,6 @@ class StorageService {
     return _prefs.setString(_cachedAdminDateOfJoinKey, value);
   }
 
-  String? getString(String key) => _prefs.getString(key);
-
-  Future<bool> setString(String key, String value) async {
-    return _prefs.setString(key, value);
-  }
-
-  Future<void> removeByPrefix(String prefix) async {
-    final keys = _prefs.getKeys().where((k) => k.startsWith(prefix)).toList();
-    for (final key in keys) {
-      await _prefs.remove(key);
-    }
-  }
 
   // Clear session
   Future<bool> clearSession() async {
@@ -123,7 +111,6 @@ class StorageService {
     await _prefs.remove(_cachedAdminNameKey);
     await _prefs.remove(_cachedAdminEmailKey);
     await _prefs.remove(_cachedAdminDateOfJoinKey);
-    await removeByPrefix('admin_cache_v1_');
     return true;
   }
 }

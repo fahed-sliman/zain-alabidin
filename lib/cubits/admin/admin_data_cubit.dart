@@ -40,38 +40,13 @@ class AdminDataState<T> extends Equatable {
 /// Generic read-only cubit used by admin detail screens.
 class AdminDataCubit<T> extends Cubit<AdminDataState<T>> {
   final Future<List<T>> Function() _fetch;
-  final Future<List<T>?> Function()? _readCache;
-  final Future<void> Function(List<T> items)? _writeCache;
 
-  AdminDataCubit({
-    required Future<List<T>> Function() fetch,
-    Future<List<T>?> Function()? readCache,
-    Future<void> Function(List<T> items)? writeCache,
-  })  : _fetch = fetch,
-        _readCache = readCache,
-        _writeCache = writeCache,
-        super(AdminDataState<T>());
+  AdminDataCubit({required Future<List<T>> Function() fetch})
+      : _fetch = fetch,
+        super(const AdminDataState());
 
-  Future<void> load({bool forceRefresh = false}) async {
-    List<T>? cached;
-    if (!forceRefresh && _readCache != null) {
-      try {
-        cached = await _readCache();
-      } catch (_) {
-        cached = null;
-      }
-    }
-    if (cached != null && cached.isNotEmpty) {
-      emit(
-        state.copyWith(
-          status: AdminDataStatus.success,
-          items: cached,
-          clearFailure: true,
-        ),
-      );
-    } else {
-      emit(state.copyWith(status: AdminDataStatus.loading, clearFailure: true));
-    }
+  Future<void> load() async {
+    emit(state.copyWith(status: AdminDataStatus.loading, clearFailure: true));
     try {
       final items = await _fetch();
       if (isClosed) return;
@@ -82,27 +57,14 @@ class AdminDataCubit<T> extends Cubit<AdminDataState<T>> {
           clearFailure: true,
         ),
       );
-      if (_writeCache != null) {
-        try {
-          await _writeCache(items);
-        } catch (_) {}
-      }
-    } on AppException catch (error) {
+    } catch (error) {
       if (isClosed) return;
-      if (state.items.isNotEmpty) return;
       emit(
         state.copyWith(
           status: AdminDataStatus.failure,
-          failure: error.failure,
-        ),
-      );
-    } catch (_) {
-      if (isClosed) return;
-      if (state.items.isNotEmpty) return;
-      emit(
-        state.copyWith(
-          status: AdminDataStatus.failure,
-          failure: const Failure(AppStrings.errorOccurred),
+          failure: error is AppException
+              ? error.failure
+              : const Failure(AppStrings.errorOccurred),
         ),
       );
     }

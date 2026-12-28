@@ -47,54 +47,35 @@ class AdminListState<T> extends Equatable {
   List<Object?> get props => [status, items, query, failure];
 }
 
+typedef AdminListFetcher<T> = Future<List<T>> Function();
+typedef AdminListFilteredFetcher<T> = Future<List<T>> Function({
+  String? courseId,
+  String? circleId,
+});
+typedef AdminListMatcher<T> = bool Function(T item, String query);
+
 class AdminListCubit<T> extends Cubit<AdminListState<T>> {
-  final Future<List<T>> Function() _fetch;
-  final Future<List<T>> Function({String? courseId, String? circleId})?
-      _fetchFiltered;
-  final bool Function(T item, String query) _matches;
-  final Future<List<T>?> Function({String? courseId, String? circleId})? _readCache;
-  final Future<void> Function(List<T> items, {String? courseId, String? circleId})? _writeCache;
+  final AdminListFetcher<T> _fetch;
+  final AdminListFilteredFetcher<T>? _fetchFiltered;
+  final AdminListMatcher<T> _matches;
+  String? _courseId;
+  String? _circleId;
 
   AdminListCubit({
-    required Future<List<T>> Function() fetch,
-    required bool Function(T item, String query) matches,
-    Future<List<T>> Function({String? courseId, String? circleId})?
-        fetchFiltered,
-    Future<List<T>?> Function({String? courseId, String? circleId})? readCache,
-    Future<void> Function(List<T> items, {String? courseId, String? circleId})? writeCache,
-  }) : _fetch = fetch,
-       _fetchFiltered = fetchFiltered,
-       _matches = matches,
-       _readCache = readCache,
-       _writeCache = writeCache,
-       super(AdminListState<T>());
+    required AdminListFetcher<T> fetch,
+    AdminListFilteredFetcher<T>? fetchFiltered,
+    required AdminListMatcher<T> matches,
+  })  : _fetch = fetch,
+        _fetchFiltered = fetchFiltered,
+        _matches = matches,
+        super(const AdminListState());
 
   Future<void> fetchItems({String? courseId, String? circleId}) async {
-    List<T>? cached;
-    if (_readCache != null) {
-      try {
-        cached = await _readCache(courseId: courseId, circleId: circleId);
-      } catch (_) {
-        cached = null;
-      }
-    }
-    if (cached != null && cached.isNotEmpty) {
-      emit(
-        state.copyWith(
-          status: AdminListStatus.success,
-          items: cached,
-          clearFailure: true,
-        ),
-      );
-    } else {
-      emit(state.copyWith(status: AdminListStatus.loading, clearFailure: true));
-    }
-
+    _courseId = courseId;
+    _circleId = circleId;
+    emit(state.copyWith(status: AdminListStatus.loading, clearFailure: true));
     try {
-      final items =
-          _fetchFiltered != null && (courseId != null || circleId != null)
-              ? await _fetchFiltered(courseId: courseId, circleId: circleId)
-              : await _fetch();
+      final items = await _load();
       if (isClosed) return;
       emit(
         state.copyWith(
@@ -103,33 +84,29 @@ class AdminListCubit<T> extends Cubit<AdminListState<T>> {
           clearFailure: true,
         ),
       );
-      if (_writeCache != null) {
-        try {
-          await _writeCache(items, courseId: courseId, circleId: circleId);
-        } catch (_) {}
-      }
-    } on AppException catch (error) {
+    } catch (error) {
       if (isClosed) return;
-      if (state.items.isNotEmpty) return;
       emit(
         state.copyWith(
           status: AdminListStatus.failure,
-          failure: error.failure,
-        ),
-      );
-    } catch (_) {
-      if (isClosed) return;
-      if (state.items.isNotEmpty) return;
-      emit(
-        state.copyWith(
-          status: AdminListStatus.failure,
-          failure: const Failure(AppStrings.errorOccurred),
+          failure: error is AppException
+              ? error.failure
+              : const Failure(AppStrings.errorOccurred),
         ),
       );
     }
   }
 
+  Future<List<T>> _load() {
+    final hasFilter = (_courseId?.trim().isNotEmpty ?? false) ||
+        (_circleId?.trim().isNotEmpty ?? false);
+    if (hasFilter && _fetchFiltered != null) {
+      return _fetchFiltered(courseId: _courseId, circleId: _circleId);
+    }
+    return _fetch();
+  }
+
   void search(String query) => emit(state.copyWith(query: query));
 
-  bool matches(T item, String query) => _matches(item, query);
+  List<T> get visibleItems => state.filtered(_matches);
 }

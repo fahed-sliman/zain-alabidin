@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../app/injection.dart';
-import '../../../core/services/admin_cache_service.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
@@ -36,22 +35,11 @@ class AdminHalaqatScreen extends StatelessWidget {
     return BlocProvider<AdminDataCubit<AdminHalaqah>>(
       create: (_) => AdminDataCubit<AdminHalaqah>(
         fetch: () => getIt<AdminReadRepository>().fetchHalaqat(courseId),
-        readCache: () async {
-          final cache = getIt<AdminCacheService>();
-          final cached = await cache.readMapList('admin_halaqat_$courseId');
-          if (cached == null) return null;
-          return cached.map(AdminHalaqah.fromJson).toList();
-        },
-        writeCache: (items) async {
-          final cache = getIt<AdminCacheService>();
-          await cache.writeJson('admin_halaqat_$courseId', items.map((e) => e.toJson()).toList());
-        },
       )..load(),
       child: _AdminHalaqatView(courseId: courseId, courseName: courseName),
     );
   }
 }
-
 class _AdminHalaqatView extends StatelessWidget {
   final String courseId;
   final String courseName;
