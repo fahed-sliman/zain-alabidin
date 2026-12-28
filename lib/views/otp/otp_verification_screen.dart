@@ -14,6 +14,7 @@ import '../shared/widgets/background_scaffold.dart';
 import '../shared/widgets/gold_bottom_bar.dart';
 import '../shared/widgets/logo_header.dart';
 import 'widgets/otp_input_card.dart';
+import '../shared/widgets/app_snackbar.dart';
 
 class OtpVerificationScreen extends StatelessWidget {
   final String email;
@@ -58,12 +59,7 @@ class OtpVerificationScreen extends StatelessWidget {
               });
             } else if (state.status == OtpStatus.failure &&
                 state.errorMessage != null) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(state.errorMessage!),
-                  backgroundColor: Colors.red,
-                ),
-              );
+              AppSnackbar.showError(context, state.errorMessage!);
             }
           },
           child: LayoutBuilder(

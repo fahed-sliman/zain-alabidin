@@ -13,10 +13,17 @@ class LoginCubit extends Cubit<LoginState> {
       super(const LoginState());
 
   void emailChanged(String value) {
-    emit(state.copyWith(email: value.trim(), status: LoginStatus.initial));
+    emit(
+      state.copyWith(
+        email: value.trim(),
+        status: LoginStatus.initial,
+        errorMessage: null,
+      ),
+    );
   }
 
   Future<void> sendVerificationCode() async {
+    if (state.status == LoginStatus.loading) return;
     if (!state.isValidEmail) {
       emit(
         state.copyWith(
@@ -27,7 +34,7 @@ class LoginCubit extends Cubit<LoginState> {
       return;
     }
 
-    emit(state.copyWith(status: LoginStatus.loading));
+    emit(state.copyWith(status: LoginStatus.loading, errorMessage: null));
 
     try {
       final result = await _authRepository.requestOtp(email: state.email);
@@ -36,6 +43,7 @@ class LoginCubit extends Cubit<LoginState> {
           status: LoginStatus.success,
           resendAfterSeconds: result.resendAfterSeconds,
           role: result.role,
+          errorMessage: null,
         ),
       );
     } on AppException catch (error) {
