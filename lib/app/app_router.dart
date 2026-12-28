@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../core/services/auth_service.dart';
 import '../core/services/storage_service.dart';
+import '../core/services/admin_cache_service.dart';
 import '../cubits/admin/admin_courses_cubit.dart';
 import '../cubits/admin/admin_list_cubit.dart';
 import '../cubits/admin/admin_navigation_cubit.dart';
@@ -37,6 +38,7 @@ import '../models/admin/admin_announcement.dart';
 import '../models/admin/admin_student.dart';
 import '../models/admin/admin_supervisor.dart';
 import '../models/admin/admin_teacher.dart';
+import '../models/admin/admin_course.dart';
 import '../views/admin/announcements/create_announcement_screen.dart';
 import '../views/admin/courses/create_course_screen.dart';
 import '../views/admin/notifications/admin_notifications_screen.dart';
@@ -54,6 +56,8 @@ import '../views/select_child/select_child_screen.dart';
 import '../views/surah_saved/surah_list_screen.dart';
 import '../views/teacher/main_wrapper/teacher_main_wrapper_screen.dart';
 import '../views/teacher/teacher_gate.dart';
+import '../views/attendance/attendance_screen.dart';
+import '../views/notes/notes_screen.dart';
 import 'injection.dart';
 
 /// Route names — the single source of truth for `Navigator` calls.
@@ -63,6 +67,7 @@ abstract final class AppRoutes {
   static const String otpVerification = '/otp-verification';
   static const String selectChild = '/select_child';
   static const String home = '/home';
+  static const String mainWrapper = '/home';
   static const String teacher = '/teacher';
   static const String admin = '/admin';
   static const String adminSettings = '/admin/settings';
@@ -73,6 +78,8 @@ abstract final class AppRoutes {
   static const String courses = '/courses';
   static const String surahList = '/surah-list';
   static const String notifications = '/notifications';
+  static const String notes = '/notes';
+  static const String attendance = '/attendance';
 }
 
 /// Global navigator key so non-UI layers (e.g. the `401` handler) can navigate.
@@ -130,6 +137,14 @@ abstract final class AppRouter {
     ),
     AppRoutes.surahList: (_) => const SurahListScreen(),
     AppRoutes.notifications: (_) => const NotificationsScreen(),
+    AppRoutes.notes: (_) => const NotesScreen(),
+    AppRoutes.attendance: (_) => BlocProvider(
+      create: (_) => AttendanceCubit(
+        attendanceRepository: getIt<AttendanceRepository>(),
+        coursesRepository: getIt<CoursesRepository>(),
+      )..initialize(),
+      child: const AttendanceScreen(),
+    ),
   };
 
   static Widget _home() {
@@ -184,8 +199,19 @@ abstract final class AppRouter {
         providers: [
           BlocProvider(create: (_) => AdminNavigationCubit()),
           BlocProvider(
-            create: (_) =>
-                AdminCoursesCubit(repository: getIt<AdminCoursesRepository>()),
+            create: (_) => AdminCoursesCubit(
+              repository: getIt<AdminCoursesRepository>(),
+              readCache: () async {
+                final cache = getIt<AdminCacheService>();
+                final cached = await cache.readMapList('admin_courses');
+                if (cached == null) return null;
+                return cached.map(AdminCourse.fromJson).toList();
+              },
+              writeCache: (items) async {
+                final cache = getIt<AdminCacheService>();
+                await cache.writeJson('admin_courses', items.map((e) => e.toJson()).toList());
+              },
+            ),
           ),
           BlocProvider(
             create: (_) => AdminListCubit<AdminStudent>(
@@ -195,6 +221,18 @@ abstract final class AppRouter {
                 courseId: courseId,
                 circleId: circleId,
               ),
+              readCache: ({courseId, circleId}) async {
+                final cache = getIt<AdminCacheService>();
+                final key = 'admin_students_${courseId ?? 'all'}_${circleId ?? 'all'}';
+                final cached = await cache.readMapList(key);
+                if (cached == null) return null;
+                return cached.map(AdminStudent.fromJson).toList();
+              },
+              writeCache: (items, {courseId, circleId}) async {
+                final cache = getIt<AdminCacheService>();
+                final key = 'admin_students_${courseId ?? 'all'}_${circleId ?? 'all'}';
+                await cache.writeJson(key, items.map((e) => e.toJson()).toList());
+              },
               matches: (student, query) =>
                   student.name.toLowerCase().contains(query) ||
                   student.guardianName.toLowerCase().contains(query) ||
@@ -205,6 +243,16 @@ abstract final class AppRouter {
           BlocProvider(
             create: (_) => AdminListCubit<AdminTeacher>(
               fetch: () => getIt<AdminTeachersRepository>().fetchTeachers(),
+              readCache: ({courseId, circleId}) async {
+                final cache = getIt<AdminCacheService>();
+                final cached = await cache.readMapList('admin_teachers');
+                if (cached == null) return null;
+                return cached.map(AdminTeacher.fromJson).toList();
+              },
+              writeCache: (items, {courseId, circleId}) async {
+                final cache = getIt<AdminCacheService>();
+                await cache.writeJson('admin_teachers', items.map((e) => e.toJson()).toList());
+              },
               matches: (teacher, query) =>
                   teacher.name.toLowerCase().contains(query) ||
                   teacher.email.toLowerCase().contains(query) ||
@@ -215,6 +263,16 @@ abstract final class AppRouter {
             create: (_) => AdminListCubit<AdminSupervisor>(
               fetch: () =>
                   getIt<AdminSupervisorsRepository>().fetchSupervisors(),
+              readCache: ({courseId, circleId}) async {
+                final cache = getIt<AdminCacheService>();
+                final cached = await cache.readMapList('admin_supervisors');
+                if (cached == null) return null;
+                return cached.map(AdminSupervisor.fromJson).toList();
+              },
+              writeCache: (items, {courseId, circleId}) async {
+                final cache = getIt<AdminCacheService>();
+                await cache.writeJson('admin_supervisors', items.map((e) => e.toJson()).toList());
+              },
               matches: (supervisor, query) =>
                   supervisor.name.toLowerCase().contains(query) ||
                   supervisor.email.toLowerCase().contains(query) ||
@@ -225,6 +283,16 @@ abstract final class AppRouter {
             create: (_) => AdminListCubit<AdminAnnouncement>(
               fetch: () =>
                   getIt<AdminAnnouncementsRepository>().fetchAnnouncements(),
+              readCache: ({courseId, circleId}) async {
+                final cache = getIt<AdminCacheService>();
+                final cached = await cache.readMapList('admin_announcements');
+                if (cached == null) return null;
+                return cached.map(AdminAnnouncement.fromJson).toList();
+              },
+              writeCache: (items, {courseId, circleId}) async {
+                final cache = getIt<AdminCacheService>();
+                await cache.writeJson('admin_announcements', items.map((e) => e.toJson()).toList());
+              },
               matches: (announcement, query) =>
                   announcement.title.toLowerCase().contains(query) ||
                   announcement.content.toLowerCase().contains(query) ||

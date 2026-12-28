@@ -8,6 +8,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/utils/json_reader.dart';
 import '../../../data/repositories/users_repository.dart';
 import '../../../models/admin/admin_student.dart';
+import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_avatar.dart';
@@ -27,6 +28,8 @@ class AdminStudentDetailsScreen extends StatefulWidget {
 class _AdminStudentDetailsScreenState extends State<AdminStudentDetailsScreen> {
   late AdminStudent student;
   String email = '';
+  bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -36,7 +39,14 @@ class _AdminStudentDetailsScreenState extends State<AdminStudentDetailsScreen> {
   }
 
   Future<void> _loadStudentDetails() async {
-    if (!student.hasId) return;
+    if (!student.hasId) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final user = await getIt<UsersRepository>().fetchAdminStudent(student.id);
       if (!mounted) return;
@@ -61,9 +71,18 @@ class _AdminStudentDetailsScreenState extends State<AdminStudentDetailsScreen> {
           circles: circles,
         );
         email = user.email;
+        _loading = false;
       });
-    } on AppException catch (_) {
+    } on AppException catch (e) {
+      if (!mounted) return;
       // Keep trusted list data when details are temporarily unavailable.
+      setState(() {
+        _loading = false;
+        _error = email.isEmpty && student.guardianName.isEmpty ? e.failure.message : null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
     }
   }
 
@@ -96,7 +115,12 @@ class _AdminStudentDetailsScreenState extends State<AdminStudentDetailsScreen> {
     return AppScreenScaffold(
       title: AppStrings.adminStudentDetails,
       onBack: () => Navigator.of(context).pop(),
-      body: SingleChildScrollView(
+      body: AppAsyncGate(
+        isLoading: _loading,
+        hasData: !_loading,
+        errorMessage: _error,
+        onRetry: _loadStudentDetails,
+        child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           AppDimensions.p16,
           AppDimensions.p20,
@@ -263,6 +287,7 @@ class _AdminStudentDetailsScreenState extends State<AdminStudentDetailsScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

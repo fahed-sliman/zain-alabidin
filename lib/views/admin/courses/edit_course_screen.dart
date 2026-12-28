@@ -12,6 +12,7 @@ import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_form_action_button.dart';
 import '../shared/widgets/admin_select_field.dart';
 import '../shared/widgets/admin_text_field.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminEditCourseScreen extends StatefulWidget {
   final AdminCourse course;
@@ -61,15 +62,11 @@ class _AdminEditCourseScreenState extends State<AdminEditCourseScreen> {
 
   Future<void> _saveCourse() async {
     if (!widget.course.hasId) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminMissingId)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminMissingId);
       return;
     }
     if (_nameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminCourseNameRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminCourseNameRequired);
       return;
     }
 
@@ -82,15 +79,11 @@ class _AdminEditCourseScreenState extends State<AdminEditCourseScreen> {
         scheduleType: _selectedDays,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
       Navigator.of(context).pop();
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, error.failure.message);
     }
   }
 

@@ -9,9 +9,8 @@ import '../../../models/admin/admin_announcement.dart';
 import '../../../models/announcement_model.dart';
 import '../../announcements/announcement_detail_screen.dart';
 import '../../announcements/widgets/announcement_item_card.dart';
+import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_empty_state.dart';
-import '../../shared/widgets/app_error_state.dart';
-import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_settings_action.dart';
 import 'create_announcement_screen.dart';
@@ -63,132 +62,122 @@ class _AdminAnnouncementsScreenState extends State<AdminAnnouncementsScreen> {
             AdminListState<AdminAnnouncement>
           >(
             builder: (context, state) {
-              if (state.status == AdminListStatus.loading ||
-                  state.status == AdminListStatus.initial) {
-                return const AppLoading();
-              }
-
-              if (state.status == AdminListStatus.failure) {
-                return AppErrorState(
-                  message: state.failure?.message ?? AppStrings.errorOccurred,
-                  onRetry: () => context
-                      .read<AdminListCubit<AdminAnnouncement>>()
-                      .fetchItems(),
-                );
-              }
-
-              final announcements = state.items;
-              if (announcements.isEmpty) {
-                return RefreshIndicator(
-                  onRefresh: () => context.read<AdminListCubit<AdminAnnouncement>>().fetchItems(),
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                    children: const [
-                      SizedBox(height: 320),
-                      AppEmptyState(
-                        message: AppStrings.adminNoAnnouncements,
-                        icon: Icons.campaign_outlined,
+              final isLoading = (state.status == AdminListStatus.loading ||
+                      state.status == AdminListStatus.initial) &&
+                  state.items.isEmpty;
+              final hasData = state.items.isNotEmpty || state.status == AdminListStatus.success;
+              return AppAsyncGate(
+                isLoading: isLoading,
+                hasData: hasData,
+                errorMessage: state.status == AdminListStatus.failure
+                    ? (state.failure?.message ?? AppStrings.errorOccurred)
+                    : null,
+                onRetry: () => context
+                    .read<AdminListCubit<AdminAnnouncement>>()
+                    .fetchItems(),
+                child: Builder(builder: (context) {
+                  final announcements = state.items;
+                  if (announcements.isEmpty) {
+                    return RefreshIndicator(
+                      onRefresh: () => context.read<AdminListCubit<AdminAnnouncement>>().fetchItems(),
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                        children: const [
+                          SizedBox(height: 320),
+                          AppEmptyState(
+                            message: AppStrings.adminNoAnnouncements,
+                            icon: Icons.campaign_outlined,
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                );
-              }
+                    );
+                  }
 
-              final pinned = announcements.where((a) => a.isPinned).toList();
-              final rest = announcements.where((a) => !a.isPinned).toList();
+                  final pinned = announcements.where((a) => a.isPinned).toList();
+                  final rest = announcements.where((a) => !a.isPinned).toList();
 
-              Future<void> openEdit(AdminAnnouncement a) async {
-                final changed = await Navigator.of(context).push<bool>(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        AdminEditAnnouncementScreen(announcement: a),
-                  ),
-                );
-                if (changed == true && context.mounted) {
-                  context
-                      .read<AdminListCubit<AdminAnnouncement>>()
-                      .fetchItems();
-                }
-              }
+                  Future<void> openEdit(AdminAnnouncement a) async {
+                    final changed = await Navigator.of(context).push<bool>(
+                      MaterialPageRoute(
+                        builder: (_) => AdminEditAnnouncementScreen(announcement: a),
+                      ),
+                    );
+                    if (changed == true && context.mounted) {
+                      context.read<AdminListCubit<AdminAnnouncement>>().fetchItems();
+                    }
+                  }
 
-              void openDetail(AdminAnnouncement a) {
-                final model = AnnouncementModel(
-                  id: a.id,
-                  title: a.title,
-                  content: a.content,
-                  date: a.date,
-                  imageUrl: a.imageUrl,
-                  category: a.category,
-                  isPinned: a.isPinned,
-                );
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        AnnouncementDetailScreen(announcement: model),
-                  ),
-                );
-              }
+                  void openDetail(AdminAnnouncement a) {
+                    final model = AnnouncementModel(
+                      id: a.id,
+                      title: a.title,
+                      content: a.content,
+                      date: a.date,
+                      imageUrl: a.imageUrl,
+                      category: a.category,
+                      isPinned: a.isPinned,
+                    );
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => AnnouncementDetailScreen(announcement: model),
+                      ),
+                    );
+                  }
 
-              Widget buildCard(AdminAnnouncement a) {
-                final model = AnnouncementModel(
-                  id: a.id,
-                  title: a.title,
-                  content: a.content,
-                  date: a.date,
-                  imageUrl: a.imageUrl,
-                  category: a.category,
-                  isPinned: a.isPinned,
-                );
-                return Stack(
-                  children: [
-                    AnnouncementItemCard(
-                      announcement: model,
-                      onTap: () => openDetail(a),
-                    ),
-                    PositionedDirectional(
-                      top: AppDimensions.p10,
-                      end: AppDimensions.p10,
-                      child: Material(
-                        color:
-                            (isDark
-                                    ? AppColors.darkCardBackground
-                                    : Colors.white)
-                                .withValues(alpha: 0.92),
-                        shape: const CircleBorder(),
-                        child: IconButton(
-                          tooltip: AppStrings.adminEditAnnouncement,
-                          onPressed: () => openEdit(a),
-                          icon: Icon(
-                            Icons.edit_rounded,
-                            size: 18,
-                            color: isDark
-                                ? AppColors.primaryLight
-                                : AppColors.primary,
-                          ),
-                          constraints: const BoxConstraints.tightFor(
-                            width: 36,
-                            height: 36,
-                          ),
-                          padding: EdgeInsets.zero,
+                  Widget buildCard(AdminAnnouncement a) {
+                    final model = AnnouncementModel(
+                      id: a.id,
+                      title: a.title,
+                      content: a.content,
+                      date: a.date,
+                      imageUrl: a.imageUrl,
+                      category: a.category,
+                      isPinned: a.isPinned,
+                    );
+                    return Stack(
+                      children: [
+                        AnnouncementItemCard(
+                          announcement: model,
+                          onTap: () => openDetail(a),
                         ),
-                      ),
-                    ),
-                  ],
-                );
-              }
+                        PositionedDirectional(
+                          top: AppDimensions.p10,
+                          end: AppDimensions.p10,
+                          child: Material(
+                            color: (isDark ? AppColors.darkCardBackground : Colors.white)
+                                .withValues(alpha: 0.92),
+                            shape: const CircleBorder(),
+                            child: IconButton(
+                              tooltip: AppStrings.adminEditAnnouncement,
+                              onPressed: () => openEdit(a),
+                              icon: Icon(
+                                Icons.edit_rounded,
+                                size: 18,
+                                color: isDark ? AppColors.primaryLight : AppColors.primary,
+                              ),
+                              constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+                              padding: EdgeInsets.zero,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  }
 
-              return RefreshIndicator(
-                onRefresh: () => context.read<AdminListCubit<AdminAnnouncement>>().fetchItems(),
-                child: ListView(
-                  padding: const EdgeInsets.all(AppDimensions.p16),
-                  physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                  children: [
-                    ...pinned.map(buildCard),
-                    if (pinned.isNotEmpty && rest.isNotEmpty)
-                      const SizedBox(height: AppDimensions.p12),
-                    ...rest.map(buildCard),
-                  ],
-                ),
+                  return RefreshIndicator(
+                    onRefresh: () => context.read<AdminListCubit<AdminAnnouncement>>().fetchItems(),
+                    child: ListView(
+                      padding: const EdgeInsets.all(AppDimensions.p16),
+                      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                      children: [
+                        ...pinned.map(buildCard),
+                        if (pinned.isNotEmpty && rest.isNotEmpty)
+                          const SizedBox(height: AppDimensions.p12),
+                        ...rest.map(buildCard),
+                      ],
+                    ),
+                  );
+                }),
               );
             },
           ),

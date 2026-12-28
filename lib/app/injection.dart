@@ -3,6 +3,8 @@ import 'package:get_it/get_it.dart';
 import '../core/network/api_client.dart';
 import '../core/services/auth_service.dart';
 import '../core/services/storage_service.dart';
+import '../core/services/connectivity_service.dart';
+import '../core/services/admin_cache_service.dart';
 import '../data/repositories/admin/admin_announcements_repository.dart';
 import '../data/repositories/admin/admin_courses_repository.dart';
 import '../data/repositories/admin/admin_read_repository.dart';
@@ -46,6 +48,10 @@ Future<void> setupInjection({
   }
 
   getIt.registerLazySingleton<AuthService>(AuthService.new);
+  getIt.registerSingleton<ConnectivityService>(ConnectivityService());
+  getIt.registerLazySingleton<AdminCacheService>(
+    () => AdminCacheService(getIt<StorageService>()),
+  );
 
   Future<void>? pendingUnauthorized;
 

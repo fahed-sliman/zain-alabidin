@@ -11,14 +11,14 @@ import '../../../data/repositories/admin/admin_write_repository.dart';
 import '../../../models/admin/admin_supervisor.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_empty_state.dart';
-import '../../shared/widgets/app_error_state.dart';
-import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_settings_action.dart';
 import '../shared/widgets/admin_text_field.dart';
 import 'edit_supervisor_screen.dart';
 import 'widgets/admin_supervisor_card.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminSupervisorsScreen extends StatefulWidget {
   const AdminSupervisorsScreen({super.key});
@@ -46,15 +46,11 @@ class _AdminSupervisorsScreenState extends State<AdminSupervisorsScreen> {
 
   Future<void> _addSupervisor() async {
     if (_nameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSupervisorNameRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminSupervisorNameRequired);
       return;
     }
     if (_emailController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminTeacherEmailRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminTeacherEmailRequired);
       return;
     }
 
@@ -67,14 +63,10 @@ class _AdminSupervisorsScreenState extends State<AdminSupervisorsScreen> {
       _nameController.clear();
       _emailController.clear();
       context.read<AdminListCubit<AdminSupervisor>>().fetchItems();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, error.failure.message);
     }
   }
 
@@ -90,20 +82,9 @@ class _AdminSupervisorsScreenState extends State<AdminSupervisorsScreen> {
         AdminListState<AdminSupervisor>
       >(
         builder: (context, state) {
-          if (state.status == AdminListStatus.loading ||
-              state.status == AdminListStatus.initial) {
-            return const AppLoading();
-          }
-
-          if (state.status == AdminListStatus.failure) {
-            return AppErrorState(
-              message: state.failure?.message ?? AppStrings.errorOccurred,
-              onRetry: () =>
-                  context.read<AdminListCubit<AdminSupervisor>>().fetchItems(),
-            );
-          }
-
           final supervisors = state.items;
+          final isLoading = (state.status == AdminListStatus.loading || state.status == AdminListStatus.initial) && supervisors.isEmpty;
+          final hasData = supervisors.isNotEmpty || state.status == AdminListStatus.success;
 
           return ListView(
             padding: const EdgeInsets.all(AppDimensions.p16),
@@ -157,38 +138,32 @@ class _AdminSupervisorsScreenState extends State<AdminSupervisorsScreen> {
               ),
               const SizedBox(height: AppDimensions.p12),
 
-              if (supervisors.isEmpty)
-                const AppEmptyState(
-                  message: AppStrings.adminNoSupervisors,
-                  icon: Icons.admin_panel_settings_outlined,
-                )
-              else
-                ...supervisors.map(
-                  (supervisor) {
-                    final openEditor = supervisor.hasId
-                        ? () async {
-                            final updated = await Navigator.of(context)
-                                .push<bool>(
-                              MaterialPageRoute(
-                                builder: (_) => AdminEditSupervisorScreen(
-                                  supervisor: supervisor,
-                                ),
-                              ),
-                            );
-                            if (updated == true && context.mounted) {
-                              context
-                                  .read<AdminListCubit<AdminSupervisor>>()
-                                  .fetchItems();
-                            }
-                          }
-                        : null;
-                    return AdminSupervisorCard(
-                      supervisor: supervisor,
-                      onTap: openEditor,
-                      onEdit: openEditor,
-                    );
-                  },
-                ),
+              AppAsyncGate(
+                isLoading: isLoading,
+                hasData: hasData,
+                errorMessage: state.status == AdminListStatus.failure ? (state.failure?.message ?? AppStrings.errorOccurred) : null,
+                onRetry: () => context.read<AdminListCubit<AdminSupervisor>>().fetchItems(),
+                child: supervisors.isEmpty
+                    ? const AppEmptyState(
+                        message: AppStrings.adminNoSupervisors,
+                        icon: Icons.admin_panel_settings_outlined,
+                      )
+                    : Column(
+                        children: supervisors.map((supervisor) {
+                          final openEditor = supervisor.hasId
+                              ? () async {
+                                  final updated = await Navigator.of(context).push<bool>(
+                                    MaterialPageRoute(builder: (_) => AdminEditSupervisorScreen(supervisor: supervisor)),
+                                  );
+                                  if (updated == true && context.mounted) {
+                                    context.read<AdminListCubit<AdminSupervisor>>().fetchItems();
+                                  }
+                                }
+                              : null;
+                          return AdminSupervisorCard(supervisor: supervisor, onTap: openEditor, onEdit: openEditor);
+                        }).toList(),
+                      ),
+              ),
             ],
           );
         },

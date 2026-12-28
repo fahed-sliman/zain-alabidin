@@ -10,6 +10,7 @@ import '../../profile/widgets/theme_toggle_tile.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_confirm_dialog.dart';
 import '../../shared/widgets/app_error_state.dart';
+import '../../shared/widgets/app_info_row.dart';
 import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_menu_tile.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
@@ -117,15 +118,11 @@ class AdminSettingsScreen extends StatelessWidget {
     );
 
     if (shouldLogout && context.mounted) {
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => const PopScope(
-          canPop: false,
-          child: Center(child: CircularProgressIndicator()),
-        ),
+      await runWithLoadingDialog(
+        context,
+        action: cubit.logout,
+        message: 'جاري تسجيل الخروج...',
       );
-      await cubit.logout();
     }
   }
 }
@@ -138,15 +135,17 @@ class _AccountInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (state.profileStatus == AdminSettingsProfileStatus.loading ||
-        state.profileStatus == AdminSettingsProfileStatus.initial) {
+    final hasProfile = state.user.displayName.isNotEmpty || state.user.email.isNotEmpty;
+    if ((state.profileStatus == AdminSettingsProfileStatus.loading ||
+            state.profileStatus == AdminSettingsProfileStatus.initial) &&
+        !hasProfile) {
       return const SizedBox(
         height: 80,
         child: AppLoading.center(),
       );
     }
 
-    if (state.profileStatus == AdminSettingsProfileStatus.failure) {
+    if (state.profileStatus == AdminSettingsProfileStatus.failure && !hasProfile) {
       return _InfoFailure(
         message: state.failure?.message,
         onRetry: () => context.read<AdminSettingsCubit>().loadProfile(),
@@ -167,10 +166,9 @@ class _AccountInfo extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppDimensions.p14),
-        _InfoRow(
+        AppInfoRow(
           label: AppStrings.adminNameLabel,
           value: user.displayName,
-          isDark: isDark,
         ),
         const SizedBox(height: AppDimensions.p12),
         Divider(
@@ -178,10 +176,9 @@ class _AccountInfo extends StatelessWidget {
           color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
         ),
         const SizedBox(height: AppDimensions.p12),
-        _InfoRow(
+        AppInfoRow(
           label: AppStrings.emailLabel,
           value: user.email,
-          isDark: isDark,
         ),
         const SizedBox(height: AppDimensions.p12),
         Divider(
@@ -189,54 +186,9 @@ class _AccountInfo extends StatelessWidget {
           color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
         ),
         const SizedBox(height: AppDimensions.p12),
-        _InfoRow(
+        AppInfoRow(
           label: AppStrings.registrationDate,
           value: user.dateOfJoin,
-          isDark: isDark,
-        ),
-      ],
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final bool isDark;
-
-  const _InfoRow({
-    required this.label,
-    required this.value,
-    required this.isDark,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Flexible(
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white70 : AppColors.textSecondary,
-            ),
-          ),
-        ),
-        const SizedBox(width: AppDimensions.p8),
-        Flexible(
-          child: Text(
-            value.isEmpty ? '-' : value,
-            textAlign: TextAlign.end,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : AppColors.textDark,
-            ),
-          ),
         ),
       ],
     );

@@ -11,6 +11,7 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_text_field.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminEditSupervisorScreen extends StatefulWidget {
   final AdminSupervisor supervisor;
@@ -48,21 +49,15 @@ class _AdminEditSupervisorScreenState extends State<AdminEditSupervisorScreen> {
 
   Future<void> _saveSupervisor() async {
     if (!widget.supervisor.hasId) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminMissingId)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminMissingId);
       return;
     }
     if (_nameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSupervisorNameRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminSupervisorNameRequired);
       return;
     }
     if (_emailController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminTeacherEmailRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminTeacherEmailRequired);
       return;
     }
 
@@ -75,15 +70,11 @@ class _AdminEditSupervisorScreenState extends State<AdminEditSupervisorScreen> {
         isActive: _isActive,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
       Navigator.of(context).pop(true);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, error.failure.message);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

@@ -52,21 +52,43 @@ class AdminListCubit<T> extends Cubit<AdminListState<T>> {
   final Future<List<T>> Function({String? courseId, String? circleId})?
       _fetchFiltered;
   final bool Function(T item, String query) _matches;
+  final Future<List<T>?> Function({String? courseId, String? circleId})? _readCache;
+  final Future<void> Function(List<T> items, {String? courseId, String? circleId})? _writeCache;
 
   AdminListCubit({
     required Future<List<T>> Function() fetch,
     required bool Function(T item, String query) matches,
     Future<List<T>> Function({String? courseId, String? circleId})?
         fetchFiltered,
+    Future<List<T>?> Function({String? courseId, String? circleId})? readCache,
+    Future<void> Function(List<T> items, {String? courseId, String? circleId})? writeCache,
   }) : _fetch = fetch,
        _fetchFiltered = fetchFiltered,
        _matches = matches,
+       _readCache = readCache,
+       _writeCache = writeCache,
        super(AdminListState<T>());
 
   Future<void> fetchItems({String? courseId, String? circleId}) async {
-    emit(
-      state.copyWith(status: AdminListStatus.loading, clearFailure: true),
-    );
+    List<T>? cached;
+    if (_readCache != null) {
+      try {
+        cached = await _readCache(courseId: courseId, circleId: circleId);
+      } catch (_) {
+        cached = null;
+      }
+    }
+    if (cached != null && cached.isNotEmpty) {
+      emit(
+        state.copyWith(
+          status: AdminListStatus.success,
+          items: cached,
+          clearFailure: true,
+        ),
+      );
+    } else {
+      emit(state.copyWith(status: AdminListStatus.loading, clearFailure: true));
+    }
 
     try {
       final items =
@@ -81,8 +103,14 @@ class AdminListCubit<T> extends Cubit<AdminListState<T>> {
           clearFailure: true,
         ),
       );
+      if (_writeCache != null) {
+        try {
+          await _writeCache(items, courseId: courseId, circleId: circleId);
+        } catch (_) {}
+      }
     } on AppException catch (error) {
       if (isClosed) return;
+      if (state.items.isNotEmpty) return;
       emit(
         state.copyWith(
           status: AdminListStatus.failure,
@@ -91,6 +119,7 @@ class AdminListCubit<T> extends Cubit<AdminListState<T>> {
       );
     } catch (_) {
       if (isClosed) return;
+      if (state.items.isNotEmpty) return;
       emit(
         state.copyWith(
           status: AdminListStatus.failure,

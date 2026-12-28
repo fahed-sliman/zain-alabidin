@@ -99,20 +99,6 @@ abstract class AdminWriteRepository {
     String? imagePath,
   });
 
-  Future<void> createSession({
-    required String circleId,
-    required String startTime,
-    required String endTime,
-    String? notes,
-  });
-  Future<void> deleteSession(String id);
-  Future<void> updateSession(
-    String id, {
-    String? notes,
-    String? startTime,
-    String? endTime,
-  });
-
   Future<void> updateSessionAttendance(
     String sessionId, {
     required List<Map<String, dynamic>> students,
@@ -403,40 +389,6 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
     return data is Map ? data.cast<String, dynamic>() : <String, dynamic>{};
   }
 
-  @override
-  Future<void> createSession({
-    required String circleId,
-    required String startTime,
-    required String endTime,
-    String? notes,
-  }) async {
-    await api.post(
-      AppEndpoints.adminHalaqatSessions(circleId),
-      data: _trim(<String, dynamic>{
-        'startTime': startTime,
-        'endTime': endTime,
-        'notes': notes,
-      }),
-    );
-  }
-
-  @override
-  Future<void> deleteSession(String id) => api.delete(AppEndpoints.session(id));
-
-  @override
-  Future<void> updateSession(
-    String id, {
-    String? notes,
-    String? startTime,
-    String? endTime,
-  }) => api.patch(
-    AppEndpoints.session(id),
-    data: _trim(<String, dynamic>{
-      'notes': notes,
-      'startTime': startTime,
-      'endTime': endTime,
-    }),
-  );
 
   @override
   Future<void> updateSessionAttendance(

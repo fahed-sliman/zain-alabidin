@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/utils/initials.dart';
 import '../../../data/repositories/admin/admin_sessions_repository.dart';
 import '../../../models/admin/admin_session_attendance.dart';
 import '../../shared/widgets/app_card.dart';
@@ -106,9 +107,7 @@ class _AdminSessionAttendanceScreenState
                   child: Row(
                     children: [
                       AdminAvatar(
-                        initials: displayName.isNotEmpty
-                            ? displayName.substring(0, 1)
-                            : '?',
+                        initials: nameInitials(displayName),
                         imageUrl: record.imageUrl,
                       ),
                       const SizedBox(width: AppDimensions.p12),

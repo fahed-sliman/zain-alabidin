@@ -11,9 +11,8 @@ import '../../../cubits/admin/admin_list_cubit.dart';
 import '../../../models/admin/admin_teacher.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_empty_state.dart';
-import '../../shared/widgets/app_error_state.dart';
-import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_settings_action.dart';
 import '../shared/widgets/admin_status_filter_switch.dart';
@@ -21,6 +20,7 @@ import '../shared/widgets/admin_text_field.dart';
 import 'edit_teacher_screen.dart';
 import 'teacher_details_screen.dart';
 import 'widgets/admin_teacher_card.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminTeachersScreen extends StatefulWidget {
   const AdminTeachersScreen({super.key});
@@ -52,11 +52,11 @@ class _AdminTeachersScreenState extends State<AdminTeachersScreen> {
     final name = _nameController.text.trim();
     final email = _emailController.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AppStrings.adminTeacherNameRequired)));
+      AppSnackbar.showError(context, AppStrings.adminTeacherNameRequired);
       return;
     }
     if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AppStrings.adminTeacherEmailRequired)));
+      AppSnackbar.showError(context, AppStrings.adminTeacherEmailRequired);
       return;
     }
     setState(() => _isSaving = true);
@@ -66,10 +66,10 @@ class _AdminTeachersScreenState extends State<AdminTeachersScreen> {
       _nameController.clear();
       _emailController.clear();
       context.read<AdminListCubit<AdminTeacher>>().fetchItems();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AppStrings.adminSavedSuccess)));
+      AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, error.failure.message);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -97,29 +97,26 @@ class _AdminTeachersScreenState extends State<AdminTeachersScreen> {
       resizeToAvoidBottomInset: false,
       body: BlocBuilder<AdminListCubit<AdminTeacher>, AdminListState<AdminTeacher>>(
         builder: (context, state) {
-          if (state.status == AdminListStatus.loading || state.status == AdminListStatus.initial) {
-            return const AppLoading();
-          }
-          if (state.status == AdminListStatus.failure) {
-            return AppErrorState(
-              message: state.failure?.message ?? AppStrings.errorOccurred,
-              onRetry: () => context.read<AdminListCubit<AdminTeacher>>().fetchItems(),
-            );
-          }
-
           final allTeachers = state.items;
+          final isLoading = (state.status == AdminListStatus.loading || state.status == AdminListStatus.initial) && allTeachers.isEmpty;
+          final hasData = allTeachers.isNotEmpty || state.status == AdminListStatus.success;
           final teachers = switch (_selectedFilter) {
             AdminStatusFilter.all => allTeachers,
             AdminStatusFilter.active => allTeachers.where((t) => t.isActive).toList(),
             AdminStatusFilter.inactive => allTeachers.where((t) => !t.isActive).toList(),
           };
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(AppDimensions.p16),
-            physics: const BouncingScrollPhysics(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          return AppAsyncGate(
+            isLoading: isLoading,
+            hasData: hasData,
+            errorMessage: state.status == AdminListStatus.failure ? (state.failure?.message ?? AppStrings.errorOccurred) : null,
+            onRetry: () => context.read<AdminListCubit<AdminTeacher>>().fetchItems(),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppDimensions.p16),
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                 AppCard(
                   padding: const EdgeInsets.all(AppDimensions.p16),
                   borderRadius: AppDimensions.radius2XL,
@@ -183,6 +180,7 @@ class _AdminTeachersScreenState extends State<AdminTeachersScreen> {
                   ),
               ],
             ),
+          ),
           );
         },
       ),

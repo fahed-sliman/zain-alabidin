@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_dimensions.dart';
+import 'app_semantic_colors.dart';
 
 class AppTheme {
   static final ThemeData lightTheme = ThemeData(
     brightness: Brightness.light,
     fontFamily: 'Alexandria',
     scaffoldBackgroundColor: AppColors.lightScaffold,
+    extensions: const <ThemeExtension<dynamic>>[
+      AppSemanticColors.light,
+    ],
     colorScheme: const ColorScheme.light(
       primary: AppColors.primary,
       secondary: AppColors.accentGold,
@@ -80,6 +84,9 @@ class AppTheme {
     brightness: Brightness.dark,
     fontFamily: 'Alexandria',
     scaffoldBackgroundColor: AppColors.darkScaffold,
+    extensions: const <ThemeExtension<dynamic>>[
+      AppSemanticColors.dark,
+    ],
     colorScheme: const ColorScheme.dark(
       primary: AppColors.primaryLight,
       secondary: AppColors.accentGold,

@@ -13,6 +13,7 @@ import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_select_field.dart';
 import '../shared/widgets/admin_text_field.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminEditHalaqahScreen extends StatefulWidget {
   final AdminHalaqah halaqah;
@@ -67,21 +68,15 @@ class _AdminEditHalaqahScreenState extends State<AdminEditHalaqahScreen> {
 
   Future<void> _saveHalaqah() async {
     if (!widget.halaqah.hasId) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminMissingId)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminMissingId);
       return;
     }
     if (_nameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminHalaqahNameRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminHalaqahNameRequired);
       return;
     }
     if (_selectedTeacher == null || _selectedTeacher!.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminHalaqahTeacherRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminHalaqahTeacherRequired);
       return;
     }
 
@@ -93,15 +88,11 @@ class _AdminEditHalaqahScreenState extends State<AdminEditHalaqahScreen> {
         teacherName: _selectedTeacher!.trim(),
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
       Navigator.of(context).pop();
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, error.failure.message);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

@@ -11,6 +11,7 @@ import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_image_upload_area.dart';
 import '../shared/widgets/admin_text_field.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminRegisterStudentScreen extends StatefulWidget {
   const AdminRegisterStudentScreen({super.key});
@@ -54,28 +55,20 @@ class _AdminRegisterStudentScreenState
 
   Future<void> _saveStudent() async {
     if (_nameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminStudentNameRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminStudentNameRequired);
       return;
     }
     if (_guardianNameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminGuardianInfo)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminGuardianInfo);
       return;
     }
     if (_guardianEmailController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminTeacherEmailRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminTeacherEmailRequired);
       return;
     }
     final birthDate = _formatBirthDate();
     if (birthDate == null && _birthDateController.text.trim().isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminInvalidDate)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminInvalidDate);
       return;
     }
 
@@ -89,15 +82,11 @@ class _AdminRegisterStudentScreenState
         imagePath: _imagePath,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
       Navigator.of(context).pop(true);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, error.failure.message);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

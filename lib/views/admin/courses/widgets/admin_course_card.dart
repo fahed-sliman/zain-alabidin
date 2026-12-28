@@ -10,6 +10,7 @@ import '../../../../models/admin/admin_course.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_confirm_dialog.dart';
 import '../../shared/widgets/admin_action_button.dart';
+import '../../../shared/widgets/app_snackbar.dart';
 
 class AdminCourseCard extends StatelessWidget {
   final AdminCourse course;
@@ -153,14 +154,10 @@ class AdminCourseCard extends StatelessWidget {
     try {
       await getIt<AdminWriteRepository>().deleteCourse(course.id);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminDeletedSuccess)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.adminDeletedSuccess);
     } on AppException catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, error.failure.message);
     }
   }
 }

@@ -6,9 +6,8 @@ import '../../../core/constants/app_strings.dart';
 import '../../../data/repositories/admin/admin_read_repository.dart';
 import '../../../models/admin/admin_student.dart';
 import '../../../models/recitation_model.dart';
+import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_empty_state.dart';
-import '../../shared/widgets/app_error_state.dart';
-import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../../shared/widgets/app_section_title.dart';
 import '../../recitation/widgets/filter_row.dart';
@@ -100,60 +99,52 @@ class _AdminStudentRecitationScreenState
     return AppScreenScaffold(
       title: AppStrings.recitationLog,
       onBack: () => Navigator.of(context).pop(),
-      body: _loading
-          ? const AppLoading()
-          : _error != null
-              ? AppErrorState(
-                  message: AppStrings.errorOccurred,
-                  onRetry: _load,
-                )
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(
-                      parent: BouncingScrollPhysics(),
-                    ),
-                    padding: const EdgeInsets.all(AppDimensions.p16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        RecitationFiltersRow(
-                          selectedCourse: _selectedSurah,
-                          selectedDate: _selectedDate,
-                          courseOptions: _surahOptions,
-                          dateOptions: _dateOptions,
-                          onCourseSelected: (value) =>
-                              setState(() => _selectedSurah = value),
-                          onDateSelected: (value) =>
-                              setState(() => _selectedDate = value),
-                        ),
-                        const SizedBox(height: AppDimensions.p16),
-                        SummaryCard(
-                          summary: _page.summary,
-                          onViewSurahsTap: widget.student.hasId
-                              ? () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          AdminStudentSurahProgressScreen(
-                                        student: widget.student,
-                                      ),
-                                    ),
-                                  );
-                                }
-                              : null,
-                        ),
-                        const SizedBox(height: AppDimensions.p24),
-                        const AppSectionTitle(title: AppStrings.recitationLog),
-                        const SizedBox(height: AppDimensions.p12),
-                        if (filtered.isEmpty)
-                          const AppEmptyState(message: AppStrings.noData)
-                        else
-                          RecitationRecordList(records: filtered),
-                      ],
-                    ),
-                  ),
+      body: AppAsyncGate(
+        isLoading: _loading,
+        hasData: !_loading || _page.records.isNotEmpty || _page.summary.totalAyahs > 0 || _page.summary.totalPages > 0 || _page.summary.totalSurahs > 0,
+        errorMessage: _error != null ? AppStrings.errorOccurred : null,
+        onRetry: _load,
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+            padding: const EdgeInsets.all(AppDimensions.p16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                RecitationFiltersRow(
+                  selectedCourse: _selectedSurah,
+                  selectedDate: _selectedDate,
+                  courseOptions: _surahOptions,
+                  dateOptions: _dateOptions,
+                  onCourseSelected: (value) => setState(() => _selectedSurah = value),
+                  onDateSelected: (value) => setState(() => _selectedDate = value),
                 ),
+                const SizedBox(height: AppDimensions.p16),
+                SummaryCard(
+                  summary: _page.summary,
+                  onViewSurahsTap: widget.student.hasId
+                      ? () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => AdminStudentSurahProgressScreen(student: widget.student),
+                            ),
+                          );
+                        }
+                      : null,
+                ),
+                const SizedBox(height: AppDimensions.p24),
+                const AppSectionTitle(title: AppStrings.recitationLog),
+                const SizedBox(height: AppDimensions.p12),
+                if (filtered.isEmpty)
+                  const AppEmptyState(message: AppStrings.noData)
+                else
+                  RecitationRecordList(records: filtered),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

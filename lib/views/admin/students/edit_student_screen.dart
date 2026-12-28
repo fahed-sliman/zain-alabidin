@@ -14,10 +14,12 @@ import '../../../models/admin/admin_halaqah.dart';
 import '../../../models/admin/admin_student.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_image_upload_area.dart';
 import '../shared/widgets/admin_circle_assignment_section.dart';
 import '../shared/widgets/admin_text_field.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminEditStudentScreen extends StatefulWidget {
   final AdminStudent student;
@@ -40,6 +42,8 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
   bool _statusTouched = false;
 
   bool _loadingCircles = true;
+  bool _loadingInitial = true;
+  String? _initialError;
   String? _circlesError;
   bool _circlesTouched = false;
   List<AdminHalaqah> _quranOptions = const [];
@@ -61,8 +65,22 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
     );
     _guardianEmailController = TextEditingController();
     _seedSelectionsFromStudent(widget.student);
-    _loadStudentDetails();
-    _loadAvailableCircles();
+    _loadInitial();
+  }
+
+  Future<void> _loadInitial() async {
+    setState(() {
+      _loadingInitial = true;
+      _initialError = null;
+    });
+    try {
+      await Future.wait([
+        _loadStudentDetails(),
+        _loadAvailableCircles(),
+      ]);
+    } finally {
+      if (mounted) setState(() => _loadingInitial = false);
+    }
   }
 
   void _seedSelectionsFromStudent(AdminStudent source) {
@@ -149,8 +167,11 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
           _guardianEmailController.text = user.email;
         }
       });
-    } on AppException catch (_) {
+    } on AppException catch (e) {
       // Keep values already supplied by the trusted list/detail context.
+      _initialError ??= e.failure.message;
+    } catch (_) {
+      _initialError ??= AppStrings.errorOccurred;
     }
   }
 
@@ -249,16 +270,12 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
 
   Future<void> _saveStudent() async {
     if (!student.hasId) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text(AppStrings.adminMissingId)));
+      AppSnackbar.showError(context, AppStrings.adminMissingId);
       return;
     }
     final fullName = _nameController.text.trim();
     if (fullName.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminStudentNameRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminStudentNameRequired);
       return;
     }
 
@@ -304,15 +321,11 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
         imagePath: _imagePath,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
       Navigator.of(context).pop(true);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, error.failure.message);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -348,7 +361,12 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
     return AppScreenScaffold(
       title: AppStrings.adminEditStudent,
       onBack: () => Navigator.of(context).pop(),
-      body: SingleChildScrollView(
+      body: AppAsyncGate(
+        isLoading: _loadingInitial,
+        hasData: !_loadingInitial,
+        errorMessage: _initialError,
+        onRetry: _loadInitial,
+        child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppDimensions.p16),
         physics: const BouncingScrollPhysics(),
         child: Column(
@@ -375,8 +393,30 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
                     controller: _nameController,
                   ),
                   AdminTextField(
-                    label: 'العمر / المرحلة',
+                    label: AppStrings.adminStudentBirthDate,
+                    hint: 'مثال: 17/9/2010',
                     controller: _levelController,
+                    suffixIcon: IconButton(
+                      icon: const Icon(
+                        Icons.calendar_month_outlined,
+                        color: AppColors.primary,
+                      ),
+                      onPressed: () async {
+                        final now = DateTime.now();
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: DateTime(now.year - 10, 1, 1),
+                          firstDate: DateTime(1990),
+                          lastDate: now,
+                        );
+                        if (picked != null && mounted) {
+                          setState(() {
+                            _levelController.text =
+                                '${picked.day}/${picked.month}/${picked.year}';
+                          });
+                        }
+                      },
+                    ),
                   ),
                   AdminImageUploadArea(
                     label: AppStrings.adminStudentPhoto,
@@ -489,6 +529,7 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

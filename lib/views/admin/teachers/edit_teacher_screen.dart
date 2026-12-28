@@ -13,11 +13,13 @@ import '../../../data/repositories/users_repository.dart';
 import '../../../models/admin/admin_halaqah.dart';
 import '../../../models/admin/admin_teacher.dart';
 import '../../../models/user_summary.dart';
+import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_circle_assignment_section.dart';
 import '../shared/widgets/admin_text_field.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminEditTeacherScreen extends StatefulWidget {
   final AdminTeacher teacher;
@@ -36,6 +38,8 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
   bool _statusTouched = false;
 
   bool _loadingCircles = true;
+  bool _loadingInitial = true;
+  String? _initialError;
   String? _circlesError;
   bool _showQuranCircles = true;
   List<AdminHalaqah> _quranOptions = const [];
@@ -54,8 +58,19 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
     _nameController = TextEditingController(text: widget.teacher.name);
     _emailController = TextEditingController(text: widget.teacher.email);
     _seedSelectionsFromTeacher(widget.teacher);
-    _loadTeacherDetails();
-    _loadAvailableCircles();
+    _loadInitial();
+  }
+
+  Future<void> _loadInitial() async {
+    setState(() {
+      _loadingInitial = true;
+      _initialError = null;
+    });
+    try {
+      await Future.wait([_loadTeacherDetails(), _loadAvailableCircles()]);
+    } finally {
+      if (mounted) setState(() => _loadingInitial = false);
+    }
   }
 
   @override
@@ -142,8 +157,10 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
         }
       });
       _reconcileSelections();
-    } on AppException catch (_) {
-      // Keep trusted values.
+    } on AppException catch (e) {
+      _initialError ??= e.failure.message;
+    } catch (_) {
+      _initialError ??= AppStrings.errorOccurred;
     }
   }
 
@@ -338,23 +355,17 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
 
   Future<void> _save() async {
     if (!teacher.hasId) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text(AppStrings.adminMissingId)));
+      AppSnackbar.showError(context, AppStrings.adminMissingId);
       return;
     }
     final name = _nameController.text.trim();
     final email = _emailController.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminTeacherNameRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminTeacherNameRequired);
       return;
     }
     if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminTeacherEmailRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminTeacherEmailRequired);
       return;
     }
 
@@ -376,15 +387,11 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
       // ignore: unused_local_variable
       final _ = (firstName, lastName);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
       Navigator.of(context).pop(true);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, error.failure.message);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -397,7 +404,12 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
     return AppScreenScaffold(
       title: AppStrings.adminEditTeacher,
       onBack: () => Navigator.of(context).pop(),
-      body: SingleChildScrollView(
+      body: AppAsyncGate(
+        isLoading: _loadingInitial,
+        hasData: !_loadingInitial,
+        errorMessage: _initialError,
+        onRetry: _loadInitial,
+        child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppDimensions.p16),
         physics: const BouncingScrollPhysics(),
         child: Column(
@@ -504,6 +516,7 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
             const SizedBox(height: AppDimensions.p16),
           ],
         ),
+      ),
       ),
     );
   }

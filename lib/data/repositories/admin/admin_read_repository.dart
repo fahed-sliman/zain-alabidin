@@ -43,8 +43,97 @@ class ApiAdminReadRepository implements AdminReadRepository {
 
   @override
   Future<List<AdminHalaqah>> fetchHalaqat(String courseId) async {
-    final data = await api.get(AppEndpoints.adminCourseHalaqat(courseId));
-    return jsonObjectList(data).map(AdminHalaqah.fromJson).toList();
+    final normalizedCourseId = courseId.trim();
+    List<AdminHalaqah> primary = const <AdminHalaqah>[];
+    try {
+      final data = await api.get(AppEndpoints.adminCourseHalaqat(normalizedCourseId));
+      primary = _parseHalaqat(data, fallbackCourseId: normalizedCourseId);
+    } catch (_) {
+      // Fall back to the generic circles list below.
+    }
+    if (primary.isNotEmpty) return primary;
+
+    try {
+      final data = await api.get(
+        AppEndpoints.quranCircles,
+        queryParameters: normalizedCourseId.isEmpty
+            ? null
+            : {'courseId': normalizedCourseId},
+      );
+      final circles = _parseHalaqat(data, fallbackCourseId: normalizedCourseId);
+      final filtered = circles
+          .where((halaqah) =>
+              normalizedCourseId.isEmpty ||
+              halaqah.courseId.trim().isEmpty ||
+              halaqah.courseId.trim() == normalizedCourseId)
+          .toList();
+      if (filtered.isNotEmpty) return filtered;
+      if (normalizedCourseId.isEmpty && circles.isNotEmpty) return circles;
+    } catch (_) {}
+
+    // Last attempt: fetch all circles without query then filter.
+    try {
+      final allData = await api.get(AppEndpoints.quranCircles);
+      final all = _parseHalaqat(allData, fallbackCourseId: normalizedCourseId);
+      final allFiltered = normalizedCourseId.isEmpty
+          ? all
+          : all.where((h) => h.courseId.trim() == normalizedCourseId || h.courseId.trim().isEmpty).toList();
+      if (allFiltered.isNotEmpty) return allFiltered;
+      return all;
+    } catch (_) {}
+    return primary;
+  }
+
+  List<AdminHalaqah> _parseHalaqat(dynamic data, {String fallbackCourseId = ''}) {
+    final list = jsonObjectList(data);
+    final mapped = list.map((json) => _halaqahFromCircle(json, fallbackCourseId: fallbackCourseId)).where((h) => h.hasId).toList();
+    if (mapped.isNotEmpty) return mapped;
+    // Some endpoints return a single object or wrapped object.
+    if (data is Map<String, dynamic>) {
+      final nested = jsonObjectList(data['items']).isNotEmpty
+          ? jsonObjectList(data['items'])
+          : jsonObjectList(data['circles']).isNotEmpty
+              ? jsonObjectList(data['circles'])
+              : jsonObjectList(data['data']);
+      if (nested.isNotEmpty) {
+        return nested.map((json) => _halaqahFromCircle(json, fallbackCourseId: fallbackCourseId)).where((h) => h.hasId).toList();
+      }
+    }
+    return const <AdminHalaqah>[];
+  }
+
+  AdminHalaqah _halaqahFromCircle(Map<String, dynamic> json, {String fallbackCourseId = ''}) {
+    final course = jsonObject(json, ['course']);
+    final teacher = jsonObject(json, ['teacher']);
+    final name = jsonString(json, ['name', 'title', 'circleName', 'circle_name', 'halaqahName', 'halaqah_name']);
+    return AdminHalaqah(
+      id: jsonString(json, ['id', 'circleId', 'circle_id', 'halaqahId', 'halaqah_id']),
+      name: name.isEmpty ? jsonString(json, ['id', 'circleId', 'circle_id']) : name,
+      courseId: jsonString(
+        json,
+        ['courseId', 'course_id'],
+        fallback: jsonString(course, ['id', 'courseId', 'course_id'], fallback: fallbackCourseId),
+      ),
+      courseName: jsonString(
+        json,
+        ['courseName', 'course_name'],
+        fallback: jsonString(course, ['name', 'title']),
+      ),
+      teacherName: jsonString(
+        json,
+        ['teacherName', 'teacher_name', 'teacher'],
+        fallback: jsonString(teacher, ['name', 'fullName', 'full_name']),
+      ),
+      studentsCount: jsonInt(json, [
+        'studentsCount',
+        'students_count',
+        'studentCount',
+        'student_count',
+        '_count',
+      ]),
+      schedule: jsonString(json, ['schedule', 'timing', 'time']),
+      isActive: jsonBool(json, ['isActive', 'is_active'], fallback: true),
+    );
   }
 
   @override

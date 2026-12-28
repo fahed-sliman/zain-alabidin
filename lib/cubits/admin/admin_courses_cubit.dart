@@ -7,6 +7,9 @@ import '../../core/errors/failure.dart';
 import '../../data/repositories/admin/admin_courses_repository.dart';
 import '../../models/admin/admin_course.dart';
 
+typedef AdminCoursesCacheReader = Future<List<AdminCourse>?> Function();
+typedef AdminCoursesCacheWriter = Future<void> Function(List<AdminCourse> items);
+
 enum AdminCoursesStatus { initial, loading, success, failure }
 
 enum AdminCourseTab { quran, scientific }
@@ -72,18 +75,43 @@ class AdminCoursesState extends Equatable {
 
 class AdminCoursesCubit extends Cubit<AdminCoursesState> {
   final AdminCoursesRepository _repository;
+  final AdminCoursesCacheReader? _readCache;
+  final AdminCoursesCacheWriter? _writeCache;
 
-  AdminCoursesCubit({required AdminCoursesRepository repository})
-    : _repository = repository,
-      super(const AdminCoursesState());
+  AdminCoursesCubit({
+    required AdminCoursesRepository repository,
+    AdminCoursesCacheReader? readCache,
+    AdminCoursesCacheWriter? writeCache,
+  })  : _repository = repository,
+        _readCache = readCache,
+        _writeCache = writeCache,
+        super(const AdminCoursesState());
 
   Future<void> fetchCourses() async {
-    emit(
-      state.copyWith(
-        status: AdminCoursesStatus.loading,
-        clearFailure: true,
-      ),
-    );
+    List<AdminCourse>? cached;
+    if (_readCache != null) {
+      try {
+        cached = await _readCache();
+      } catch (_) {
+        cached = null;
+      }
+    }
+    if (cached != null && cached.isNotEmpty) {
+      emit(
+        state.copyWith(
+          status: AdminCoursesStatus.success,
+          allCourses: cached,
+          clearFailure: true,
+        ),
+      );
+    } else {
+      emit(
+        state.copyWith(
+          status: AdminCoursesStatus.loading,
+          clearFailure: true,
+        ),
+      );
+    }
 
     try {
       final courses = await _repository.fetchCourses();
@@ -95,8 +123,14 @@ class AdminCoursesCubit extends Cubit<AdminCoursesState> {
           clearFailure: true,
         ),
       );
+      if (_writeCache != null) {
+        try {
+          await _writeCache(courses);
+        } catch (_) {}
+      }
     } on AppException catch (error) {
       if (isClosed) return;
+      if (state.allCourses.isNotEmpty) return;
       emit(
         state.copyWith(
           status: AdminCoursesStatus.failure,
@@ -105,6 +139,7 @@ class AdminCoursesCubit extends Cubit<AdminCoursesState> {
       );
     } catch (_) {
       if (isClosed) return;
+      if (state.allCourses.isNotEmpty) return;
       emit(
         state.copyWith(
           status: AdminCoursesStatus.failure,

@@ -13,6 +13,7 @@ import '../../shared/widgets/app_date_badge.dart';
 import '../../shared/widgets/app_empty_state.dart';
 import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminStudentNotesScreen extends StatefulWidget {
   final String studentId;
@@ -118,17 +119,13 @@ class _AdminStudentNotesScreenState extends State<AdminStudentNotesScreen> {
   Future<void> _saveNote() async {
     final text = _noteController.text.trim();
     if (text.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('يرجى كتابة نص الملاحظة')));
+      AppSnackbar.showError(context, 'يرجى كتابة نص الملاحظة');
       return;
     }
 
     final sessionId = _sessionId;
     if (sessionId == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text(AppStrings.errorOccurred)));
+      AppSnackbar.showError(context, AppStrings.errorOccurred);
       return;
     }
 
@@ -142,15 +139,11 @@ class _AdminStudentNotesScreenState extends State<AdminStudentNotesScreen> {
       _noteController.clear();
       await _loadNotes();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-        );
+        AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text(AppStrings.errorOccurred)));
+        AppSnackbar.showError(context, AppStrings.errorOccurred);
       }
     } finally {
       if (mounted) {

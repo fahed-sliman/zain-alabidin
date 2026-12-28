@@ -19,12 +19,12 @@ class AdminActionButton extends StatelessWidget {
     return Expanded(
       child: Material(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusL),
+        borderRadius: BorderRadius.circular(AppDimensions.radiusXL),
         elevation: 2,
         shadowColor: Colors.black.withValues(alpha: 0.25),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusL),
+          borderRadius: BorderRadius.circular(AppDimensions.radiusXL),
           child: Container(
             height: 34,
             alignment: Alignment.center,

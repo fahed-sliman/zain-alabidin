@@ -13,6 +13,7 @@ import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_select_field.dart';
 import '../shared/widgets/admin_text_field.dart';
 import 'admin_halaqah_manage_screen.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminCreateHalaqahScreen extends StatefulWidget {
   /// Trusted context from the previous page — never read from a circle row.
@@ -63,21 +64,15 @@ class _AdminCreateHalaqahScreenState extends State<AdminCreateHalaqahScreen> {
 
   Future<void> _saveHalaqah() async {
     if (_nameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminHalaqahNameRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminHalaqahNameRequired);
       return;
     }
     if (_selectedTeacher == null || _selectedTeacher!.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminHalaqahTeacherRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminHalaqahTeacherRequired);
       return;
     }
     if (widget.courseId.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminMissingCourseId)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminMissingCourseId);
       return;
     }
 
@@ -89,9 +84,7 @@ class _AdminCreateHalaqahScreenState extends State<AdminCreateHalaqahScreen> {
         teacherName: _selectedTeacher!.trim(),
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
       // The create response carries a trusted circle id, safe to use for
       // immediate navigation to management.
       if (circle.hasId) {
@@ -105,9 +98,7 @@ class _AdminCreateHalaqahScreenState extends State<AdminCreateHalaqahScreen> {
       Navigator.of(context).pop();
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, error.failure.message);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

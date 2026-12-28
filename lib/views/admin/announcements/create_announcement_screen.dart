@@ -13,6 +13,7 @@ import '../shared/widgets/admin_form_action_button.dart';
 import '../shared/widgets/admin_image_upload_area.dart';
 import '../shared/widgets/admin_select_field.dart';
 import '../shared/widgets/admin_text_field.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminCreateAnnouncementScreen extends StatefulWidget {
   const AdminCreateAnnouncementScreen({super.key});
@@ -41,11 +42,7 @@ class _AdminCreateAnnouncementScreenState
 
   Future<void> _publishAnnouncement() async {
     if (_titleController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(AppStrings.adminAnnouncementTitleRequired),
-        ),
-      );
+      AppSnackbar.showError(context, AppStrings.adminAnnouncementTitleRequired);
       return;
     }
 
@@ -58,15 +55,15 @@ class _AdminCreateAnnouncementScreenState
         attachmentPaths: _imagePath == null ? const <String>[] : [_imagePath!],
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminAnnouncementPublished)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.adminAnnouncementPublished);
       Navigator.of(context).pop(true);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, 
+            error.failure.message
+                .replaceFirst('Exception: ', '')
+                .replaceFirst('AppException: ', ''),
+          );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
