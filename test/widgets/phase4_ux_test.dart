@@ -106,21 +106,21 @@ void main() {
 
     // Course filter appears in the picker when multiple courses exist.
     await tester.tap(find.text(AppStrings.adminAddAnotherQuranCircle));
-    await pumpFrames(tester);
+    await tester.pumpAndSettle();
     expect(find.text('${AppStrings.adminCourseFilterLabel}:'), findsOneWidget);
     expect(find.text(AppStrings.allOption), findsWidgets);
     expect(find.text('حلقة التجويد — دورة التجويد'), findsOneWidget);
 
     // Filter to the Quran course, then add its second circle.
     await tester.tap(find.text(AppStrings.allOption).last);
-    await pumpFrames(tester);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('دورة القرآن الكريم').last);
-    await pumpFrames(tester);
+    await tester.pumpAndSettle();
     expect(find.byType(CheckboxListTile), findsNWidgets(2));
     await tester.tap(find.byType(CheckboxListTile).last);
-    await pumpFrames(tester);
+    await tester.pumpAndSettle();
     await tester.tap(find.text(AppStrings.confirm));
-    await pumpFrames(tester);
+    await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text(AppStrings.adminSaveEdits));
     await pumpFrames(tester);
@@ -196,13 +196,15 @@ void main() {
     );
     await pumpFrames(tester);
 
-    // New UI uses slider + text input (no +/- stepper icons).
-    expect(find.byType(Slider), findsWidgets);
-
     final fields = find.byType(TextField);
     expect(fields, findsAtLeastNWidgets(1));
     await tester.enterText(fields.first, '3');
     await pumpFrames(tester);
     expect(find.text('3'), findsWidgets);
+
+    // Surah picker uses a searchable sheet with a quick-jump slider.
+    await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsOneWidget);
   });
 }

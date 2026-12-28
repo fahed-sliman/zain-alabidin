@@ -43,7 +43,7 @@ class AdminDataCubit<T> extends Cubit<AdminDataState<T>> {
 
   AdminDataCubit({required Future<List<T>> Function() fetch})
       : _fetch = fetch,
-        super(const AdminDataState());
+        super(AdminDataState<T>());
 
   Future<void> load() async {
     emit(state.copyWith(status: AdminDataStatus.loading, clearFailure: true));

@@ -92,6 +92,9 @@ void main() {
     () async {
       final repo = ApiAdminReadRepository(api: api);
 
+      api.response = <Map<String, dynamic>>[
+        {'id': 'h1', 'name': 'حلقة الفجر', 'courseId': 'c1'},
+      ];
       await repo.fetchHalaqat('c1');
       expect(api.last.path, '/courses/admin/c1/circles');
 

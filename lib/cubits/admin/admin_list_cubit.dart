@@ -68,7 +68,7 @@ class AdminListCubit<T> extends Cubit<AdminListState<T>> {
   })  : _fetch = fetch,
         _fetchFiltered = fetchFiltered,
         _matches = matches,
-        super(const AdminListState());
+        super(AdminListState<T>());
 
   Future<void> fetchItems({String? courseId, String? circleId}) async {
     _courseId = courseId;
