@@ -9,6 +9,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   final Color error;
   final Color onError;
   final Color info;
+  final Color onInfo;
 
   const AppSemanticColors({
     required this.success,
@@ -16,6 +17,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     required this.error,
     required this.onError,
     required this.info,
+    required this.onInfo,
   });
 
   static const light = AppSemanticColors(
@@ -24,6 +26,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     error: AppColors.errorText,
     onError: Colors.white,
     info: AppColors.primary,
+    onInfo: Colors.white,
   );
 
   static const dark = AppSemanticColors(
@@ -32,6 +35,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     error: AppColors.errorText,
     onError: Colors.white,
     info: AppColors.primaryLight,
+    onInfo: Colors.white,
   );
 
   static AppSemanticColors of(BuildContext context) {
@@ -46,6 +50,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     Color? error,
     Color? onError,
     Color? info,
+    Color? onInfo,
   }) {
     return AppSemanticColors(
       success: success ?? this.success,
@@ -53,6 +58,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       error: error ?? this.error,
       onError: onError ?? this.onError,
       info: info ?? this.info,
+      onInfo: onInfo ?? this.onInfo,
     );
   }
 
@@ -65,6 +71,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       error: Color.lerp(error, other.error, t) ?? error,
       onError: Color.lerp(onError, other.onError, t) ?? onError,
       info: Color.lerp(info, other.info, t) ?? info,
+      onInfo: Color.lerp(onInfo, other.onInfo, t) ?? onInfo,
     );
   }
 }

@@ -16,6 +16,7 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
+import '../shared/widgets/admin_date_field.dart';
 import '../shared/widgets/admin_image_upload_area.dart';
 import '../shared/widgets/admin_circle_assignment_section.dart';
 import '../shared/widgets/admin_text_field.dart';
@@ -33,13 +34,22 @@ class AdminEditStudentScreen extends StatefulWidget {
 class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
   late AdminStudent student;
   late final TextEditingController _nameController;
-  late final TextEditingController _levelController;
   late final TextEditingController _guardianNameController;
   late final TextEditingController _guardianEmailController;
+  DateTime? _birthDate;
   String? _imagePath;
+  bool _clearImage = false;
   bool _isSaving = false;
   bool _isActive = true;
   bool _statusTouched = false;
+
+  String _initialName = '';
+  DateTime? _initialBirthDate;
+  String _initialGuardianName = '';
+  String _initialGuardianEmail = '';
+  bool _initialActive = true;
+  Set<int> _initialQuranIds = <int>{};
+  Set<int> _initialScientificIds = <int>{};
 
   bool _loadingCircles = true;
   bool _loadingInitial = true;
@@ -59,7 +69,7 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
     student = widget.student;
     _isActive = widget.student.isActive;
     _nameController = TextEditingController(text: widget.student.name);
-    _levelController = TextEditingController(text: widget.student.level);
+    _birthDate = _parseDateText(widget.student.level);
     _guardianNameController = TextEditingController(
       text: widget.student.guardianName,
     );
@@ -79,9 +89,48 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
         _loadAvailableCircles(),
       ]);
     } finally {
-      if (mounted) setState(() => _loadingInitial = false);
+      if (mounted) {
+        _captureInitialValues();
+        setState(() => _loadingInitial = false);
+      }
     }
   }
+
+  DateTime? _parseDateText(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final iso = DateTime.tryParse(trimmed);
+    if (iso != null) return DateTime(iso.year, iso.month, iso.day);
+    final parts = trimmed.split(RegExp(r'[/-]'));
+    if (parts.length != 3) return null;
+    final day = int.tryParse(parts[0]);
+    final month = int.tryParse(parts[1]);
+    final year = int.tryParse(parts[2]);
+    if (day == null || month == null || year == null) return null;
+    final date = DateTime(year, month, day);
+    if (date.year != year || date.month != month || date.day != day) {
+      return null;
+    }
+    return date;
+  }
+
+  void _captureInitialValues() {
+    _initialName = _nameController.text.trim();
+    _initialBirthDate = _birthDate;
+    _initialGuardianName = _guardianNameController.text.trim();
+    _initialGuardianEmail = _guardianEmailController.text.trim();
+    _initialActive = _isActive;
+    _initialQuranIds = _parseIds(_selectedQuranIds).toSet();
+    _initialScientificIds = _parseIds(_selectedScientificIds).toSet();
+  }
+
+  bool _sameDate(DateTime? a, DateTime? b) {
+    if (a == null || b == null) return a == b;
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  bool _sameIds(Set<int> a, Set<int> b) =>
+      a.length == b.length && a.containsAll(b);
 
   void _seedSelectionsFromStudent(AdminStudent source) {
     _selectedQuranIds
@@ -156,9 +205,6 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
         if (_nameController.text.trim().isEmpty &&
             user.displayName.isNotEmpty) {
           _nameController.text = user.displayName;
-        }
-        if (_levelController.text.trim().isEmpty && user.age != null) {
-          _levelController.text = '${user.age} سنة';
         }
         if (user.parentName.isNotEmpty) {
           _guardianNameController.text = user.parentName;
@@ -258,7 +304,6 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
   @override
   void dispose() {
     _nameController.dispose();
-    _levelController.dispose();
     _guardianNameController.dispose();
     _guardianEmailController.dispose();
     super.dispose();
@@ -279,46 +324,42 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
       return;
     }
 
+    final guardianName = _guardianNameController.text.trim();
+    final guardianEmail = _guardianEmailController.text.trim();
+    final quranIds = _parseIds(_selectedQuranIds).toSet();
+    final scientificIds = _parseIds(_selectedScientificIds).toSet();
+    final imageChanged = _imagePath != null || _clearImage;
+    final changed = fullName != _initialName ||
+        !_sameDate(_birthDate, _initialBirthDate) ||
+        guardianName != _initialGuardianName ||
+        guardianEmail != _initialGuardianEmail ||
+        _isActive != _initialActive ||
+        !_sameIds(quranIds, _initialQuranIds) ||
+        !_sameIds(scientificIds, _initialScientificIds) ||
+        imageChanged;
+    if (!changed) {
+      AppSnackbar.showInfo(context, AppStrings.adminNoChanges);
+      return;
+    }
+
     final parts = fullName.split(RegExp(r'\s+'));
     final firstName = parts.first;
     final lastName = parts.length > 1 ? parts.skip(1).join(' ') : '';
 
     setState(() => _isSaving = true);
     try {
-      final dobRaw = _levelController.text.trim();
-      String? dateOfBirth;
-      // keep backward-compat: level field sometimes used for age; only send ISO if looks like date
-      if (dobRaw.contains('-') || dobRaw.contains('/')) {
-        final iso = DateTime.tryParse(dobRaw);
-        if (iso != null) {
-          dateOfBirth = iso.toIso8601String();
-        } else {
-          final parts = dobRaw.split(RegExp(r'[/-]'));
-          if (parts.length == 3) {
-            final d = int.tryParse(parts[0]);
-            final m = int.tryParse(parts[1]);
-            final y = int.tryParse(parts[2]);
-            if (d != null && m != null && y != null) {
-              dateOfBirth = DateTime(y, m, d).toIso8601String();
-            }
-          }
-        }
-      }
       await getIt<AdminWriteRepository>().updateStudent(
         student.id,
         firstName: firstName,
         lastName: lastName.isEmpty ? null : lastName,
-        dateOfBirth: dateOfBirth,
-        parentName: _guardianNameController.text.trim().isEmpty
-            ? null
-            : _guardianNameController.text.trim(),
-        email: _guardianEmailController.text.trim().isEmpty
-            ? null
-            : _guardianEmailController.text.trim(),
+        dateOfBirth: _birthDate?.toIso8601String(),
+        parentName: guardianName.isEmpty ? null : guardianName,
+        email: guardianEmail.isEmpty ? null : guardianEmail,
         isActive: _isActive,
         quranCircleIds: _parseIds(_selectedQuranIds),
         scientificCircleIds: _parseIds(_selectedScientificIds),
         imagePath: _imagePath,
+        clearImage: _clearImage,
       );
       if (!mounted) return;
       AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
@@ -392,36 +433,21 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
                     label: AppStrings.adminStudentFullName,
                     controller: _nameController,
                   ),
-                  AdminTextField(
+                  AdminDateField(
                     label: AppStrings.adminStudentBirthDate,
-                    hint: 'مثال: 17/9/2010',
-                    controller: _levelController,
-                    suffixIcon: IconButton(
-                      icon: const Icon(
-                        Icons.calendar_month_outlined,
-                        color: AppColors.primary,
-                      ),
-                      onPressed: () async {
-                        final now = DateTime.now();
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate: DateTime(now.year - 10, 1, 1),
-                          firstDate: DateTime(1990),
-                          lastDate: now,
-                        );
-                        if (picked != null && mounted) {
-                          setState(() {
-                            _levelController.text =
-                                '${picked.day}/${picked.month}/${picked.year}';
-                          });
-                        }
-                      },
-                    ),
+                    value: _birthDate,
+                    onChanged: (date) => setState(() => _birthDate = date),
                   ),
                   AdminImageUploadArea(
                     label: AppStrings.adminStudentPhoto,
                     selectedPath: _imagePath,
-                    onChanged: (p) => setState(() => _imagePath = p),
+                    existingImageUrl:
+                        _clearImage ? '' : student.imageUrl,
+                    onChanged: (p) => setState(() {
+                      _imagePath = p;
+                      _clearImage =
+                          p == null && student.imageUrl.trim().isNotEmpty;
+                    }),
                   ),
                 ],
               ),

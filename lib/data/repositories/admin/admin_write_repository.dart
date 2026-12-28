@@ -97,6 +97,7 @@ abstract class AdminWriteRepository {
     List<int>? quranCircleIds,
     List<int>? scientificCircleIds,
     String? imagePath,
+    bool clearImage = false,
   });
 
   Future<void> updateSessionAttendance(
@@ -366,6 +367,7 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
     List<int>? quranCircleIds,
     List<int>? scientificCircleIds,
     String? imagePath,
+    bool clearImage = false,
   }) async {
     final fields = _trim(<String, dynamic>{
       'firstName': firstName,
@@ -377,6 +379,7 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
       if (quranCircleIds != null) 'quranCircleIds': quranCircleIds,
       if (scientificCircleIds != null)
         'scientificCircleIds': scientificCircleIds,
+      if (clearImage) 'clearImage': true,
     });
     final files = imagePath == null || imagePath.isEmpty
         ? <String, dynamic>{}

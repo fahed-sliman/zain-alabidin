@@ -37,6 +37,12 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
   bool _isActive = true;
   bool _statusTouched = false;
 
+  String _initialName = '';
+  String _initialEmail = '';
+  bool _initialActive = true;
+  Set<String> _initialQuranIds = <String>{};
+  Set<String> _initialScientificIds = <String>{};
+
   bool _loadingCircles = true;
   bool _loadingInitial = true;
   String? _initialError;
@@ -69,9 +75,23 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
     try {
       await Future.wait([_loadTeacherDetails(), _loadAvailableCircles()]);
     } finally {
-      if (mounted) setState(() => _loadingInitial = false);
+      if (mounted) {
+        _captureInitialValues();
+        setState(() => _loadingInitial = false);
+      }
     }
   }
+
+  void _captureInitialValues() {
+    _initialName = _nameController.text.trim();
+    _initialEmail = _emailController.text.trim();
+    _initialActive = _isActive;
+    _initialQuranIds = {..._selectedQuranIds};
+    _initialScientificIds = {..._selectedScientificIds};
+  }
+
+  bool _sameIds(Set<String> a, Set<String> b) =>
+      a.length == b.length && a.containsAll(b);
 
   @override
   void dispose() {
@@ -369,10 +389,16 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
       return;
     }
 
-    final parts = name.split(RegExp(r'\s+'));
-    final firstName = parts.first;
-    final lastName = parts.length > 1 ? parts.sublist(1).join(' ') : null;
     final combinedIds = {..._selectedQuranIds, ..._selectedScientificIds};
+    final changed = name != _initialName ||
+        email != _initialEmail ||
+        _isActive != _initialActive ||
+        !_sameIds(_selectedQuranIds, _initialQuranIds) ||
+        !_sameIds(_selectedScientificIds, _initialScientificIds);
+    if (!changed) {
+      AppSnackbar.showInfo(context, AppStrings.adminNoChanges);
+      return;
+    }
 
     setState(() => _isSaving = true);
     try {
@@ -383,9 +409,6 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
         isActive: _isActive,
         circleIds: _parseIds(combinedIds),
       );
-      // keep firstName/lastName split available for backends that need it via name; name is sent.
-      // ignore: unused_local_variable
-      final _ = (firstName, lastName);
       if (!mounted) return;
       AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
       Navigator.of(context).pop(true);

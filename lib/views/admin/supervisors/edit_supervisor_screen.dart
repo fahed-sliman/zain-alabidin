@@ -31,6 +31,9 @@ class _AdminEditSupervisorScreenState extends State<AdminEditSupervisorScreen> {
   late final TextEditingController _emailController;
   bool _isSaving = false;
   bool _isActive = true;
+  late final String _initialName;
+  late final String _initialEmail;
+  late final bool _initialActive;
 
   @override
   void initState() {
@@ -38,6 +41,9 @@ class _AdminEditSupervisorScreenState extends State<AdminEditSupervisorScreen> {
     _nameController = TextEditingController(text: widget.supervisor.name);
     _emailController = TextEditingController(text: widget.supervisor.email);
     _isActive = widget.supervisor.isActive;
+    _initialName = widget.supervisor.name.trim();
+    _initialEmail = widget.supervisor.email.trim();
+    _initialActive = widget.supervisor.isActive;
   }
 
   @override
@@ -61,12 +67,22 @@ class _AdminEditSupervisorScreenState extends State<AdminEditSupervisorScreen> {
       return;
     }
 
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    final changed = name != _initialName ||
+        email != _initialEmail ||
+        _isActive != _initialActive;
+    if (!changed) {
+      AppSnackbar.showInfo(context, AppStrings.adminNoChanges);
+      return;
+    }
+
     setState(() => _isSaving = true);
     try {
       await getIt<AdminWriteRepository>().updateSupervisor(
         widget.supervisor.id,
-        name: _nameController.text.trim(),
-        email: _emailController.text.trim(),
+        name: name,
+        email: email,
         isActive: _isActive,
       );
       if (!mounted) return;

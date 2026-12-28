@@ -211,11 +211,6 @@ class _TeacherSessionRecitationScreenState
     }
   }
 
-  String _cleanError(Object e) {
-    final msg = e.toString().replaceFirst('Exception: ', '').replaceFirst('AppException: ', '').trim();
-    return msg.isEmpty ? AppStrings.errorOccurred : msg;
-  }
-
   Future<void> _save() async {
     if (_isSaving) return;
     setState(() => _isSaving = true);
@@ -240,7 +235,7 @@ class _TeacherSessionRecitationScreenState
       );
     }).toList();
 
-    final failed = <String>[];
+    var hasFailure = false;
     var savedCount = 0;
     for (final record in updated) {
       try {
@@ -250,20 +245,17 @@ class _TeacherSessionRecitationScreenState
           records: [record],
         );
         savedCount++;
-      } catch (e) {
-        failed.add('${record.studentName}: ${_cleanError(e)}');
+      } catch (_) {
+        hasFailure = true;
       }
     }
 
     if (!mounted) return;
-    if (failed.isEmpty) {
+    if (!hasFailure) {
       AppSnackbar.showSuccess(context, AppStrings.teacherSavedSuccess);
       Navigator.of(context).pop(true);
     } else {
-      final msg = failed.length == 1
-          ? failed.first
-          : 'تم حفظ $savedCount / ${updated.length}\n${failed.join('\n')}';
-      AppSnackbar.showError(context, msg);
+      AppSnackbar.showError(context, AppStrings.teacherRecitationSaveError);
       if (savedCount > 0) {
         setState(() {
           _records = updated;

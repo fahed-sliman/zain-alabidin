@@ -892,6 +892,7 @@ class FakeAdminWriteRepository implements AdminWriteRepository {
     List<int>? quranCircleIds,
     List<int>? scientificCircleIds,
     String? imagePath,
+    bool clearImage = false,
   }) async {
     calls.add('updateStudent:$id');
     if (error != null) throw error!;

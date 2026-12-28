@@ -36,6 +36,10 @@ class _AdminEditAnnouncementScreenState
   bool _clearImage = false;
   bool _isSaving = false;
 
+  late final String _initialTitle;
+  late final String _initialContent;
+  late final String _initialAudience;
+
   @override
   void initState() {
     super.initState();
@@ -44,6 +48,9 @@ class _AdminEditAnnouncementScreenState
       text: widget.announcement.content,
     );
     _selectedAudience = Audience.displayLabel(widget.announcement.category);
+    _initialTitle = widget.announcement.title.trim();
+    _initialContent = widget.announcement.content.trim();
+    _initialAudience = Audience.fromDisplayLabel(_selectedAudience);
   }
 
   @override
@@ -54,17 +61,31 @@ class _AdminEditAnnouncementScreenState
   }
 
   Future<void> _save() async {
-    if (_titleController.text.trim().isEmpty) {
+    final title = _titleController.text.trim();
+    if (title.isEmpty) {
       AppSnackbar.showError(context, AppStrings.adminAnnouncementTitleRequired);
+      return;
+    }
+    final content = _contentController.text.trim();
+    final audience = Audience.fromDisplayLabel(_selectedAudience);
+    final imageChanged =
+        _imagePath != null ||
+        (_clearImage && widget.announcement.imageUrl.trim().isNotEmpty);
+    final changed = title != _initialTitle ||
+        content != _initialContent ||
+        audience != _initialAudience ||
+        imageChanged;
+    if (!changed) {
+      AppSnackbar.showInfo(context, AppStrings.adminNoChanges);
       return;
     }
     setState(() => _isSaving = true);
     try {
       await getIt<AdminWriteRepository>().updateAnnouncement(
         widget.announcement.id,
-        title: _titleController.text.trim(),
-        content: _contentController.text.trim(),
-        audience: Audience.fromDisplayLabel(_selectedAudience),
+        title: title,
+        content: content,
+        audience: audience,
         attachmentPaths: _imagePath == null ? const <String>[] : [_imagePath!],
         clearAttachments: _clearImage,
       );
@@ -164,7 +185,8 @@ class _AdminEditAnnouncementScreenState
                         : widget.announcement.imageUrl,
                     onChanged: (path) => setState(() {
                       _imagePath = path;
-                      _clearImage = path == null;
+                      _clearImage = path == null &&
+                          widget.announcement.imageUrl.trim().isNotEmpty;
                     }),
                   ),
                 ],

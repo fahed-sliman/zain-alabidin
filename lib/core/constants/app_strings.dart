@@ -122,6 +122,35 @@ class AppStrings {
   static const String cancel = 'إلغاء';
   static const String confirm = 'تأكيد';
 
+  // Date picker
+  static const String datePickerPrevMonth = 'الشهر السابق';
+  static const String datePickerNextMonth = 'الشهر التالي';
+  static const String datePickerPrevYear = 'السنة السابقة';
+  static const String datePickerNextYear = 'السنة التالية';
+  static const List<String> monthNames = <String>[
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
+  ];
+  static const List<String> weekdayNames = <String>[
+    'أحد',
+    'إثنين',
+    'ثلاثاء',
+    'أربعاء',
+    'خميس',
+    'جمعة',
+    'سبت',
+  ];
+
   // Shared UI
   static const String filterCourses = 'الدورة';
   static const String filterDate = 'التاريخ';
@@ -369,6 +398,8 @@ class AppStrings {
   static const String adminAllSupervisors = 'جميع المشرفين';
   static const String adminStudentNameRequired = 'يرجى إدخال اسم الطالب';
   static const String adminInvalidDate = 'تاريخ الميلاد غير صالح';
+  static const String adminSelectBirthDate = 'اختر تاريخ الميلاد';
+  static const String adminNoChanges = 'لم يتم إجراء أي تغييرات';
 
   // Admin Announcements
   static const String adminCreateAnnouncement = 'إضافة إعلان';
@@ -380,10 +411,11 @@ class AppStrings {
   static const String adminAnnouncementTitle = 'العنوان';
   static const String adminAnnouncementContent = 'المحتوى';
   static const String adminAnnouncementAudience = 'الجمهور';
-  static const String adminAnnouncementAudienceAll = 'الجميع';
+  static const String adminAnnouncementAudienceAll = 'الكل';
   static const String adminAnnouncementAudienceStudents = 'الطلاب فقط';
-  static const String adminAnnouncementAudienceParents = 'أولياء الأمور فقط';
-  static const String adminAnnouncementAudienceTeachers = 'الأساتذة فقط';
+  static const String adminAnnouncementAudienceParents = 'أولياء الأمور';
+  static const String adminAnnouncementAudienceTeachers = 'المعلمون';
+  static const String adminAnnouncementAudienceAdmins = 'الإدارة';
   static const String adminAnnouncementImage = 'صورة للإعلان';
 
   // Admin Sessions
@@ -460,6 +492,8 @@ class AppStrings {
   static const String stepIncreaseLabel = 'زيادة';
   static const String teacherRoleLabel = 'الأستاذ';
   static const String teacherSavedSuccess = 'تم الحفظ بنجاح';
+  static const String teacherRecitationSaveError =
+      'تعذر حفظ التسميع، يرجى المحاولة لاحقاً';
   static const String teacherDeleteSessionConfirm =
       'هل أنت متأكد من حذف هذه الجلسة؟';
   static const String teacherGoToAnnouncements = 'الانتقال إلى الإعلانات';

@@ -5,11 +5,13 @@ import '../../../app/injection.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../cubits/admin/admin_data_cubit.dart';
 import '../../../data/repositories/admin/admin_read_repository.dart';
 import '../../../data/repositories/admin/admin_write_repository.dart';
 import '../../../models/admin/admin_halaqah.dart';
 import '../../shared/widgets/app_async_gate.dart';
+import '../../shared/widgets/app_confirm_dialog.dart';
 import '../../shared/widgets/app_empty_state.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import 'admin_halaqah_manage_screen.dart';
@@ -128,24 +130,36 @@ class _AdminHalaqatView extends StatelessWidget {
                           : null,
                       onDelete: halaqah.hasId
                           ? () async {
-                              final confirmed = await showDialog<bool>(
-                                context: context,
-                                builder: (ctx) => AlertDialog(
-                                  title: const Text(AppStrings.adminActionDelete),
-                                  content: const Text(AppStrings.adminConfirmDelete),
-                                  actions: [
-                                    TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text(AppStrings.cancel)),
-                                    TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text(AppStrings.adminActionDelete)),
-                                  ],
-                                ),
+                              final confirmed = await showAppConfirmDialog(
+                                context,
+                                title: AppStrings.adminDeleteConfirmTitle,
+                                message: AppStrings.adminDeleteConfirmMessage,
+                                confirmLabel: AppStrings.adminActionDelete,
+                                cancelLabel: AppStrings.cancel,
+                                isDestructive: true,
                               );
-                              if (confirmed != true || !context.mounted) return;
+                              if (!confirmed || !context.mounted) return;
                               try {
                                 await getIt<AdminWriteRepository>().deleteCircle(halaqah.id);
-                                if (context.mounted) context.read<AdminDataCubit<AdminHalaqah>>().load();
-                              } catch (e) {
+                                if (!context.mounted) return;
+                                AppSnackbar.showSuccess(
+                                  context,
+                                  AppStrings.adminDeletedSuccess,
+                                );
+                                context.read<AdminDataCubit<AdminHalaqah>>().load();
+                              } on AppException catch (error) {
                                 if (context.mounted) {
-                                  AppSnackbar.showError(context, e.toString().replaceFirst('Exception: ', ''));
+                                  AppSnackbar.showError(
+                                    context,
+                                    error.failure.message,
+                                  );
+                                }
+                              } catch (_) {
+                                if (context.mounted) {
+                                  AppSnackbar.showError(
+                                    context,
+                                    AppStrings.errorOccurred,
+                                  );
                                 }
                               }
                             }

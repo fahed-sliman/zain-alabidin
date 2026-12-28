@@ -32,14 +32,18 @@ class _AdminEditHalaqahScreenState extends State<AdminEditHalaqahScreen> {
   String? _selectedTeacher;
   List<String> _teacherNames = const <String>[];
   bool _isSaving = false;
+  late final String _initialName;
+  String? _initialTeacher;
 
   @override
   void initState() {
     super.initState();
+    _initialName = widget.halaqah.name.trim();
     _nameController = TextEditingController(text: widget.halaqah.name);
     _selectedTeacher = widget.halaqah.teacherName.trim().isEmpty
         ? null
         : widget.halaqah.teacherName.trim();
+    _initialTeacher = _selectedTeacher;
     _loadTeachers();
   }
 
@@ -57,6 +61,9 @@ class _AdminEditHalaqahScreenState extends State<AdminEditHalaqahScreen> {
       });
     } on AppException catch (_) {
       // Keep the circle's existing teacher as the only selectable value.
+    } finally {
+      // Capture the loaded selection so an untouched form never calls the API.
+      _initialTeacher = _selectedTeacher;
     }
   }
 
@@ -79,13 +86,21 @@ class _AdminEditHalaqahScreenState extends State<AdminEditHalaqahScreen> {
       AppSnackbar.showError(context, AppStrings.adminHalaqahTeacherRequired);
       return;
     }
+    final name = _nameController.text.trim();
+    final teacher = _selectedTeacher!.trim();
+    final changed = name != _initialName ||
+        teacher != (_initialTeacher?.trim() ?? '');
+    if (!changed) {
+      AppSnackbar.showInfo(context, AppStrings.adminNoChanges);
+      return;
+    }
 
     setState(() => _isSaving = true);
     try {
       await getIt<AdminWriteRepository>().updateCircle(
         widget.halaqah.id,
-        name: _nameController.text.trim(),
-        teacherName: _selectedTeacher!.trim(),
+        name: name,
+        teacherName: teacher,
       );
       if (!mounted) return;
       AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);

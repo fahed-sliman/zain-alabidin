@@ -6,24 +6,36 @@ class AppSnackbar {
   const AppSnackbar._();
 
   static void showSuccess(BuildContext context, String message) {
-    _show(context, message: message, isError: false);
+    _show(context, message: message, type: _SnackbarType.success);
   }
 
   static void showError(BuildContext context, String message) {
-    _show(context, message: message, isError: true);
+    _show(context, message: message, type: _SnackbarType.error);
+  }
+
+  static void showInfo(BuildContext context, String message) {
+    _show(context, message: message, type: _SnackbarType.info);
   }
 
   static void _show(
     BuildContext context, {
     required String message,
-    required bool isError,
+    required _SnackbarType type,
   }) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
 
     final colors = AppSemanticColors.of(context);
-    final background = isError ? colors.error : colors.success;
-    final foreground = isError ? colors.onError : colors.onSuccess;
+    final background = switch (type) {
+      _SnackbarType.success => colors.success,
+      _SnackbarType.error => colors.error,
+      _SnackbarType.info => colors.info,
+    };
+    final foreground = switch (type) {
+      _SnackbarType.success => colors.onSuccess,
+      _SnackbarType.error => colors.onError,
+      _SnackbarType.info => colors.onInfo,
+    };
 
     messenger.clearSnackBars();
     messenger.showSnackBar(
@@ -38,3 +50,5 @@ class AppSnackbar {
     );
   }
 }
+
+enum _SnackbarType { success, error, info }
