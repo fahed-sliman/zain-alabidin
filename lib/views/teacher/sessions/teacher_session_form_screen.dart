@@ -9,6 +9,8 @@ import '../../../cubits/teacher/teacher_sessions_cubit.dart';
 import '../../../models/teacher/teacher_session.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
+import '../../shared/widgets/app_filter_chip.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class TeacherSessionFormScreen extends StatefulWidget {
   final String halaqahId;
@@ -117,7 +119,7 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
     } catch (e) {
       if (!mounted) return;
       final message = e is AppException ? e.failure.message : e.toString().replaceFirst('Exception: ', '');
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      AppSnackbar.showError(context, message);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -301,38 +303,12 @@ class _TimeDropdownField extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppDimensions.p8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: AppDimensions.p12),
-          decoration: BoxDecoration(
-            color: isDark
-                ? AppColors.darkInputBackground
-                : AppColors.inputBackground,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusM),
-            border: Border.all(
-              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-            ),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: value,
-              isExpanded: true,
-              items: options
-                  .map(
-                    (t) => DropdownMenuItem<String>(
-                      value: t,
-                      child: Text(
-                        t,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  )
-                  .toList(),
-              onChanged: onChanged,
-            ),
-          ),
+        AppFilterDropdown<String>(
+          label: value,
+          isSelected: true,
+          selectedValue: value,
+          options: [for (final t in options) (label: t, value: t)],
+          onSelected: onChanged,
         ),
       ],
     );

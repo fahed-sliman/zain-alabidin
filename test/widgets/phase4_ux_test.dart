@@ -67,7 +67,7 @@ void main() {
     expect(teacher.assignmentSummary, 'حلقة جزء عم — دورة القرآن الكريم');
   });
 
-  testWidgets('AdminTeacherCard shows assigned course/circle info', (tester) async {
+  testWidgets('AdminTeacherCard hides assigned course/circle info', (tester) async {
     usePhoneSurface(tester);
     final teacher = AdminTeacher.fromUser(detailsTeacher);
 
@@ -80,7 +80,7 @@ void main() {
 
     expect(
       find.textContaining('حلقة جزء عم — دورة القرآن الكريم'),
-      findsOneWidget,
+      findsNothing,
     );
   });
 
@@ -108,11 +108,11 @@ void main() {
     await tester.tap(find.text(AppStrings.adminAddAnotherQuranCircle));
     await pumpFrames(tester);
     expect(find.text('${AppStrings.adminCourseFilterLabel}:'), findsOneWidget);
-    expect(find.byType(DropdownButton<String>), findsOneWidget);
+    expect(find.text(AppStrings.allOption), findsWidgets);
     expect(find.text('حلقة التجويد — دورة التجويد'), findsOneWidget);
 
     // Filter to the Quran course, then add its second circle.
-    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.tap(find.text(AppStrings.allOption).last);
     await pumpFrames(tester);
     await tester.tap(find.text('دورة القرآن الكريم').last);
     await pumpFrames(tester);
@@ -181,7 +181,7 @@ void main() {
     expect(text.overflow, TextOverflow.ellipsis);
   });
 
-  testWidgets('Ayah number field steps up and down quickly', (tester) async {
+  testWidgets('Ayah number field accepts manual input with slider UI', (tester) async {
     usePhoneSurface(tester);
     await TestServices().register();
     getIt.registerSingleton<TeacherRepository>(MockTeacherRepository());
@@ -196,29 +196,13 @@ void main() {
     );
     await pumpFrames(tester);
 
-    final increase = find.byWidgetPredicate(
-      (widget) =>
-          widget is Semantics &&
-          widget.properties.button == true &&
-          widget.properties.label ==
-              '${AppStrings.stepIncreaseLabel} ${AppStrings.adminFromAyah}',
-    );
-    final decrease = find.byWidgetPredicate(
-      (widget) =>
-          widget is Semantics &&
-          widget.properties.button == true &&
-          widget.properties.label ==
-              '${AppStrings.stepDecreaseLabel} ${AppStrings.adminFromAyah}',
-    );
-    expect(increase, findsAtLeastNWidgets(1));
-    expect(decrease, findsAtLeastNWidgets(1));
+    // New UI uses slider + text input (no +/- stepper icons).
+    expect(find.byType(Slider), findsWidgets);
 
-    await tester.tap(increase.first);
+    final fields = find.byType(TextField);
+    expect(fields, findsAtLeastNWidgets(1));
+    await tester.enterText(fields.first, '3');
     await pumpFrames(tester);
-    expect(find.text('2'), findsWidgets);
-
-    await tester.tap(decrease.first);
-    await pumpFrames(tester);
-    expect(find.text('1'), findsWidgets);
+    expect(find.text('3'), findsWidgets);
   });
 }

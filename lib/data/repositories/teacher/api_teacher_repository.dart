@@ -1,5 +1,6 @@
 import '../../../core/constants/app_endpoints.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/utils/date_time_ext.dart';
 import '../../../core/utils/json_reader.dart';
 import '../../../models/announcement_model.dart';
 import '../../../models/notification_model.dart';
@@ -25,7 +26,9 @@ class ApiTeacherRepository implements TeacherRepository {
       id: jsonString(json, ['id']),
       name: jsonString(json, ['name', 'fullName', 'full_name']),
       email: jsonString(json, ['email']),
-      dateOfJoin: jsonString(json, ['dateOfJoin', 'date_of_join', 'createdAt']),
+      dateOfJoin: displayDate(
+        jsonString(json, ['dateOfJoin', 'date_of_join', 'createdAt']),
+      ),
     );
   }
 
@@ -82,7 +85,7 @@ class ApiTeacherRepository implements TeacherRepository {
       return TeacherSession(
         id: jsonString(json, ['id', 'sessionId']),
         halaqahId: jsonString(json, ['circleId', 'halaqahId'], fallback: jsonString(circle, ['id'], fallback: halaqahId)),
-        date: jsonString(json, ['sessionDate', 'date']),
+        date: displayDate(jsonString(json, ['sessionDate', 'date'])),
         startTime: jsonString(json, ['startTime']),
         endTime: jsonString(json, ['endTime']),
         notes: jsonString(json, ['notes']),
@@ -250,7 +253,7 @@ class ApiTeacherRepository implements TeacherRepository {
         teacherName: jsonString(teacher, ['name']).isNotEmpty
             ? jsonString(teacher, ['name'])
             : jsonString(json, ['teacherName', 'teacher_name']),
-        date: jsonString(json, ['createdAt', 'date']),
+        date: displayDate(jsonString(json, ['createdAt', 'date'])),
         content: jsonString(json, ['note', 'content']),
       );
     }).toList();
@@ -271,7 +274,9 @@ class ApiTeacherRepository implements TeacherRepository {
     return TeacherStudentNote(
       id: jsonString(json, ['id'], fallback: DateTime.now().millisecondsSinceEpoch.toString()),
       teacherName: teacherName,
-      date: jsonString(json, ['createdAt', 'date'], fallback: DateTime.now().toIso8601String()),
+      date: displayDate(
+        jsonString(json, ['createdAt', 'date'], fallback: DateTime.now().toIso8601String()),
+      ),
       content: jsonString(json, ['note', 'content'], fallback: content),
     );
   }

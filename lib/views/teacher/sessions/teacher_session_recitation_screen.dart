@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/grade_label.dart';
+import '../../../core/utils/initials.dart';
 import '../../../core/utils/surah_names.dart';
 import '../../../data/repositories/teacher/teacher_repository.dart';
 import '../../../models/teacher/teacher_recitation_record.dart';
@@ -14,6 +15,7 @@ import '../../shared/widgets/app_empty_state.dart';
 import '../../shared/widgets/app_error_state.dart';
 import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class TeacherSessionRecitationScreen extends StatefulWidget {
   final String sessionId;
@@ -28,15 +30,7 @@ class TeacherSessionRecitationScreen extends StatefulWidget {
 
 class _TeacherSessionRecitationScreenState
     extends State<TeacherSessionRecitationScreen> {
-  static const List<String> _surahOptions = SurahNames.arabic;
-  static final List<DropdownMenuItem<String>> _surahMenuItems = _surahOptions
-      .map(
-        (name) => DropdownMenuItem<String>(
-          value: name,
-          child: Text(name, overflow: TextOverflow.ellipsis),
-        ),
-      )
-      .toList(growable: false);
+  static final List<String> _surahOptions = SurahNames.arabic;
 
   int _surahIdFromName(String name) {
     final idx = _surahOptions.indexOf(name.trim());
@@ -115,28 +109,59 @@ class _TeacherSessionRecitationScreenState
     try {
       final repo = getIt<TeacherRepository>();
       final records = await repo.fetchSessionRecitation(widget.sessionId);
+      final imageByStudentId = <String, String>{
+        for (final r in records)
+          if (r.studentId.trim().isNotEmpty && r.imageUrl.trim().isNotEmpty)
+            r.studentId: r.imageUrl,
+      };
+      try {
+        final attendance = await repo.fetchSessionAttendance(widget.sessionId);
+        for (final a in attendance) {
+          final image = a.imageUrl.trim();
+          if (a.studentId.trim().isNotEmpty && image.isNotEmpty) {
+            imageByStudentId.putIfAbsent(a.studentId, () => image);
+          }
+        }
+      } catch (_) {
+        // Attendance is an optional image fallback.
+      }
+
       List<TeacherRecitationRecord> merged = records;
       try {
         final students = await repo.fetchHalaqahStudents(widget.circleId);
+        for (final s in students) {
+          final image = s.imageUrl.trim();
+          if (s.id.trim().isNotEmpty && image.isNotEmpty) {
+            imageByStudentId[s.id] = image;
+          }
+        }
         if (students.isNotEmpty) {
           final byId = <String, TeacherRecitationRecord>{
             for (final r in records) r.studentId: r,
           };
           merged = students.map((s) {
-            return byId[s.id] ??
-                TeacherRecitationRecord(
-                  studentId: s.id,
-                  studentName: s.name,
-                  surahId: 1,
-                  fromAyah: 1,
-                  toAyah: 1,
-                  grade: 0,
-                  maxGrade: 100,
-                  requiredSurahId: 1,
-                  homeworkFromAyah: 1,
-                  homeworkToAyah: 1,
-                  homeworkSurah: _surahNameFromId(1),
-                );
+            final existing = byId[s.id];
+            if (existing != null) {
+              return existing.imageUrl.trim().isEmpty
+                  ? existing.copyWith(
+                      imageUrl: imageByStudentId[existing.studentId] ?? s.imageUrl,
+                    )
+                  : existing;
+            }
+            return TeacherRecitationRecord(
+              studentId: s.id,
+              studentName: s.name,
+              imageUrl: s.imageUrl,
+              surahId: 1,
+              fromAyah: 1,
+              toAyah: 1,
+              grade: 0,
+              maxGrade: 100,
+              requiredSurahId: 1,
+              homeworkFromAyah: 1,
+              homeworkToAyah: 1,
+              homeworkSurah: _surahNameFromId(1),
+            );
           }).toList();
           // include any recitation records not in student list
           for (final r in records) {
@@ -158,40 +183,37 @@ class _TeacherSessionRecitationScreenState
         final hwFrom = _clampAyah(r.homeworkFromAyah, r.requiredSurahId);
         var hwTo = _clampAyah(r.homeworkToAyah, r.requiredSurahId);
         if (hwTo < hwFrom) hwTo = hwFrom;
+        final imageUrl = r.imageUrl.trim().isNotEmpty
+            ? r.imageUrl
+            : (imageByStudentId[r.studentId] ?? '');
         return r.copyWith(
+          imageUrl: imageUrl,
           fromAyah: from,
           toAyah: to > max ? max : to,
           homeworkFromAyah: hwFrom,
           homeworkToAyah: hwTo > hwMax ? hwMax : hwTo,
-          grade: r.grade.clamp(0, 100),
         );
       }).toList();
       _syncControllers(normalized);
       setState(() {
         _records = normalized;
-        _expandedIds.clear();
-        if (normalized.isNotEmpty) {
+        _isLoading = false;
+        if (_expandedIds.isEmpty && normalized.isNotEmpty) {
           _expandedIds.add(normalized.first.studentId);
         }
-        _isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
+        _error = e.toString();
         _isLoading = false;
-        _error = e.toString().replaceFirst('Exception: ', '');
       });
     }
   }
 
-  void _toggleExpanded(String studentId) {
-    setState(() {
-      if (_expandedIds.contains(studentId)) {
-        _expandedIds.remove(studentId);
-      } else {
-        _expandedIds.add(studentId);
-      }
-    });
+  String _cleanError(Object e) {
+    final msg = e.toString().replaceFirst('Exception: ', '').replaceFirst('AppException: ', '').trim();
+    return msg.isEmpty ? AppStrings.errorOccurred : msg;
   }
 
   Future<void> _save() async {
@@ -217,25 +239,38 @@ class _TeacherSessionRecitationScreenState
         notes: _noteControllers[id]?.text.trim() ?? r.notes,
       );
     }).toList();
-    try {
-      await getIt<TeacherRepository>().saveSessionRecitation(
-        circleId: widget.circleId,
-        sessionId: widget.sessionId,
-        records: updated,
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.teacherSavedSuccess)),
-      );
-      Navigator.of(context).pop(true);
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
+
+    final failed = <String>[];
+    var savedCount = 0;
+    for (final record in updated) {
+      try {
+        await getIt<TeacherRepository>().saveSessionRecitation(
+          circleId: widget.circleId,
+          sessionId: widget.sessionId,
+          records: [record],
+        );
+        savedCount++;
+      } catch (e) {
+        failed.add('${record.studentName}: ${_cleanError(e)}');
+      }
     }
+
+    if (!mounted) return;
+    if (failed.isEmpty) {
+      AppSnackbar.showSuccess(context, AppStrings.teacherSavedSuccess);
+      Navigator.of(context).pop(true);
+    } else {
+      final msg = failed.length == 1
+          ? failed.first
+          : 'تم حفظ $savedCount / ${updated.length}\n${failed.join('\n')}';
+      AppSnackbar.showError(context, msg);
+      if (savedCount > 0) {
+        setState(() {
+          _records = updated;
+        });
+      }
+    }
+    if (mounted) setState(() => _isSaving = false);
   }
 
   @override
@@ -283,13 +318,19 @@ class _TeacherSessionRecitationScreenState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           InkWell(
-                            onTap: () => _toggleExpanded(record.studentId),
+                            onTap: () {
+                              setState(() {
+                                if (isExpanded) {
+                                  _expandedIds.remove(record.studentId);
+                                } else {
+                                  _expandedIds.add(record.studentId);
+                                }
+                              });
+                            },
                             child: Row(
                               children: [
                                 AdminAvatar(
-                                  initials: record.studentName.isNotEmpty
-                                      ? record.studentName.substring(0, 1)
-                                      : '?',
+                                  initials: nameInitials(record.studentName),
                                   imageUrl: record.imageUrl,
                                 ),
                                 const SizedBox(width: AppDimensions.p12),
@@ -324,30 +365,24 @@ class _TeacherSessionRecitationScreenState
                                   : AppColors.lightBorder,
                             ),
                             const SizedBox(height: AppDimensions.p14),
-                            _DropdownField<String>(
+                            _SurahPickerField(
                               label: AppStrings.adminFromSurah,
-                              icon: Icons.menu_book_outlined,
                               value: reciteSurahName,
-                              items: _surahOptions,
-                              menuItems: _surahMenuItems,
-                              itemLabel: (v) => v,
+                              options: _surahOptions,
                               onChanged: (v) {
-                                if (v != null) {
-                                  final newId = _surahIdFromName(v);
-                                  final max = SurahNames.ayahCountForSurahId(newId);
-                                  final from = _clampAyah(_parseInt(fromController, record.fromAyah), newId);
-                                  var to = _clampAyah(_parseInt(toController, record.toAyah), newId);
-                                  if (to < from) to = from;
-                                  fromController.text = '$from';
-                                  toController.text = '$to';
-                                  setState(() {
-                                    _records[index] = record.copyWith(
-                                      surahId: newId,
-                                      fromAyah: from,
-                                      toAyah: to > max ? max : to,
-                                    );
-                                  });
-                                }
+                                final current = _records.firstWhere((e) => e.studentId == record.studentId, orElse: () => record);
+                                final newId = _surahIdFromName(v);
+                                final max = SurahNames.ayahCountForSurahId(newId);
+                                final from = _clampAyah(_parseInt(fromController, current.fromAyah), newId);
+                                var to = _clampAyah(_parseInt(toController, current.toAyah), newId);
+                                if (to < from) to = from;
+                                fromController.text = '$from';
+                                toController.text = '$to';
+                                setState(() {
+                                  _records = _records.map((r) => r.studentId == record.studentId
+                                      ? r.copyWith(surahId: newId, fromAyah: from, toAyah: to > max ? max : to)
+                                      : r).toList();
+                                });
                               },
                             ),
                             const SizedBox(height: AppDimensions.p10),
@@ -359,13 +394,13 @@ class _TeacherSessionRecitationScreenState
                                     controller: fromController,
                                     maxAyah: reciteMax,
                                     onChanged: (val) {
-                                      final from = _clampAyah(val, record.surahId);
-                                      final to = _parseInt(toController, record.toAyah);
+                                      final current = _records.firstWhere((e) => e.studentId == record.studentId, orElse: () => record);
+                                      final from = _clampAyah(val, current.surahId);
+                                      final to = _parseInt(toController, current.toAyah);
                                       setState(() {
-                                        _records[index] = record.copyWith(
-                                          fromAyah: from,
-                                          toAyah: to < from ? from : _clampAyah(to, record.surahId),
-                                        );
+                                        _records = _records.map((r) => r.studentId == record.studentId
+                                            ? r.copyWith(fromAyah: from, toAyah: to < from ? from : _clampAyah(to, current.surahId))
+                                            : r).toList();
                                         if (to < from) toController.text = '$from';
                                       });
                                     },
@@ -378,12 +413,13 @@ class _TeacherSessionRecitationScreenState
                                     controller: toController,
                                     maxAyah: reciteMax,
                                     onChanged: (val) {
-                                      final from = _parseInt(fromController, record.fromAyah);
-                                      final to = _clampAyah(val, record.surahId);
+                                      final current = _records.firstWhere((e) => e.studentId == record.studentId, orElse: () => record);
+                                      final from = _parseInt(fromController, current.fromAyah);
+                                      final to = _clampAyah(val, current.surahId);
                                       setState(() {
-                                        _records[index] = record.copyWith(
-                                          toAyah: to < from ? from : to,
-                                        );
+                                        _records = _records.map((r) => r.studentId == record.studentId
+                                            ? r.copyWith(toAyah: to < from ? from : to)
+                                            : r).toList();
                                       });
                                     },
                                   ),
@@ -394,9 +430,9 @@ class _TeacherSessionRecitationScreenState
                                     controller: gradeController,
                                     onChanged: (val) {
                                       setState(() {
-                                        _records[index] = record.copyWith(
-                                          grade: apiGradeFromDisplay(val),
-                                        );
+                                        _records = _records.map((r) => r.studentId == record.studentId
+                                            ? r.copyWith(grade: apiGradeFromDisplay(val))
+                                            : r).toList();
                                       });
                                     },
                                   ),
@@ -413,31 +449,24 @@ class _TeacherSessionRecitationScreenState
                               ),
                             ),
                             const SizedBox(height: AppDimensions.p8),
-                            _DropdownField<String>(
+                            _SurahPickerField(
                               label: AppStrings.adminFromSurah,
-                              icon: Icons.bookmark_border_rounded,
                               value: homeworkSurahName,
-                              items: _surahOptions,
-                              menuItems: _surahMenuItems,
-                              itemLabel: (v) => v,
+                              options: _surahOptions,
                               onChanged: (v) {
-                                if (v != null) {
-                                  final newId = _surahIdFromName(v);
-                                  final max = SurahNames.ayahCountForSurahId(newId);
-                                  final from = _clampAyah(_parseInt(hwFromController, record.homeworkFromAyah), newId);
-                                  var to = _clampAyah(_parseInt(hwToController, record.homeworkToAyah), newId);
-                                  if (to < from) to = from;
-                                  hwFromController.text = '$from';
-                                  hwToController.text = '$to';
-                                  setState(() {
-                                    _records[index] = record.copyWith(
-                                      homeworkSurah: v,
-                                      requiredSurahId: newId,
-                                      homeworkFromAyah: from,
-                                      homeworkToAyah: to > max ? max : to,
-                                    );
-                                  });
-                                }
+                                final current = _records.firstWhere((e) => e.studentId == record.studentId, orElse: () => record);
+                                final newId = _surahIdFromName(v);
+                                final max = SurahNames.ayahCountForSurahId(newId);
+                                final from = _clampAyah(_parseInt(hwFromController, current.homeworkFromAyah), newId);
+                                var to = _clampAyah(_parseInt(hwToController, current.homeworkToAyah), newId);
+                                if (to < from) to = from;
+                                hwFromController.text = '$from';
+                                hwToController.text = '$to';
+                                setState(() {
+                                  _records = _records.map((r) => r.studentId == record.studentId
+                                      ? r.copyWith(homeworkSurah: v, requiredSurahId: newId, homeworkFromAyah: from, homeworkToAyah: to > max ? max : to)
+                                      : r).toList();
+                                });
                               },
                             ),
                             const SizedBox(height: AppDimensions.p10),
@@ -449,13 +478,13 @@ class _TeacherSessionRecitationScreenState
                                     controller: hwFromController,
                                     maxAyah: hwMax,
                                     onChanged: (val) {
-                                      final from = _clampAyah(val, record.requiredSurahId);
-                                      final to = _parseInt(hwToController, record.homeworkToAyah);
+                                      final current = _records.firstWhere((e) => e.studentId == record.studentId, orElse: () => record);
+                                      final from = _clampAyah(val, current.requiredSurahId);
+                                      final to = _parseInt(hwToController, current.homeworkToAyah);
                                       setState(() {
-                                        _records[index] = record.copyWith(
-                                          homeworkFromAyah: from,
-                                          homeworkToAyah: to < from ? from : _clampAyah(to, record.requiredSurahId),
-                                        );
+                                        _records = _records.map((r) => r.studentId == record.studentId
+                                            ? r.copyWith(homeworkFromAyah: from, homeworkToAyah: to < from ? from : _clampAyah(to, current.requiredSurahId))
+                                            : r).toList();
                                         if (to < from) hwToController.text = '$from';
                                       });
                                     },
@@ -468,12 +497,13 @@ class _TeacherSessionRecitationScreenState
                                     controller: hwToController,
                                     maxAyah: hwMax,
                                     onChanged: (val) {
-                                      final from = _parseInt(hwFromController, record.homeworkFromAyah);
-                                      final to = _clampAyah(val, record.requiredSurahId);
+                                      final current = _records.firstWhere((e) => e.studentId == record.studentId, orElse: () => record);
+                                      final from = _parseInt(hwFromController, current.homeworkFromAyah);
+                                      final to = _clampAyah(val, current.requiredSurahId);
                                       setState(() {
-                                        _records[index] = record.copyWith(
-                                          homeworkToAyah: to < from ? from : to,
-                                        );
+                                        _records = _records.map((r) => r.studentId == record.studentId
+                                            ? r.copyWith(homeworkToAyah: to < from ? from : to)
+                                            : r).toList();
                                       });
                                     },
                                   ),
@@ -564,14 +594,6 @@ class _AyahNumberField extends StatelessWidget {
     required this.onChanged,
   });
 
-  void _step(int delta) {
-    final current = int.tryParse(controller.text.trim()) ?? 1;
-    final next = current + delta;
-    if (next < 1 || next > maxAyah) return;
-    controller.text = '$next';
-    onChanged(next);
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -581,211 +603,15 @@ class _AyahNumberField extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.format_list_numbered_rounded, size: 14, color: isDark ? AppColors.primaryLight : AppColors.primary),
+            Icon(
+              Icons.format_list_numbered_rounded,
+              size: 14,
+              color: isDark ? AppColors.primaryLight : AppColors.primary,
+            ),
             const SizedBox(width: 4),
             Flexible(
               child: Text(
                 '$label (1-$maxAyah)',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: isDark ? Colors.white : AppColors.textDark),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            _NumberStepButton(
-              icon: Icons.remove_rounded,
-              semanticLabel: '${AppStrings.stepDecreaseLabel} $label',
-              isDark: isDark,
-              onPressed: () => _step(-1),
-            ),
-            Expanded(
-              child: TextField(
-                controller: controller,
-                keyboardType: TextInputType.number,
-                textAlign: TextAlign.center,
-                decoration: InputDecoration(
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-                  filled: true,
-                  fillColor: isDark ? AppColors.darkInputBackground : AppColors.inputBackground,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusM), borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusM), borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder)),
-                ),
-                onChanged: (v) {
-                  final n = int.tryParse(v.trim());
-                  if (n != null) onChanged(n);
-                },
-              ),
-            ),
-            _NumberStepButton(
-              icon: Icons.add_rounded,
-              semanticLabel: '${AppStrings.stepIncreaseLabel} $label',
-              isDark: isDark,
-              onPressed: () => _step(1),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _NumberStepButton extends StatelessWidget {
-  final IconData icon;
-  final String semanticLabel;
-  final bool isDark;
-  final VoidCallback onPressed;
-
-  const _NumberStepButton({
-    required this.icon,
-    required this.semanticLabel,
-    required this.isDark,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      child: Material(
-        color: isDark ? AppColors.darkInputBackground : AppColors.inputBackground,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusM),
-          side: BorderSide(
-            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-          ),
-        ),
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusM),
-          child: SizedBox(
-            width: 32,
-            height: 38,
-            child: Icon(
-              icon,
-              size: 18,
-              color: isDark ? AppColors.primaryLight : AppColors.primary,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _GradeNumberField extends StatelessWidget {
-  final TextEditingController controller;
-  final ValueChanged<double> onChanged;
-
-  const _GradeNumberField({required this.controller, required this.onChanged});
-
-  void _step(double delta) {
-    final current = double.tryParse(controller.text.trim()) ?? 0;
-    final next = (current + delta).clamp(0.0, 10.0).toDouble();
-    controller.text = next.toStringAsFixed(1);
-    onChanged(next);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.star_rounded, size: 14, color: isDark ? AppColors.primaryLight : AppColors.primary),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                AppStrings.teacherGradeRangeLabel,
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: isDark ? Colors.white : AppColors.textDark),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            _NumberStepButton(
-              icon: Icons.remove_rounded,
-              semanticLabel: '${AppStrings.stepDecreaseLabel} ${AppStrings.adminGrade}',
-              isDark: isDark,
-              onPressed: () => _step(-0.5),
-            ),
-            Expanded(
-              child: TextField(
-                controller: controller,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                textAlign: TextAlign.center,
-                decoration: InputDecoration(
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-                  filled: true,
-                  fillColor: isDark ? AppColors.darkInputBackground : AppColors.inputBackground,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusM), borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusM), borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder)),
-                ),
-                onChanged: (v) {
-                  final n = double.tryParse(v.trim());
-                  if (n != null) onChanged(n);
-                },
-              ),
-            ),
-            _NumberStepButton(
-              icon: Icons.add_rounded,
-              semanticLabel: '${AppStrings.stepIncreaseLabel} ${AppStrings.adminGrade}',
-              isDark: isDark,
-              onPressed: () => _step(0.5),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _DropdownField<T> extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final T value;
-  final List<T> items;
-  final String Function(T) itemLabel;
-  final ValueChanged<T?> onChanged;
-  final List<DropdownMenuItem<T>>? menuItems;
-
-  const _DropdownField({
-    required this.label,
-    required this.icon,
-    required this.value,
-    required this.items,
-    required this.itemLabel,
-    required this.onChanged,
-    this.menuItems,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final effectiveValue = items.contains(value) ? value : (items.isNotEmpty ? items.first : null);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: isDark ? AppColors.primaryLight : AppColors.primary),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                label,
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
@@ -797,36 +623,292 @@ class _DropdownField<T> extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.darkInputBackground : AppColors.inputBackground,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusM),
-            border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<T>(
-              value: effectiveValue,
-              isExpanded: true,
-              isDense: true,
-              icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
-              style: TextStyle(
-                fontSize: 12,
-                color: isDark ? Colors.white : AppColors.textDark,
-                fontFamily: 'Alexandria',
+        TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          textAlign: TextAlign.center,
+          decoration: InputDecoration(
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 8,
+              vertical: 10,
+            ),
+            filled: true,
+            fillColor: isDark
+                ? AppColors.darkInputBackground
+                : AppColors.inputBackground,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppDimensions.radiusM),
+              borderSide: BorderSide(
+                color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
               ),
-              items: menuItems ??
-                  items
-                      .map((item) => DropdownMenuItem<T>(
-                            value: item,
-                            child: Text(itemLabel(item), overflow: TextOverflow.ellipsis),
-                          ))
-                      .toList(),
-              onChanged: onChanged,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppDimensions.radiusM),
+              borderSide: BorderSide(
+                color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+              ),
+            ),
+          ),
+          onChanged: (v) {
+            final n = int.tryParse(v.trim());
+            if (n != null) onChanged(n);
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _GradeNumberField extends StatelessWidget {
+  final TextEditingController controller;
+  final ValueChanged<double> onChanged;
+
+  const _GradeNumberField({required this.controller, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.star_rounded,
+              size: 14,
+              color: isDark ? AppColors.primaryLight : AppColors.primary,
+            ),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                AppStrings.teacherGradeRangeLabel,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : AppColors.textDark,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: controller,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          textAlign: TextAlign.center,
+          decoration: InputDecoration(
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 8,
+              vertical: 10,
+            ),
+            filled: true,
+            fillColor: isDark
+                ? AppColors.darkInputBackground
+                : AppColors.inputBackground,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppDimensions.radiusM),
+              borderSide: BorderSide(
+                color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+              ),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppDimensions.radiusM),
+              borderSide: BorderSide(
+                color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+              ),
+            ),
+          ),
+          onChanged: (v) {
+            final n = double.tryParse(v.trim());
+            if (n != null) onChanged(n);
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _SurahPickerField extends StatelessWidget {
+  final String label;
+  final String value;
+  final List<String> options;
+  final ValueChanged<String> onChanged;
+
+  const _SurahPickerField({
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  Future<void> _openPicker(BuildContext context) async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => _SurahPickerSheet(
+        label: label,
+        initialValue: value,
+        options: options,
+      ),
+    );
+    if (selected != null) onChanged(selected);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final bg = isDark ? AppColors.darkInputBackground : AppColors.inputBackground;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.menu_book_outlined, size: 14, color: isDark ? AppColors.primaryLight : AppColors.primary),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: isDark ? Colors.white : AppColors.textDark),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        InkWell(
+          onTap: () => _openPicker(context),
+          borderRadius: BorderRadius.circular(AppDimensions.radiusM),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(AppDimensions.radiusM),
+              border: Border.all(color: borderColor),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: isDark ? Colors.white : AppColors.textDark, fontSize: 13),
+                  ),
+                ),
+                Icon(Icons.keyboard_arrow_down_rounded, color: isDark ? AppColors.primaryLight : AppColors.primary),
+              ],
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _SurahPickerSheet extends StatefulWidget {
+  final String label;
+  final String initialValue;
+  final List<String> options;
+  const _SurahPickerSheet({required this.label, required this.initialValue, required this.options});
+
+  @override
+  State<_SurahPickerSheet> createState() => _SurahPickerSheetState();
+}
+
+class _SurahPickerSheetState extends State<_SurahPickerSheet> {
+  late String _query;
+  late final TextEditingController _controller;
+  late double _sliderIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _query = '';
+    _controller = TextEditingController();
+    final idx = widget.options.indexOf(widget.initialValue);
+    _sliderIndex = (idx >= 0 ? idx : 0).toDouble();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final filtered = widget.options.where((s) => s.contains(_query.trim())).toList();
+    final max = (widget.options.length - 1).clamp(0, 100000).toDouble();
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.75,
+            child: Padding(
+              padding: const EdgeInsets.all(AppDimensions.p16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : AppColors.textDark)),
+                  const SizedBox(height: AppDimensions.p12),
+                  TextField(
+                    controller: _controller,
+                    decoration: InputDecoration(
+                      hintText: 'ابحث عن سورة...',
+                      prefixIcon: const Icon(Icons.search),
+                      filled: true,
+                      fillColor: isDark ? AppColors.darkInputBackground : AppColors.inputBackground,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusM)),
+                    ),
+                    onChanged: (v) => setState(() => _query = v),
+                  ),
+                  const SizedBox(height: AppDimensions.p12),
+                  Text('التنقل السريع', style: TextStyle(fontSize: 12, color: isDark ? AppColors.textMutedDark : AppColors.textMuted)),
+                  Slider(
+                    value: _sliderIndex.clamp(0, max),
+                    min: 0,
+                    max: max == 0 ? 1 : max,
+                    divisions: max == 0 ? 1 : max.toInt(),
+                    label: widget.options[_sliderIndex.round().clamp(0, widget.options.length - 1)],
+                    onChanged: (v) {
+                      setState(() {
+                        _sliderIndex = v;
+                        final name = widget.options[v.round().clamp(0, widget.options.length - 1)];
+                        _controller.text = name;
+                        _query = name;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: AppDimensions.p8),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) {
+                        final name = filtered[index];
+                        final selected = name == widget.initialValue;
+                        return ListTile(
+                          title: Text(name),
+                          trailing: selected ? Icon(Icons.check, color: isDark ? AppColors.primaryLight : AppColors.primary) : null,
+                          onTap: () => Navigator.of(context).pop(name),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

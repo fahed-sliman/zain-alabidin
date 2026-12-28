@@ -9,6 +9,7 @@ import '../../../cubits/teacher/teacher_profile_cubit.dart';
 import '../../profile/widgets/theme_toggle_tile.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_confirm_dialog.dart';
+import '../../shared/widgets/app_info_row.dart';
 import '../../shared/widgets/app_menu_tile.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../../shared/widgets/app_section_title.dart';
@@ -53,20 +54,19 @@ class TeacherProfileScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           AppStrings.accountInfo,
                           style: TextStyle(
-                            color: AppColors.primary,
+                            color: isDark ? AppColors.accentGold : AppColors.primary,
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.5,
                           ),
                         ),
                         const SizedBox(height: AppDimensions.p14),
-                        _ProfileInfoRow(
+                        AppInfoRow(
                           label: AppStrings.teacherRoleLabel,
                           value: teacherName,
-                          isDark: isDark,
                         ),
                         const SizedBox(height: AppDimensions.p12),
                         Divider(
@@ -76,10 +76,9 @@ class TeacherProfileScreen extends StatelessWidget {
                               : AppColors.lightBorder,
                         ),
                         const SizedBox(height: AppDimensions.p12),
-                        _ProfileInfoRow(
+                        AppInfoRow(
                           label: AppStrings.emailLabel,
                           value: teacherEmail,
-                          isDark: isDark,
                         ),
                         const SizedBox(height: AppDimensions.p12),
                         Divider(
@@ -89,12 +88,11 @@ class TeacherProfileScreen extends StatelessWidget {
                               : AppColors.lightBorder,
                         ),
                         const SizedBox(height: AppDimensions.p12),
-                        _ProfileInfoRow(
+                        AppInfoRow(
                           label: AppStrings.registrationDate,
                           value: (state.profile?.dateOfJoin ?? '').trim().isNotEmpty
                               ? state.profile!.dateOfJoin
                               : '-',
-                          isDark: isDark,
                         ),
                       ],
                     ),
@@ -147,60 +145,13 @@ class TeacherProfileScreen extends StatelessWidget {
       confirmLabel: AppStrings.logout,
     );
     if (confirmed && context.mounted) {
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => const PopScope(
-          canPop: false,
-          child: Center(child: CircularProgressIndicator()),
-        ),
+      final cubit = context.read<TeacherProfileCubit>();
+      await runWithLoadingDialog(
+        context,
+        action: cubit.logout,
+        message: 'جاري تسجيل الخروج...',
       );
-      await context.read<TeacherProfileCubit>().logout();
     }
   }
 }
 
-class _ProfileInfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final bool isDark;
-
-  const _ProfileInfoRow({
-    required this.label,
-    required this.value,
-    required this.isDark,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Flexible(
-          child: Text(
-            label,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white70 : AppColors.textSecondary,
-            ),
-          ),
-        ),
-        const SizedBox(width: AppDimensions.p8),
-        Flexible(
-          child: Text(
-            value,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.end,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : AppColors.textDark,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}

@@ -4,13 +4,16 @@ import '../../../app/injection.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/utils/initials.dart';
 import '../../../data/repositories/teacher/teacher_repository.dart';
 import '../../../models/teacher/teacher_attendance_record.dart';
+import '../../../models/teacher/teacher_student.dart';
 import '../../admin/shared/widgets/admin_avatar.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_empty_state.dart';
 import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class TeacherSessionAttendanceScreen extends StatefulWidget {
   final String sessionId;
@@ -43,10 +46,12 @@ class _TeacherSessionAttendanceScreenState
     setState(() => _isLoading = true);
     try {
       final repo = getIt<TeacherRepository>();
-      final members = await repo.fetchHalaqahStudents(widget.circleId);
-      final attendanceRecords = await repo.fetchSessionAttendance(
-        widget.sessionId,
-      );
+      final results = await Future.wait<dynamic>([
+        repo.fetchHalaqahStudents(widget.circleId),
+        repo.fetchSessionAttendance(widget.sessionId),
+      ]);
+      final members = results[0] as List<TeacherStudent>;
+      final attendanceRecords = results[1] as List<TeacherAttendanceRecord>;
       if (!mounted) return;
       final byId = <String, TeacherAttendanceRecord>{
         for (final r in attendanceRecords) r.studentId: r,
@@ -69,9 +74,7 @@ class _TeacherSessionAttendanceScreenState
     } catch (_) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.errorOccurred)),
-      );
+      AppSnackbar.showError(context, AppStrings.errorOccurred);
     }
   }
 
@@ -90,15 +93,11 @@ class _TeacherSessionAttendanceScreenState
         _records,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.teacherSavedSuccess)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.teacherSavedSuccess);
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
+      AppSnackbar.showError(context, e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -135,9 +134,7 @@ class _TeacherSessionAttendanceScreenState
                       child: Row(
                         children: [
                           AdminAvatar(
-                            initials: record.studentName.isNotEmpty
-                                ? record.studentName.substring(0, 1)
-                                : '?',
+                            initials: nameInitials(record.studentName),
                             imageUrl: record.imageUrl,
                           ),
                           const SizedBox(width: AppDimensions.p12),

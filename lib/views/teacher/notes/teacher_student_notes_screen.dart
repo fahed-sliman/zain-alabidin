@@ -11,8 +11,11 @@ import '../../../models/teacher/teacher_student_note.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_date_badge.dart';
 import '../../shared/widgets/app_empty_state.dart';
+import '../../shared/widgets/app_filter_chip.dart';
+import '../../shared/widgets/app_filters_row.dart';
 import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class TeacherStudentNotesScreen extends StatefulWidget {
   final String studentId;
@@ -128,16 +131,12 @@ class _TeacherStudentNotesScreenState extends State<TeacherStudentNotesScreen> {
   Future<void> _saveNote() async {
     final content = _noteController.text.trim();
     if (content.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('يرجى كتابة نص الملاحظة')));
+      AppSnackbar.showError(context, 'يرجى كتابة نص الملاحظة');
       return;
     }
     final sessionId = _selectedSessionId;
     if (sessionId == null || sessionId.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('لا توجد جلسة لإضافة الملاحظة')),
-      );
+      AppSnackbar.showError(context, 'لا توجد جلسة لإضافة الملاحظة');
       return;
     }
 
@@ -157,9 +156,7 @@ class _TeacherStudentNotesScreenState extends State<TeacherStudentNotesScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
+      AppSnackbar.showError(context, e.toString().replaceFirst('Exception: ', ''));
     }
   }
 
@@ -183,30 +180,31 @@ class _TeacherStudentNotesScreenState extends State<TeacherStudentNotesScreen> {
                   if (_sessions.isNotEmpty)
                     AppCard(
                       margin: const EdgeInsets.only(bottom: AppDimensions.p16),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppDimensions.p16,
-                        vertical: 4,
-                      ),
+                      padding: const EdgeInsets.all(AppDimensions.p12),
                       borderRadius: AppDimensions.radiusXL,
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          value: _selectedSessionId,
-                          isExpanded: true,
-                          items: _sessions
-                              .map(
-                                (s) => DropdownMenuItem<String>(
+                      child: AppFiltersRow(
+                        label: AppStrings.adminSessionDate,
+                        chips: [
+                          AppFilterDropdown<String>(
+                            label: _sessions
+                                .where((s) => s.id == _selectedSessionId)
+                                .map((s) => s.date)
+                                .cast<String?>()
+                                .firstWhere((_) => true, orElse: () => null) ??
+                                AppStrings.adminSessionDate,
+                            isSelected: _selectedSessionId != null,
+                            selectedValue: _selectedSessionId,
+                            options: [
+                              for (final s in _sessions)
+                                (
+                                  label:
+                                      '${AppStrings.adminSessionDate} ${s.date}',
                                   value: s.id,
-                                  child: Text(
-                                    '${AppStrings.adminSessionDate} ${s.date}',
-                                  ),
                                 ),
-                              )
-                              .toList(),
-                          onChanged: (value) {
-                            if (value == null) return;
-                            _loadNotes(value);
-                          },
-                        ),
+                            ],
+                            onSelected: _loadNotes,
+                          ),
+                        ],
                       ),
                     ),
                   AppCard(

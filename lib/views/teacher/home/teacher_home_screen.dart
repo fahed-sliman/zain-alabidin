@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../app/injection.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../cubits/teacher/teacher_home_cubit.dart';
+import '../../../data/repositories/notifications_repository.dart';
 import '../../../models/teacher/teacher_halaqah.dart';
 import '../../shared/widgets/app_empty_state.dart';
 import '../../shared/widgets/app_error_state.dart';
@@ -15,8 +17,32 @@ import '../halaqat/teacher_halaqah_manage_screen.dart';
 import '../notifications/teacher_notifications_screen.dart';
 import 'widgets/teacher_halaqah_card.dart';
 
-class TeacherHomeScreen extends StatelessWidget {
+class TeacherHomeScreen extends StatefulWidget {
   const TeacherHomeScreen({super.key});
+
+  @override
+  State<TeacherHomeScreen> createState() => _TeacherHomeScreenState();
+}
+
+class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
+  int _unreadCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshUnreadCount();
+  }
+
+  Future<void> _refreshUnreadCount() async {
+    try {
+      final count = await getIt<NotificationsRepository>()
+          .fetchUnreadNotificationsCount();
+      if (!mounted) return;
+      setState(() => _unreadCount = count);
+    } catch (_) {
+      // Keep the header usable when the count endpoint is unavailable.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,47 +88,21 @@ class TeacherHomeScreen extends StatelessWidget {
                   ],
                 ),
                 actions: [
-                  Material(
-                    color: AppColors.circleBgColor,
-                    shape: const CircleBorder(),
-                    elevation: 2,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                const TeacherNotificationsScreen(),
-                          ),
-                        );
-                      },
-                      child: SizedBox(
-                        width: 36,
-                        height: 36,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            const Icon(
-                              Icons.notifications_none_rounded,
-                              color: AppColors.primary,
-                              size: 22,
-                            ),
-                            Positioned(
-                              top: 8,
-                              right: 8,
-                              child: Container(
-                                width: 8,
-                                height: 8,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.adminRed,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                            ),
-                          ],
+                  HeaderCircleButton(
+                    icon: Icons.notifications_none_rounded,
+                    showBadge: _unreadCount > 0,
+                    badgeCount: _unreadCount,
+                    onTap: () async {
+                      if (_unreadCount > 0) {
+                        setState(() => _unreadCount = 0);
+                      }
+                      await Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const TeacherNotificationsScreen(),
                         ),
-                      ),
-                    ),
+                      );
+                      if (mounted) _refreshUnreadCount();
+                    },
                   ),
                 ],
               ),
