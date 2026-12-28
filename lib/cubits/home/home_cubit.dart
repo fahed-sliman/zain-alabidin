@@ -44,7 +44,7 @@ class HomeCubit extends Cubit<HomeState> {
       final existingCached =
           (await _authService?.readStudentName())?.trim() ??
           (_storageService?.cachedStudentName ?? '').trim();
-      final useName = existingCached.isNotEmpty ? existingCached : name;
+      final useName = name.isNotEmpty ? name : existingCached;
       if (useName.isNotEmpty) {
         await _storageService?.setCachedStudentName(useName);
         await _authService?.writeStudentName(useName);

@@ -21,8 +21,8 @@ class HomeState extends Equatable {
   String get displayStudentName {
     final fromApi = dashboard.studentName.trim();
     final cached = cachedStudentName.trim();
-    if (cached.isNotEmpty) return cached;
-    return fromApi;
+    if (fromApi.isNotEmpty) return fromApi;
+    return cached;
   }
 
   HomeState copyWith({

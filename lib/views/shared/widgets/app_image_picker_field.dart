@@ -8,6 +8,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
+import 'app_snackbar.dart';
 
 /// Shared image picker field with pre-pick Arabic rationale dialog.
 ///
@@ -67,9 +68,7 @@ class AppImagePickerField extends StatelessWidget {
       final len = await file.length();
       if (len > maxBytes) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text(AppStrings.imageTooLarge)),
-          );
+          AppSnackbar.showError(context, AppStrings.imageTooLarge);
         }
         return null;
       }
@@ -77,9 +76,7 @@ class AppImagePickerField extends StatelessWidget {
     } catch (e) {
       debugPrint('[ImagePicker] pick failed: $e');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(AppStrings.pickImageError)),
-        );
+        AppSnackbar.showError(context, AppStrings.pickImageError);
       }
       return null;
     }

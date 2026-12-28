@@ -25,8 +25,6 @@ class RecitationScreen extends StatefulWidget {
 }
 
 class _RecitationScreenState extends State<RecitationScreen> {
-  late final List<({String label, String? value})> _dateOptions =
-      _buildDateOptions();
   List<CourseModel>? _cachedCourseSource;
   List<({String label, String? value})>? _cachedCourseOptions;
 
@@ -40,21 +38,41 @@ class _RecitationScreenState extends State<RecitationScreen> {
     if (!identical(_cachedCourseSource, state.courses) ||
         _cachedCourseOptions == null) {
       _cachedCourseSource = state.courses;
+      final enrolled = state.courses.where((c) => c.isEnrolled).toList();
       _cachedCourseOptions = <({String label, String? value})>[
         (label: AppStrings.allOption, value: null),
-        ...state.courses.map((course) => (label: course.name, value: course.id)),
+        ...enrolled.map((course) => (label: course.name, value: course.id)),
       ];
     }
     return _cachedCourseOptions!;
   }
 
-  static List<({String label, String? value})> _buildDateOptions() {
-    final now = DateTime.now();
+  String _isoFromDisplayDate(String raw) {
+    final value = raw.trim();
+    if (value.isEmpty) return '';
+    if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) return value;
+    final m = RegExp(r'^(\d{1,2})/(\d{1,2})/(\d{4})$').firstMatch(value);
+    if (m == null) return '';
+    final d = m.group(1)!.padLeft(2, '0');
+    final mo = m.group(2)!.padLeft(2, '0');
+    final y = m.group(3)!;
+    return '$y-$mo-$d';
+  }
+
+  List<({String label, String? value})> _dateOptionsFor(RecitationState state) {
     final today = todayIso();
+    final dates = <String>{};
+    for (final r in state.data.records) {
+      final iso = _isoFromDisplayDate(r.sessionDate);
+      if (iso.isNotEmpty) dates.add(iso);
+    }
+    if (state.selectedDate != null && state.selectedDate!.isNotEmpty) {
+      dates.add(state.selectedDate!);
+    }
+    final sorted = dates.toList()..sort((a, b) => b.compareTo(a));
     return [
       (label: AppStrings.allOption, value: null),
-      ...List.generate(7, (index) {
-        final iso = isoDate(now.subtract(Duration(days: index)));
+      ...sorted.map((iso) {
         final label = iso == today ? AppStrings.today : displayDate(iso);
         return (label: label, value: iso);
       }),
@@ -94,7 +112,7 @@ class _RecitationScreenState extends State<RecitationScreen> {
                         ? null
                         : displayDate(state.selectedDate),
                     courseOptions: _courseOptions(state),
-                    dateOptions: _dateOptions,
+                    dateOptions: _dateOptionsFor(state),
                     onCourseSelected: (choice) =>
                         context.read<RecitationCubit>().filterByCourse(choice),
                     onDateSelected: (iso) =>

@@ -40,4 +40,23 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       );
     }
   }
+
+  /// Clears unread badges immediately in memory, then persists server-side.
+  Future<void> markAllRead() async {
+    final cleared = state.notifications
+        .map(
+          (n) => n.isRead
+              ? n
+              : n.copyWith(isRead: true),
+        )
+        .toList();
+    if (cleared.isNotEmpty) {
+      emit(state.copyWith(notifications: cleared));
+    }
+    try {
+      await _notificationsRepository.markAllRead();
+    } catch (_) {
+      // Best-effort: local state is already cleared so UX stays responsive.
+    }
+  }
 }

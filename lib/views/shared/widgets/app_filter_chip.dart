@@ -82,6 +82,9 @@ class AppFilterDropdown<T> extends StatelessWidget {
   final bool isSelected;
   final List<({String label, T value})> options;
   final ValueChanged<T> onSelected;
+  final T? selectedValue;
+  final bool loading;
+  final String? emptyLabel;
 
   const AppFilterDropdown({
     super.key,
@@ -89,16 +92,71 @@ class AppFilterDropdown<T> extends StatelessWidget {
     required this.options,
     required this.onSelected,
     this.isSelected = false,
+    this.selectedValue,
+    this.loading = false,
+    this.emptyLabel,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final effectiveSelected = selectedValue;
+    final canSelect = !loading && options.isNotEmpty;
+    final items = canSelect
+        ? [
+            for (var i = 0; i < options.length; i++)
+              PopupMenuItem<int>(
+                value: i,
+                height: 40,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 240),
+                  child: Text(
+                    options[i].label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontFamily: 'Alexandria',
+                      fontWeight: effectiveSelected == null
+                          ? (options[i].label == label
+                              ? FontWeight.bold
+                              : FontWeight.w500)
+                          : (options[i].value == effectiveSelected
+                              ? FontWeight.bold
+                              : FontWeight.w500),
+                      color: (effectiveSelected == null
+                              ? options[i].label == label
+                              : options[i].value == effectiveSelected)
+                          ? (isDark ? AppColors.primaryLight : AppColors.primary)
+                          : (isDark ? AppColors.textLight : AppColors.textDark),
+                    ),
+                  ),
+                ),
+              ),
+          ]
+        : <PopupMenuEntry<int>>[
+            PopupMenuItem<int>(
+              enabled: false,
+              height: 40,
+              child: Text(
+                loading ? 'جارٍ التحميل...' : (emptyLabel ?? 'لا توجد خيارات'),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontFamily: 'Alexandria',
+                  color: isDark ? AppColors.textMutedDark : AppColors.textMuted,
+                ),
+              ),
+            ),
+          ];
 
     return PopupMenuButton<int>(
+      enabled: !loading,
+      tooltip: label,
+      useRootNavigator: false,
       position: PopupMenuPosition.under,
       color: isDark ? AppColors.darkCardBackground : Colors.white,
       elevation: 4,
+      constraints: const BoxConstraints(minWidth: 140, maxWidth: 280),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppDimensions.radiusM),
         side: BorderSide(
@@ -110,29 +168,8 @@ class AppFilterDropdown<T> extends StatelessWidget {
           onSelected(options[index].value);
         }
       },
-      itemBuilder: (context) => [
-        for (var i = 0; i < options.length; i++)
-          PopupMenuItem<int>(
-            value: i,
-            height: 40,
-            child: Text(
-              options[i].label,
-              style: TextStyle(
-                fontSize: 12,
-                fontFamily: 'Alexandria',
-                fontWeight: options[i].label == label
-                    ? FontWeight.bold
-                    : FontWeight.w500,
-                color: options[i].label == label
-                    ? (isDark ? AppColors.primaryLight : AppColors.primary)
-                    : (isDark ? AppColors.textLight : AppColors.textDark),
-              ),
-            ),
-          ),
-      ],
-      child: AbsorbPointer(
-        child: AppFilterChip(label: label, isSelected: isSelected),
-      ),
+      itemBuilder: (context) => items,
+      child: AppFilterChip(label: label, isSelected: isSelected),
     );
   }
 }

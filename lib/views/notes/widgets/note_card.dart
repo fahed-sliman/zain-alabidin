@@ -55,8 +55,7 @@ class NoteCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text.rich(
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        softWrap: true,
                         TextSpan(
                           children: [
                             TextSpan(

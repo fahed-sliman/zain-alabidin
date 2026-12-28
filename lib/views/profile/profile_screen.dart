@@ -109,15 +109,11 @@ class ProfileScreen extends StatelessWidget {
     );
 
     if (shouldLogout && context.mounted) {
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => const PopScope(
-          canPop: false,
-          child: Center(child: CircularProgressIndicator()),
-        ),
+      await runWithLoadingDialog(
+        context,
+        action: cubit.logout,
+        message: 'جاري تسجيل الخروج...',
       );
-      await cubit.logout();
     }
   }
 }
