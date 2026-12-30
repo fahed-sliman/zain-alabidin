@@ -176,5 +176,33 @@ void main() {
       expect(storage.isLoggedIn, isFalse);
       expect(storage.selectedChildId, isNull);
     });
+
+    test('clears cached names when a repository performs logout (D8)',
+        () async {
+      final storage = await createStorageService(
+        values: <String, Object>{
+          'is_logged_in': true,
+          'cached_admin_name': 'أ. محمد',
+          'cached_admin_email': 'admin@masjid.com',
+        },
+      );
+      final authService = FakeAuthService(token: 'token', role: 'admin');
+      final repository = FakeAuthRepository();
+      final cubit = AdminSettingsCubit(
+        authService: authService,
+        storageService: storage,
+        usersRepository: FakeUsersRepository(),
+        authRepository: repository,
+      );
+      addTearDown(cubit.close);
+
+      await cubit.logout();
+
+      expect(repository.didLogout, isTrue);
+      expect(cubit.state.status, AdminSettingsStatus.loggedOut);
+      expect(storage.isLoggedIn, isFalse);
+      expect(storage.cachedAdminName, isNull);
+      expect(storage.cachedAdminEmail, isNull);
+    });
   });
 }

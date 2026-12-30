@@ -106,12 +106,11 @@ class TeacherProfileCubit extends Cubit<TeacherProfileState> {
         await _authRepository.logout();
       } else {
         await _authService.clearSession();
-        await _storageService.clearSession();
       }
     } catch (_) {
       await _authService.clearSession();
-      await _storageService.clearSession();
     } finally {
+      await _storageService.clearSession();
       if (!isClosed) emit(state.copyWith(status: TeacherProfileStatus.loggedOut));
     }
   }

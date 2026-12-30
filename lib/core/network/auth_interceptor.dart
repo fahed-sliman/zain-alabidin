@@ -46,25 +46,26 @@ class AuthInterceptor extends Interceptor {
     handler.next(options);
   }
 
+  bool _hasAuthorizationHeader(RequestOptions options) {
+    return options.headers.entries.any(
+      (entry) =>
+          entry.key.toLowerCase() == 'authorization' &&
+          entry.value.toString().trim().isNotEmpty,
+    );
+  }
+
   @override
-  void onError(DioException err, ErrorInterceptorHandler handler) async {
+  void onError(DioException err, ErrorInterceptorHandler handler) {
     if (err.response?.statusCode == 401) {
-      if (_isPublicAuthRequest(err.requestOptions)) {
-        handler.next(err);
-        return;
-      }
-      final callback = onUnauthorized;
-      final hasToken = (await authService.readToken())?.trim().isNotEmpty ?? false;
-      if (callback != null && hasToken) {
-        // Fire and forget: the UI must not block on session teardown. The app
-        // callback clears both stores and navigates once for concurrent 401s.
-        callback(dioErrorToFailure(err));
-      } else if (!hasToken) {
-        // No active session: treat as a normal auth failure for the caller.
-      } else {
-        // A 401 cannot upload a token clear request; skip hooks and let the
-        // caller decide how to clear device tokens (see main.dart).
-        authService.clearSession(notify: false);
+      final options = err.requestOptions;
+      if (!_isPublicAuthRequest(options) && _hasAuthorizationHeader(options)) {
+        final callback = onUnauthorized;
+        if (callback != null) {
+          // Fire and forget: the UI must not block on session teardown. The
+          // app callback clears both stores and navigates once for concurrent
+          // 401s. Unauthenticated requests (login/OTP) never trigger it.
+          callback(dioErrorToFailure(err));
+        }
       }
     }
     handler.next(err);

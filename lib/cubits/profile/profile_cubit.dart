@@ -135,17 +135,18 @@ class ProfileCubit extends Cubit<ProfileState> {
   Future<void> logout() async {
     emit(state.copyWith(status: ProfileStatus.loggingOut, clearFailure: true));
     try {
-      // Best-effort server logout (clears FCM token) then local session clear.
+      // Best-effort server logout (clears FCM token).
       if (_authRepository != null) {
         await _authRepository.logout();
       } else {
-        await _storageService?.clearSession();
         await _authService?.clearSession();
       }
     } catch (_) {
-      await _storageService?.clearSession();
       await _authService?.clearSession();
     } finally {
+      // Always clear cached names/selected child, even after a successful
+      // repository logout (which only clears the secure token store).
+      await _storageService?.clearSession();
       emit(const ProfileState(status: ProfileStatus.loggedOut));
     }
   }

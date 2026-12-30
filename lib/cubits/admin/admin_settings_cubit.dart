@@ -189,12 +189,11 @@ class AdminSettingsCubit extends Cubit<AdminSettingsState> {
         await _authRepository.logout();
       } else {
         await _authService.clearSession();
-        await _storageService.clearSession();
       }
     } catch (_) {
       await _authService.clearSession();
-      await _storageService.clearSession();
     } finally {
+      await _storageService.clearSession();
       emit(state.copyWith(status: AdminSettingsStatus.loggedOut));
     }
   }
