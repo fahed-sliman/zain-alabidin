@@ -192,16 +192,34 @@ class _TeacherSessionRecitationScreenState
 
     var hasFailure = false;
     var savedCount = 0;
-    for (final record in updated.where((r) => r.recited)) {
-      try {
-        await getIt<TeacherRepository>().saveSessionRecitation(
-          circleId: widget.circleId,
-          sessionId: widget.sessionId,
-          records: [record],
-        );
-        savedCount++;
-      } catch (_) {
-        hasFailure = true;
+    var deletedCount = 0;
+    final nextRecords = <TeacherRecitationRecord>[];
+    final repo = getIt<TeacherRepository>();
+    for (final record in updated) {
+      if (record.recited) {
+        try {
+          await repo.saveSessionRecitation(
+            circleId: widget.circleId,
+            sessionId: widget.sessionId,
+            records: [record],
+          );
+          savedCount++;
+          nextRecords.add(record);
+        } catch (_) {
+          hasFailure = true;
+          nextRecords.add(record);
+        }
+      } else if (record.recitationId.trim().isNotEmpty) {
+        try {
+          await repo.deleteRecitation(record.recitationId);
+          deletedCount++;
+          nextRecords.add(record.copyWith(clearRecitationId: true));
+        } catch (_) {
+          hasFailure = true;
+          nextRecords.add(record);
+        }
+      } else {
+        nextRecords.add(record);
       }
     }
 
@@ -209,13 +227,13 @@ class _TeacherSessionRecitationScreenState
     if (!hasFailure) {
       AppSnackbar.showSuccess(context, AppStrings.teacherSavedSuccess);
       Navigator.of(context).pop(true);
-    } else {
-      AppSnackbar.showError(context, AppStrings.teacherRecitationSaveError);
-      if (savedCount > 0) {
-        setState(() {
-          _records = updated;
-        });
-      }
+      return;
+    }
+    AppSnackbar.showError(context, AppStrings.teacherRecitationSaveError);
+    if (savedCount > 0 || deletedCount > 0) {
+      setState(() {
+        _records = nextRecords;
+      });
     }
     if (mounted) setState(() => _isSaving = false);
   }

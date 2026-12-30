@@ -39,6 +39,7 @@ abstract class TeacherRepository {
     required String sessionId,
     required List<TeacherRecitationRecord> records,
   });
+  Future<void> deleteRecitation(String recitationId);
   Future<List<TeacherStudentNote>> fetchStudentNotes({
     required String studentId,
     required String sessionId,
@@ -343,9 +344,31 @@ class MockTeacherRepository implements TeacherRepository {
     required String sessionId,
     required List<TeacherRecitationRecord> records,
   }) async {
-    _recitationBySession[sessionId] = List<TeacherRecitationRecord>.from(
-      records,
+    final existing = _recitationBySession.putIfAbsent(
+      sessionId,
+      () => <TeacherRecitationRecord>[],
     );
+    for (final record in records) {
+      final index = existing.indexWhere(
+        (r) => r.studentId == record.studentId,
+      );
+      if (index >= 0) {
+        existing[index] = record;
+      } else {
+        existing.add(record);
+      }
+    }
+  }
+
+  @override
+  Future<void> deleteRecitation(String recitationId) async {
+    for (final records in _recitationBySession.values) {
+      final index = records.indexWhere((r) => r.recitationId == recitationId);
+      if (index >= 0) {
+        records.removeAt(index);
+        return;
+      }
+    }
   }
 
   @override

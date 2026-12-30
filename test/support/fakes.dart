@@ -715,6 +715,12 @@ class FakeAdminWriteRepository implements AdminWriteRepository {
   String? lastEndTime;
   String? lastNotes;
   List<int>? lastTeacherCircleIds;
+  String? lastStudentId;
+  String? lastStudentFirstName;
+  String? lastStudentLastName;
+  List<int>? lastQuranCircleIds;
+  List<int>? lastScientificCircleIds;
+  bool studentUpdateCalled = false;
 
   @override
   Future<AdminCourse> createCourse({
@@ -901,6 +907,12 @@ class FakeAdminWriteRepository implements AdminWriteRepository {
     bool clearImage = false,
   }) async {
     calls.add('updateStudent:$id');
+    studentUpdateCalled = true;
+    lastStudentId = id;
+    lastStudentFirstName = firstName;
+    lastStudentLastName = lastName;
+    lastQuranCircleIds = quranCircleIds;
+    lastScientificCircleIds = scientificCircleIds;
     if (error != null) throw error!;
     return <String, dynamic>{'id': id};
   }

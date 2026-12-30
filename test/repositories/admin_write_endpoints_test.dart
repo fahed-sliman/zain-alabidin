@@ -115,6 +115,25 @@ void main() {
   );
 
   test(
+    'student update omits untouched circle lists and sends explicit empty lists',
+    () async {
+      await repo.updateStudent('s1', firstName: 'أحمد');
+
+      expect(api.last.path, '/users/admin/students/s1');
+      expect(api.last.fields!.containsKey('quranCircleIds'), isFalse);
+      expect(api.last.fields!.containsKey('scientificCircleIds'), isFalse);
+
+      await repo.updateStudent(
+        's1',
+        quranCircleIds: const <int>[],
+        scientificCircleIds: const <int>[],
+      );
+      expect(api.last.fields!['quranCircleIds'], const <int>[]);
+      expect(api.last.fields!['scientificCircleIds'], const <int>[]);
+    },
+  );
+
+  test(
     'student create/update use multipart endpoints with array fields',
     () async {
       await repo.createStudent(

@@ -193,6 +193,7 @@ class ApiTeacherRepository implements TeacherRepository {
         'required_surah_name',
       ]);
       return TeacherRecitationRecord(
+        recitationId: jsonString(json, ['recitationId', 'recitation_id']),
         studentId: jsonString(json, ['studentId', 'student_id', 'id']),
         studentName: jsonString(json, ['studentName', 'student_name', 'name']),
         imageUrl: _readImage(json),
@@ -233,6 +234,7 @@ class ApiTeacherRepository implements TeacherRepository {
     required String sessionId,
     required List<TeacherRecitationRecord> records,
   }) async {
+    if (records.isEmpty) return;
     await api.post(
       AppEndpoints.recitationBulk(circleId, sessionId),
       data: {
@@ -252,6 +254,12 @@ class ApiTeacherRepository implements TeacherRepository {
             .toList(),
       },
     );
+  }
+
+  @override
+  Future<void> deleteRecitation(String recitationId) async {
+    if (recitationId.trim().isEmpty) return;
+    await api.delete(AppEndpoints.recitation(recitationId));
   }
 
   @override
@@ -308,24 +316,6 @@ class ApiTeacherRepository implements TeacherRepository {
     return _asList(data).whereType<Map>().map((e) => NotificationModel.fromJson(e.cast<String, dynamic>())).toList();
   }
 
-  _AyahRange _ayahRangeFromItems(dynamic items, {required int fallbackFrom, required int fallbackTo}) {
-    int from = fallbackFrom;
-    int to = fallbackTo;
-    int surahId = 0;
-    for (final item in _asList(items)) {
-      final m = _asMap(item);
-      final ayah = _asMap(m['ayah']);
-      final n = jsonInt(ayah, ['ayahNumber', 'ayah_number']);
-      final sid = jsonInt(ayah, ['surahId', 'surah_id']);
-      if (sid > 0 && surahId == 0) surahId = sid;
-      if (n > 0) {
-        from = from <= 0 ? n : (n < from ? n : from);
-        to = to <= 0 ? n : (n > to ? n : to);
-      }
-    }
-    return _AyahRange(from: from, to: to, surahId: surahId);
-  }
-
   String _readImage(Map<String, dynamic> json) {
     final direct = jsonString(json, ['image', 'imageUrl', 'image_url', 'avatar', 'avatarUrl', 'photo', 'photoUrl', 'profileImage']);
     if (direct.isNotEmpty) return direct;
@@ -350,11 +340,4 @@ class ApiTeacherRepository implements TeacherRepository {
     }
     return const [];
   }
-}
-
-class _AyahRange {
-  final int from;
-  final int to;
-  final int surahId;
-  const _AyahRange({required this.from, required this.to, required this.surahId});
 }
