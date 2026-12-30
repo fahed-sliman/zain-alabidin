@@ -30,7 +30,7 @@ class _AdminStudentRecitationScreenState
   bool _loading = true;
   String? _error;
   RecitationPageData _page = const RecitationPageData.empty();
-  String? _selectedSurah;
+  String? _selectedCourse;
   String? _selectedDate;
 
   @override
@@ -75,20 +75,21 @@ class _AdminStudentRecitationScreenState
     return options;
   }
 
-  List<({String label, String? value})> get _surahOptions {
+  List<({String label, String? value})> get _courseOptions {
     return [
       (label: AppStrings.allOption, value: null),
-      ..._page.surahNames.map((name) => (label: name, value: name)),
+      ..._page.courseNames.map((name) => (label: name, value: name)),
     ];
   }
 
   List<RecitationRecord> get _filtered {
     return _page.records.where((r) {
-      final bySurah = _selectedSurah == null || _selectedSurah == r.surahName;
+      final byCourse =
+          _selectedCourse == null || _selectedCourse == r.courseName;
       final byDate = _selectedDate == null ||
           _selectedDate!.isEmpty ||
           r.sessionDate.trim() == _selectedDate;
-      return bySurah && byDate;
+      return byCourse && byDate;
     }).toList();
   }
 
@@ -113,11 +114,11 @@ class _AdminStudentRecitationScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 RecitationFiltersRow(
-                  selectedCourse: _selectedSurah,
+                  selectedCourse: _selectedCourse,
                   selectedDate: _selectedDate,
-                  courseOptions: _surahOptions,
+                  courseOptions: _courseOptions,
                   dateOptions: _dateOptions,
-                  onCourseSelected: (value) => setState(() => _selectedSurah = value),
+                  onCourseSelected: (value) => setState(() => _selectedCourse = value),
                   onDateSelected: (value) => setState(() => _selectedDate = value),
                 ),
                 const SizedBox(height: AppDimensions.p16),

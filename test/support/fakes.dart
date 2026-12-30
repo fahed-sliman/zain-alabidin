@@ -413,6 +413,12 @@ class FakeNotificationsRepository implements NotificationsRepository {
     if (error != null) throw error!;
     return unreadCount;
   }
+
+  @override
+  Future<void> markAllRead() async {
+    if (error != null) throw error!;
+    unreadCount = 0;
+  }
 }
 
 class FakeNotesRepository implements NotesRepository {
@@ -899,39 +905,6 @@ class FakeAdminWriteRepository implements AdminWriteRepository {
     return <String, dynamic>{'id': id};
   }
 
-  @override
-  Future<void> createSession({
-    required String circleId,
-    required String startTime,
-    required String endTime,
-    String? notes,
-  }) async {
-    calls.add('createSession:$circleId');
-    lastStartTime = startTime;
-    lastEndTime = endTime;
-    lastNotes = notes;
-    if (error != null) throw error!;
-  }
-
-  @override
-  Future<void> deleteSession(String id) async {
-    calls.add('deleteSession:$id');
-    if (error != null) throw error!;
-  }
-
-  @override
-  Future<void> updateSession(
-    String id, {
-    String? notes,
-    String? startTime,
-    String? endTime,
-  }) async {
-    calls.add('updateSession:$id');
-    lastStartTime = startTime;
-    lastEndTime = endTime;
-    lastNotes = notes;
-    if (error != null) throw error!;
-  }
 
   @override
   Future<void> updateSessionAttendance(

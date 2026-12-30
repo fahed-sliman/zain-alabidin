@@ -133,7 +133,7 @@ void main() {
     expect(courseRepo.calls, 0);
   });
 
-  testWidgets('RecitationRecordCard places the date badge below the card content',
+  testWidgets('RecitationRecordCard places the date badge on the top row',
       (tester) async {
     usePhoneSurface(tester);
     const record = RecitationRecord(
@@ -152,11 +152,9 @@ void main() {
       ),
     );
 
-    final noteBottom = tester.getBottomLeft(
-      find.text(record.teacherNote!),
-    ).dy;
-    final badgeTop = tester.getTopLeft(find.byType(AppDateBadge)).dy;
-    expect(badgeTop, greaterThan(noteBottom));
+    final titleMid = tester.getCenter(find.text(record.surahName)).dy;
+    final badgeMid = tester.getCenter(find.byType(AppDateBadge)).dy;
+    expect((badgeMid - titleMid).abs(), lessThan(12));
   });
 
   testWidgets('NoteCard clamps long note content', (tester) async {

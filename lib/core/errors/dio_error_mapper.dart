@@ -18,10 +18,11 @@ Failure dioErrorToFailure(Object error) {
       return Failure(
         _serverMessage(error.response) ?? AppStrings.errorTimeout,
         statusCode: error.response?.statusCode,
+        isNetwork: true,
       );
 
     case DioExceptionType.connectionError:
-      return const Failure(AppStrings.errorNetwork);
+      return const Failure(AppStrings.errorNetwork, isNetwork: true);
 
     case DioExceptionType.badResponse:
       return _fromStatusCode(error.response);

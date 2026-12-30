@@ -6,6 +6,7 @@ import '../announcements/teacher_announcements_screen.dart';
 import '../home/teacher_home_screen.dart';
 import '../profile/teacher_profile_screen.dart';
 import '../shared/widgets/teacher_bottom_navigation.dart';
+import '../../shared/widgets/app_close_app_dialog.dart';
 
 class TeacherMainWrapperScreen extends StatefulWidget {
   const TeacherMainWrapperScreen({super.key});
@@ -58,7 +59,11 @@ class _TeacherMainWrapperScreenState extends State<TeacherMainWrapperScreen> {
       return;
     }
 
-    Navigator.of(context).pop();
+    _confirmCloseApp();
+  }
+
+  Future<void> _confirmCloseApp() async {
+    await showCloseAppConfirmDialog(context);
   }
 
   Navigator _tabNavigator(int index) {

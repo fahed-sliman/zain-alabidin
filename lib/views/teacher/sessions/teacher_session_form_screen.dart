@@ -65,6 +65,9 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
 
   late String _startTime;
   late String _endTime;
+  late final String _initialStartTime;
+  late final String _initialEndTime;
+  late final String _initialNotes;
   late final TextEditingController _notesController;
   bool _isSaving = false;
 
@@ -78,6 +81,9 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
     final end = _normalizeTime(existing?.endTime ?? '');
     _startTime = _timeOptions.contains(start) ? start : '10:00';
     _endTime = _timeOptions.contains(end) ? end : '12:00';
+    _initialStartTime = _startTime;
+    _initialEndTime = _endTime;
+    _initialNotes = (existing?.notes ?? '').trim();
     _notesController = TextEditingController(text: existing?.notes ?? '');
   }
 
@@ -89,10 +95,18 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
 
   Future<void> _save() async {
     if (_isSaving) return;
-    setState(() => _isSaving = true);
 
     final cubit = context.read<TeacherSessionsCubit>();
     final notes = _notesController.text.trim();
+    if (_isEdit &&
+        _startTime == _initialStartTime &&
+        _endTime == _initialEndTime &&
+        notes == _initialNotes) {
+      AppSnackbar.showInfo(context, AppStrings.adminNoChanges);
+      return;
+    }
+
+    setState(() => _isSaving = true);
     final startTime = _toApiTime(_startTime);
     final endTime = _toApiTime(_endTime);
 

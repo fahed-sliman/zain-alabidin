@@ -14,6 +14,7 @@ class TeacherRecitationRecord extends Equatable {
   final int homeworkToAyah;
   final String homeworkSurah;
   final String notes;
+  final bool recited;
 
   const TeacherRecitationRecord({
     required this.studentId,
@@ -29,6 +30,7 @@ class TeacherRecitationRecord extends Equatable {
     this.homeworkToAyah = 1,
     this.homeworkSurah = 'الفاتحة',
     this.notes = '',
+    this.recited = true,
   });
 
   TeacherRecitationRecord copyWith({
@@ -45,6 +47,7 @@ class TeacherRecitationRecord extends Equatable {
     int? homeworkToAyah,
     String? homeworkSurah,
     String? notes,
+    bool? recited,
   }) {
     return TeacherRecitationRecord(
       studentId: studentId ?? this.studentId,
@@ -60,6 +63,7 @@ class TeacherRecitationRecord extends Equatable {
       homeworkToAyah: homeworkToAyah ?? this.homeworkToAyah,
       homeworkSurah: homeworkSurah ?? this.homeworkSurah,
       notes: notes ?? this.notes,
+      recited: recited ?? this.recited,
     );
   }
 
@@ -78,5 +82,6 @@ class TeacherRecitationRecord extends Equatable {
     homeworkToAyah,
     homeworkSurah,
     notes,
+    recited,
   ];
 }

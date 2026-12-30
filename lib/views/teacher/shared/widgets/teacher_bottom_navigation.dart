@@ -83,7 +83,7 @@ class TeacherBottomNavigation extends StatelessWidget {
               final isSelected = currentIndex == index;
               final color = isSelected
                   ? AppColors.adminNavActive
-                  : AppColors.adminNavInactive;
+                  : (isDark ? AppColors.textMutedDark : AppColors.adminNavInactive);
 
               return Expanded(
                 child: InkWell(

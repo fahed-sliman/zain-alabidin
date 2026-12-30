@@ -2,21 +2,24 @@ import 'package:equatable/equatable.dart';
 
 import '../core/constants/app_assets.dart';
 import '../core/constants/app_strings.dart';
+import '../core/utils/initials.dart';
 import '../core/utils/json_reader.dart';
 import '../core/utils/surah_names.dart';
 import 'announcement_model.dart';
 import 'course_model.dart';
 
-/// `GET /users/student-dashboard` → `{studentName, latestRecitation, courses,
-/// announcements}`.
+/// `GET /users/student-dashboard` → `{studentName, image, latestRecitation,
+/// courses, announcements}`.
 class StudentDashboard extends Equatable {
   final String studentName;
+  final String imageUrl;
   final RecitationBrief latestRecitation;
   final List<CourseModel> courses;
   final List<AnnouncementModel> announcements;
 
   const StudentDashboard({
     this.studentName = '',
+    this.imageUrl = '',
     this.latestRecitation = const RecitationBrief.empty(),
     this.courses = const [],
     this.announcements = const [],
@@ -24,6 +27,7 @@ class StudentDashboard extends Equatable {
 
   const StudentDashboard.empty()
     : studentName = '',
+      imageUrl = '',
       latestRecitation = const RecitationBrief.empty(),
       courses = const [],
       announcements = const [];
@@ -31,6 +35,14 @@ class StudentDashboard extends Equatable {
   factory StudentDashboard.fromJson(Map<String, dynamic> json) {
     return StudentDashboard(
       studentName: jsonString(json, ['studentName', 'student_name', 'name']),
+      imageUrl: jsonString(json, [
+        'image',
+        'imageUrl',
+        'image_url',
+        'avatar',
+        'photo',
+        'imagePath',
+      ]),
       latestRecitation: RecitationBrief.fromJson(
         jsonObject(json, [
           'latestRecitation',
@@ -54,11 +66,14 @@ class StudentDashboard extends Equatable {
   Map<String, dynamic> toJson() {
     return {
       'studentName': studentName,
+      'imageUrl': imageUrl,
       'latestRecitation': latestRecitation.toJson(),
       'courses': courses.map((c) => c.toJson()).toList(),
       'announcements': announcements.map((a) => a.toJson()).toList(),
     };
   }
+
+  String get initials => nameInitials(studentName);
 
   String get avatarPath => AppAssets.childAvatar;
 
@@ -80,6 +95,7 @@ class StudentDashboard extends Equatable {
   @override
   List<Object?> get props => [
     studentName,
+    imageUrl,
     latestRecitation,
     courses,
     announcements,

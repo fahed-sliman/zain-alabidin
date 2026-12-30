@@ -148,6 +148,7 @@ class AdminCourseCard extends StatelessWidget {
       confirmLabel: AppStrings.adminActionDelete,
       cancelLabel: AppStrings.cancel,
       isDestructive: true,
+      icon: Icons.delete_outline_rounded,
     );
     if (confirmed != true || !context.mounted) return;
 

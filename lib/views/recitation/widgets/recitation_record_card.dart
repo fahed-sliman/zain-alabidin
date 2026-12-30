@@ -37,6 +37,10 @@ class RecitationRecordCard extends StatelessWidget {
                   ),
                 ),
               ),
+              if (record.date.isNotEmpty) ...[
+                const SizedBox(width: AppDimensions.p8),
+                AppDateBadge(date: record.date),
+              ],
             ],
           ),
           const SizedBox(height: AppDimensions.p10),
@@ -117,13 +121,6 @@ class RecitationRecordCard extends StatelessWidget {
                   ),
                 ],
               ),
-            ),
-          ],
-          if (record.date.isNotEmpty) ...[
-            const SizedBox(height: AppDimensions.p10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [AppDateBadge(date: record.date)],
             ),
           ],
         ],

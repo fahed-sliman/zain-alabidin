@@ -257,8 +257,6 @@ class AppStrings {
   static const String adminSettingsTitle = 'إعدادات الإدارة';
   static const String adminAbout = 'عن التطبيق';
   static const String adminAboutSubtitle = 'لوحة إدارة المسجد';
-  static const String appAboutDescription =
-      'تطبيق مسجدي يساعد أولياء الأمور والمعلمين والإدارة على متابعة الحلقات، الحضور، التسميع، والإعلانات بسهولة.';
   static const String adminAdd = 'إضافة';
   static const String adminComingSoon =
       'ستتوفر الإضافة بعد ربط الواجهة البرمجية';
@@ -481,6 +479,7 @@ class AppStrings {
   static const String teacherSaveEdits = 'حفظ التعديلات';
   static const String teacherExtraNotesHint = 'أضف أي ملاحظات إضافية هنا ...';
   static const String teacherNotesLabel = 'ملاحظات';
+  static const String teacherRecitedLabel = 'تم التسميع';
   static const String teacherRecordAttendance = 'تسجيل الحضور';
   static const String teacherSaveAttendance = 'حفظ الحضور';
   static const String teacherPresent = 'حاضر';

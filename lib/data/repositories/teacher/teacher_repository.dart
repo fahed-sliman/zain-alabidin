@@ -30,9 +30,10 @@ abstract class TeacherRepository {
     String sessionId,
     List<TeacherAttendanceRecord> records,
   );
-  Future<List<TeacherRecitationRecord>> fetchSessionRecitation(
-    String sessionId,
-  );
+  Future<List<TeacherRecitationRecord>> fetchSessionRecitation({
+    required String circleId,
+    required String sessionId,
+  });
   Future<void> saveSessionRecitation({
     required String circleId,
     required String sessionId,
@@ -318,9 +319,10 @@ class MockTeacherRepository implements TeacherRepository {
   }
 
   @override
-  Future<List<TeacherRecitationRecord>> fetchSessionRecitation(
-    String sessionId,
-  ) async {
+  Future<List<TeacherRecitationRecord>> fetchSessionRecitation({
+    required String circleId,
+    required String sessionId,
+  }) async {
     return _recitationBySession.putIfAbsent(
       sessionId,
       () => _students
@@ -328,6 +330,7 @@ class MockTeacherRepository implements TeacherRepository {
             (student) => TeacherRecitationRecord(
               studentId: student.id,
               studentName: student.name,
+              recited: true,
             ),
           )
           .toList(),

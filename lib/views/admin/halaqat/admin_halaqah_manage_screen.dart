@@ -103,17 +103,8 @@ class _AdminHalaqahManageViewState extends State<_AdminHalaqahManageView> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(AppDimensions.p16),
                   decoration: BoxDecoration(
-                    color: isDark ? AppColors.primaryDark : AppColors.primary,
+                    color: AppColors.primary,
                     borderRadius: BorderRadius.circular(AppDimensions.radiusXL),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: isDark ? 0.3 : 0.1,
-                        ),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
                   ),
                   child: Column(
                     children: [
@@ -135,7 +126,7 @@ class _AdminHalaqahManageViewState extends State<_AdminHalaqahManageView> {
                                 vertical: AppDimensions.p12,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.18),
+                                color: Colors.white.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(
                                   AppDimensions.radiusL,
                                 ),
@@ -170,7 +161,7 @@ class _AdminHalaqahManageViewState extends State<_AdminHalaqahManageView> {
                                 vertical: AppDimensions.p12,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.18),
+                                color: Colors.white.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(
                                   AppDimensions.radiusL,
                                 ),
@@ -214,9 +205,7 @@ class _AdminHalaqahManageViewState extends State<_AdminHalaqahManageView> {
                             );
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: isDark
-                                ? AppColors.darkCardBackground
-                                : Colors.white,
+                            backgroundColor: Colors.white,
                             foregroundColor: AppColors.accentGold,
                             elevation: 0,
                             shape: RoundedRectangleBorder(

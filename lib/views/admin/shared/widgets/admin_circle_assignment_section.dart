@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../shared/widgets/app_filter_chip.dart';
+import '../../../shared/widgets/app_filters_row.dart';
 import '../../../../models/admin/admin_halaqah.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -544,39 +546,20 @@ Future<void> showAdminCirclePicker({
                     ),
                     if (courseNames.length > 1) ...[
                       const SizedBox(height: AppDimensions.p12),
-                      Row(
-                        children: [
-                          Text(
-                            '${AppStrings.adminCourseFilterLabel}:',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: isDark
-                                  ? AppColors.textMutedDark
-                                  : AppColors.textMuted,
-                            ),
-                          ),
-                          const SizedBox(width: AppDimensions.p8),
-                          Expanded(
-                            child: DropdownButton<String>(
-                              isExpanded: true,
-                              value: selectedCourse,
-                              items: courseNames
-                                  .map(
-                                    (course) => DropdownMenuItem<String>(
-                                      value: course,
-                                      child: Text(
-                                        course,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (value) => setSheetState(() {
-                                selectedCourse = value ?? AppStrings.allOption;
-                              }),
-                            ),
+                      AppFiltersRow(
+                        label: '${AppStrings.adminCourseFilterLabel}:',
+                        chips: [
+                          AppFilterDropdown<String>(
+                            label: selectedCourse,
+                            isSelected: selectedCourse != AppStrings.allOption,
+                            selectedValue: selectedCourse,
+                            options: [
+                              for (final course in courseNames)
+                                (label: course, value: course),
+                            ],
+                            onSelected: (value) => setSheetState(() {
+                              selectedCourse = value;
+                            }),
                           ),
                         ],
                       ),

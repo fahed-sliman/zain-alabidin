@@ -7,7 +7,6 @@ import '../../core/constants/app_dimensions.dart';
 import '../../core/constants/app_strings.dart';
 import '../../cubits/profile/profile_cubit.dart';
 import '../../cubits/profile/profile_state.dart';
-import '../shared/widgets/app_card.dart';
 import '../shared/widgets/app_confirm_dialog.dart';
 import '../shared/widgets/app_menu_tile.dart';
 import '../shared/widgets/app_screen_scaffold.dart';
@@ -77,30 +76,16 @@ class ProfileScreen extends StatelessWidget {
                         : () => _confirmLogout(context),
                   ),
                   const SizedBox(height: AppDimensions.p24),
-                  AppCard(
-                    padding: const EdgeInsets.all(AppDimensions.p16),
-                    borderRadius: AppDimensions.radius2XL,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          AppStrings.adminAbout,
-                          style: TextStyle(
-                            color: isDark ? AppColors.accentGold : AppColors.primary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: AppDimensions.p8),
-                        Text(
-                          AppStrings.appAboutDescription,
-                          style: TextStyle(
-                            fontSize: 13,
-                            height: 1.7,
-                            color: isDark ? AppColors.textLight : AppColors.textDark,
-                          ),
-                        ),
-                      ],
+                  Center(
+                    child: Text(
+                      AppStrings.appName,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? AppColors.textMutedDark
+                            : AppColors.textMuted,
+                      ),
                     ),
                   ),
                 ],

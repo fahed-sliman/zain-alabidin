@@ -337,6 +337,8 @@ class _SessionCard extends StatelessWidget {
       title: AppStrings.adminActionDelete,
       message: AppStrings.teacherDeleteSessionConfirm,
       confirmLabel: AppStrings.adminActionDelete,
+      isDestructive: true,
+      icon: Icons.delete_outline_rounded,
     );
     if (confirmed && context.mounted) {
       await context.read<TeacherSessionsCubit>().deleteSession(session.id);

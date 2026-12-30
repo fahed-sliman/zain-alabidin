@@ -4,6 +4,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/grade_label.dart';
+import '../../../../core/utils/initials.dart';
 import '../../../../core/utils/surah_names.dart';
 import '../../../../models/admin/admin_session_recitation.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -46,9 +47,7 @@ class AdminSessionRecitationReadOnlyCard extends StatelessWidget {
             child: Row(
               children: [
                 AdminAvatar(
-                  initials: displayName.isNotEmpty
-                      ? displayName.substring(0, 1)
-                      : '?',
+                  initials: nameInitials(displayName),
                   imageUrl: record.imageUrl,
                 ),
                 const SizedBox(width: AppDimensions.p12),

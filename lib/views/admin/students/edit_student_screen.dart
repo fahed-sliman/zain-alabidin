@@ -53,9 +53,12 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
 
   bool _loadingCircles = true;
   bool _loadingInitial = true;
+  bool _detailsLoaded = false;
   String? _initialError;
   String? _circlesError;
   bool _circlesTouched = false;
+  bool _quranTouched = false;
+  bool _scientificTouched = false;
   List<AdminHalaqah> _quranOptions = const [];
   List<AdminHalaqah> _scientificOptions = const [];
   final Set<String> _selectedQuranIds = <String>{};
@@ -81,6 +84,7 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
   Future<void> _loadInitial() async {
     setState(() {
       _loadingInitial = true;
+      _detailsLoaded = false;
       _initialError = null;
     });
     try {
@@ -90,7 +94,9 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
       ]);
     } finally {
       if (mounted) {
-        _captureInitialValues();
+        if (_detailsLoaded && _initialError == null) {
+          _captureInitialValues();
+        }
         setState(() => _loadingInitial = false);
       }
     }
@@ -122,6 +128,9 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
     _initialActive = _isActive;
     _initialQuranIds = _parseIds(_selectedQuranIds).toSet();
     _initialScientificIds = _parseIds(_selectedScientificIds).toSet();
+    _circlesTouched = false;
+    _quranTouched = false;
+    _scientificTouched = false;
   }
 
   bool _sameDate(DateTime? a, DateTime? b) {
@@ -158,10 +167,14 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
   }
 
   Future<void> _loadStudentDetails() async {
-    if (!student.hasId) return;
+    if (!student.hasId) {
+      if (mounted) setState(() => _detailsLoaded = true);
+      return;
+    }
     try {
       final user = await getIt<UsersRepository>().fetchAdminStudent(student.id);
       if (!mounted) return;
+      _initialError = null;
       final circles = user.circles.isNotEmpty ? user.circles : student.circles;
       final merged = AdminStudent.fromUser(
         user,
@@ -212,12 +225,22 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
         if (user.email.isNotEmpty) {
           _guardianEmailController.text = user.email;
         }
+        _detailsLoaded = true;
       });
     } on AppException catch (e) {
-      // Keep values already supplied by the trusted list/detail context.
-      _initialError ??= e.failure.message;
+      if (mounted) {
+        setState(() {
+          _detailsLoaded = false;
+          _initialError = e.failure.message;
+        });
+      }
     } catch (_) {
-      _initialError ??= AppStrings.errorOccurred;
+      if (mounted) {
+        setState(() {
+          _detailsLoaded = false;
+          _initialError = AppStrings.errorOccurred;
+        });
+      }
     }
   }
 
@@ -314,6 +337,9 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
   }
 
   Future<void> _saveStudent() async {
+    if (_loadingInitial || !_detailsLoaded || _initialError != null) {
+      return;
+    }
     if (!student.hasId) {
       AppSnackbar.showError(context, AppStrings.adminMissingId);
       return;
@@ -356,8 +382,10 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
         parentName: guardianName.isEmpty ? null : guardianName,
         email: guardianEmail.isEmpty ? null : guardianEmail,
         isActive: _isActive,
-        quranCircleIds: _parseIds(_selectedQuranIds),
-        scientificCircleIds: _parseIds(_selectedScientificIds),
+        quranCircleIds:
+            _quranTouched ? _parseIds(_selectedQuranIds) : null,
+        scientificCircleIds:
+            _scientificTouched ? _parseIds(_selectedScientificIds) : null,
         imagePath: _imagePath,
         clearImage: _clearImage,
       );
@@ -376,6 +404,7 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
     required String title,
     required List<AdminHalaqah> options,
     required Set<String> selectedIds,
+    required bool isQuran,
   }) async {
     if (_isSaving) return;
     await showAdminCirclePicker(
@@ -387,6 +416,11 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
       onConfirm: (result) {
         setState(() {
           _circlesTouched = true;
+          if (isQuran) {
+            _quranTouched = true;
+          } else {
+            _scientificTouched = true;
+          }
           selectedIds
             ..clear()
             ..addAll(result);
@@ -404,7 +438,7 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
       onBack: () => Navigator.of(context).pop(),
       body: AppAsyncGate(
         isLoading: _loadingInitial,
-        hasData: !_loadingInitial,
+        hasData: !_loadingInitial && _detailsLoaded && _initialError == null,
         errorMessage: _initialError,
         onRetry: _loadInitial,
         child: SingleChildScrollView(
@@ -526,14 +560,21 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
                 title: AppStrings.adminSelectQuranCircle,
                 options: _quranOptions,
                 selectedIds: _selectedQuranIds,
+                isQuran: true,
               ),
               onAddScientific: () => _openCirclePicker(
                 title: AppStrings.adminSelectScientificCircle,
                 options: _scientificOptions,
                 selectedIds: _selectedScientificIds,
+                isQuran: false,
               ),
               onRemove: (selectedIds, id) => setState(() {
                 _circlesTouched = true;
+                if (identical(selectedIds, _selectedQuranIds)) {
+                  _quranTouched = true;
+                } else {
+                  _scientificTouched = true;
+                }
                 selectedIds.remove(id);
               }),
               disabled: _isSaving,
@@ -549,7 +590,12 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
                 child: AppButton(
                   label: AppStrings.adminActionSave,
                   icon: Icons.save_rounded,
-                  onPressed: _isSaving ? null : _saveStudent,
+                  onPressed: _isSaving ||
+                          _loadingInitial ||
+                          !_detailsLoaded ||
+                          _initialError != null
+                      ? null
+                      : _saveStudent,
                 ),
               ),
             ),

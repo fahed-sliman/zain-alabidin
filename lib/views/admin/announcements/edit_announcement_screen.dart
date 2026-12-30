@@ -112,6 +112,7 @@ class _AdminEditAnnouncementScreenState
       confirmLabel: AppStrings.adminActionDelete,
       cancelLabel: AppStrings.cancel,
       isDestructive: true,
+      icon: Icons.delete_outline_rounded,
     );
     if (!confirmed || !mounted) return;
     setState(() => _isSaving = true);

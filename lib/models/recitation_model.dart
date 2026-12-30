@@ -45,6 +45,7 @@ class RecitationSummary extends Equatable {
 /// One row from `GET /recitations/page`:
 /// `{surahName, fromAyah, toAyah, ayahsCount, notes, grade, sessionDate}`.
 class RecitationRecord extends Equatable {
+  final String courseName;
   final String surahName;
   final int fromAyah;
   final int toAyah;
@@ -54,6 +55,7 @@ class RecitationRecord extends Equatable {
   final String sessionDate;
 
   const RecitationRecord({
+    this.courseName = '',
     required this.surahName,
     this.fromAyah = 0,
     this.toAyah = 0,
@@ -65,6 +67,7 @@ class RecitationRecord extends Equatable {
 
   factory RecitationRecord.fromJson(Map<String, dynamic> json) {
     return RecitationRecord(
+      courseName: jsonString(json, ['courseName', 'course_name']),
       surahName: SurahNames.toArabic(
         jsonString(json, ['surahName', 'surah_name', 'name']),
       ),
@@ -83,6 +86,7 @@ class RecitationRecord extends Equatable {
 
   Map<String, dynamic> toJson() {
     return {
+      'courseName': courseName,
       'surahName': surahName,
       'fromAyah': fromAyah,
       'toAyah': toAyah,
@@ -112,6 +116,7 @@ class RecitationRecord extends Equatable {
 
   @override
   List<Object?> get props => [
+    courseName,
     surahName,
     fromAyah,
     toAyah,
@@ -151,6 +156,18 @@ class RecitationPageData extends Equatable {
       ...summary.toJson(),
       'recitations': records.map((e) => e.toJson()).toList(),
     };
+  }
+
+  /// Distinct course names for the client-side course filter.
+  List<String> get courseNames {
+    final names = <String>[];
+    for (final record in records) {
+      final n = record.courseName.trim();
+      if (n.isNotEmpty && !names.contains(n)) {
+        names.add(n);
+      }
+    }
+    return names;
   }
 
   /// Distinct surah names for the client-side name filter (D14).

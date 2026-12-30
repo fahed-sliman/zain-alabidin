@@ -137,6 +137,7 @@ class _AdminHalaqatView extends StatelessWidget {
                                 confirmLabel: AppStrings.adminActionDelete,
                                 cancelLabel: AppStrings.cancel,
                                 isDestructive: true,
+                                icon: Icons.delete_outline_rounded,
                               );
                               if (!confirmed || !context.mounted) return;
                               try {

@@ -146,6 +146,7 @@ class AdminHalaqahCard extends StatelessWidget {
       confirmLabel: AppStrings.adminActionDelete,
       cancelLabel: AppStrings.cancel,
       isDestructive: true,
+      icon: Icons.delete_outline_rounded,
     ).then((confirmed) async {
       if (!confirmed || !context.mounted) return;
       final onDelete = this.onDelete;

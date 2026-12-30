@@ -12,6 +12,42 @@ import '../../../shared/widgets/app_header_bar.dart';
 import '../../notifications/admin_notifications_screen.dart';
 import '../../settings/admin_settings_screen.dart';
 
+/// Shared unread count across all Admin tabs so clearing the badge on one tab
+/// immediately clears every Admin header and avoids 5 duplicate requests.
+class AdminUnreadBadge {
+  AdminUnreadBadge._();
+
+  static final ValueNotifier<int> count = ValueNotifier<int>(0);
+  static bool _inFlight = false;
+  static DateTime? _lastFetchedAt;
+
+  static void clear() {
+    count.value = 0;
+    _lastFetchedAt = DateTime.now();
+  }
+
+  static Future<void> refresh({bool force = false}) async {
+    if (_inFlight) return;
+    final last = _lastFetchedAt;
+    if (!force &&
+        last != null &&
+        DateTime.now().difference(last) < const Duration(seconds: 15)) {
+      return;
+    }
+    _inFlight = true;
+    try {
+      final unread = await getIt<NotificationsRepository>()
+          .fetchUnreadNotificationsCount();
+      count.value = unread;
+      _lastFetchedAt = DateTime.now();
+    } catch (_) {
+      // Keep the header usable when the count endpoint is unavailable.
+    } finally {
+      _inFlight = false;
+    }
+  }
+}
+
 class AdminSettingsAction extends StatefulWidget {
   const AdminSettingsAction({super.key});
 
@@ -20,23 +56,10 @@ class AdminSettingsAction extends StatefulWidget {
 }
 
 class _AdminSettingsActionState extends State<AdminSettingsAction> {
-  int _unreadCount = 0;
-
   @override
   void initState() {
     super.initState();
-    _refreshUnreadCount();
-  }
-
-  Future<void> _refreshUnreadCount() async {
-    try {
-      final count = await getIt<NotificationsRepository>()
-          .fetchUnreadNotificationsCount();
-      if (!mounted) return;
-      setState(() => _unreadCount = count);
-    } catch (_) {
-      // Keep the header usable when the count endpoint is unavailable.
-    }
+    AdminUnreadBadge.refresh();
   }
 
   @override
@@ -44,16 +67,23 @@ class _AdminSettingsActionState extends State<AdminSettingsAction> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        HeaderCircleButton(
-          icon: Icons.notifications_none_rounded,
-          showBadge: _unreadCount > 0,
-          onTap: () async {
-            await Navigator.of(context).push<dynamic>(
-              MaterialPageRoute<dynamic>(
-                builder: (_) => const AdminNotificationsScreen(),
-              ),
+        ValueListenableBuilder<int>(
+          valueListenable: AdminUnreadBadge.count,
+          builder: (context, unreadCount, _) {
+            return HeaderCircleButton(
+              icon: Icons.notifications_none_rounded,
+              showBadge: unreadCount > 0,
+              badgeCount: unreadCount,
+              onTap: () async {
+                AdminUnreadBadge.clear();
+                await Navigator.of(context).push<dynamic>(
+                  MaterialPageRoute<dynamic>(
+                    builder: (_) => const AdminNotificationsScreen(),
+                  ),
+                );
+                if (mounted) AdminUnreadBadge.refresh(force: true);
+              },
             );
-            if (mounted) _refreshUnreadCount();
           },
         ),
         const SizedBox(width: 8),

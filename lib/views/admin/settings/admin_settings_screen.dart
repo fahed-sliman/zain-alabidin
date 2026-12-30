@@ -61,32 +61,18 @@ class AdminSettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppDimensions.p12),
               const ThemeToggleTile(),
-              const SizedBox(height: AppDimensions.p16),
-              AppCard(
-                padding: const EdgeInsets.all(AppDimensions.p16),
-                borderRadius: AppDimensions.radius2XL,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      AppStrings.adminAbout,
-                      style: TextStyle(
-                        color: isDark ? AppColors.accentGold : AppColors.primary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: AppDimensions.p8),
-                    Text(
-                      AppStrings.appAboutDescription,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.7,
-                        color: isDark ? AppColors.textLight : AppColors.textDark,
-                      ),
-                    ),
-                  ],
-                ),
+              const SizedBox(height: AppDimensions.p12),
+              AppMenuTile(
+                icon: Icons.info_outline_rounded,
+                title: AppStrings.adminAbout,
+                subtitle: AppStrings.adminAboutSubtitle,
+                onTap: () {
+                  showAboutDialog(
+                    context: context,
+                    applicationName: AppStrings.appName,
+                    applicationVersion: '1.0.0',
+                  );
+                },
               ),
               const SizedBox(height: AppDimensions.p16),
               BlocBuilder<AdminSettingsCubit, AdminSettingsState>(

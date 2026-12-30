@@ -108,7 +108,10 @@ class _TeacherSessionRecitationScreenState
     });
     try {
       final repo = getIt<TeacherRepository>();
-      final records = await repo.fetchSessionRecitation(widget.sessionId);
+      final records = await repo.fetchSessionRecitation(
+        circleId: widget.circleId,
+        sessionId: widget.sessionId,
+      );
       final imageByStudentId = <String, String>{
         for (final r in records)
           if (r.studentId.trim().isNotEmpty && r.imageUrl.trim().isNotEmpty)
@@ -125,56 +128,8 @@ class _TeacherSessionRecitationScreenState
       } catch (_) {
         // Attendance is an optional image fallback.
       }
-
-      List<TeacherRecitationRecord> merged = records;
-      try {
-        final students = await repo.fetchHalaqahStudents(widget.circleId);
-        for (final s in students) {
-          final image = s.imageUrl.trim();
-          if (s.id.trim().isNotEmpty && image.isNotEmpty) {
-            imageByStudentId[s.id] = image;
-          }
-        }
-        if (students.isNotEmpty) {
-          final byId = <String, TeacherRecitationRecord>{
-            for (final r in records) r.studentId: r,
-          };
-          merged = students.map((s) {
-            final existing = byId[s.id];
-            if (existing != null) {
-              return existing.imageUrl.trim().isEmpty
-                  ? existing.copyWith(
-                      imageUrl: imageByStudentId[existing.studentId] ?? s.imageUrl,
-                    )
-                  : existing;
-            }
-            return TeacherRecitationRecord(
-              studentId: s.id,
-              studentName: s.name,
-              imageUrl: s.imageUrl,
-              surahId: 1,
-              fromAyah: 1,
-              toAyah: 1,
-              grade: 0,
-              maxGrade: 100,
-              requiredSurahId: 1,
-              homeworkFromAyah: 1,
-              homeworkToAyah: 1,
-              homeworkSurah: _surahNameFromId(1),
-            );
-          }).toList();
-          // include any recitation records not in student list
-          for (final r in records) {
-            if (!merged.any((m) => m.studentId == r.studentId)) {
-              merged.add(r);
-            }
-          }
-        }
-      } catch (_) {
-        // If students can't be loaded, still show existing recitation records.
-      }
       if (!mounted) return;
-      final normalized = merged.map((r) {
+      final normalized = records.map((r) {
         final max = SurahNames.ayahCountForSurahId(r.surahId);
         final hwMax = SurahNames.ayahCountForSurahId(r.requiredSurahId);
         final from = _clampAyah(r.fromAyah, r.surahId);
@@ -237,7 +192,7 @@ class _TeacherSessionRecitationScreenState
 
     var hasFailure = false;
     var savedCount = 0;
-    for (final record in updated) {
+    for (final record in updated.where((r) => r.recited)) {
       try {
         await getIt<TeacherRepository>().saveSessionRecitation(
           circleId: widget.circleId,
@@ -357,6 +312,33 @@ class _TeacherSessionRecitationScreenState
                                   : AppColors.lightBorder,
                             ),
                             const SizedBox(height: AppDimensions.p14),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    AppStrings.teacherRecitedLabel,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark ? Colors.white : AppColors.textDark,
+                                    ),
+                                  ),
+                                ),
+                                Switch.adaptive(
+                                  value: record.recited,
+                                  activeColor: AppColors.primary,
+                                  onChanged: (value) {
+                                    setState(() {
+                                      _records = _records.map((r) => r.studentId == record.studentId
+                                          ? r.copyWith(recited: value)
+                                          : r).toList();
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppDimensions.p14),
+                            if (record.recited) ...[
                             _SurahPickerField(
                               label: AppStrings.adminFromSurah,
                               value: reciteSurahName,
@@ -541,6 +523,7 @@ class _TeacherSessionRecitationScreenState
                                 ),
                               ),
                             ),
+                            ],
                           ],
                         ],
                       ),
@@ -593,7 +576,7 @@ class _AyahNumberField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
               Icons.format_list_numbered_rounded,
@@ -601,15 +584,16 @@ class _AyahNumberField extends StatelessWidget {
               color: isDark ? AppColors.primaryLight : AppColors.primary,
             ),
             const SizedBox(width: 4),
-            Flexible(
+            Expanded(
               child: Text(
                 '$label (1-$maxAyah)',
+                softWrap: true,
                 style: TextStyle(
                   fontSize: 11,
+                  height: 1.3,
                   fontWeight: FontWeight.bold,
                   color: isDark ? Colors.white : AppColors.textDark,
                 ),
-                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
@@ -665,7 +649,7 @@ class _GradeNumberField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
               Icons.star_rounded,
@@ -673,15 +657,16 @@ class _GradeNumberField extends StatelessWidget {
               color: isDark ? AppColors.primaryLight : AppColors.primary,
             ),
             const SizedBox(width: 4),
-            Flexible(
+            Expanded(
               child: Text(
                 AppStrings.teacherGradeRangeLabel,
+                softWrap: true,
                 style: TextStyle(
                   fontSize: 11,
+                  height: 1.3,
                   fontWeight: FontWeight.bold,
                   color: isDark ? Colors.white : AppColors.textDark,
                 ),
-                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],

@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../core/constants/app_strings.dart';
 import '../../core/utils/date_time_ext.dart';
+import '../../core/utils/initials.dart';
 import '../../core/utils/json_reader.dart';
 import '../user_summary.dart';
 
@@ -140,12 +141,7 @@ class AdminStudent extends Equatable {
         .toList();
   }
 
-  String get initials {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty || parts.first.isEmpty) return '?';
-    if (parts.length == 1) return parts.first.substring(0, 1);
-    return '${parts.first.substring(0, 1)}${parts[1].substring(0, 1)}';
-  }
+  String get initials => nameInitials(name);
 
   @override
   List<Object?> get props => [

@@ -45,19 +45,16 @@ class AppFilterChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 130),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                    color: isSelected
-                        ? Colors.white
-                        : (isDark ? AppColors.textLight : AppColors.textDark),
-                  ),
+              Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  color: isSelected
+                      ? Colors.white
+                      : (isDark ? AppColors.textLight : AppColors.textDark),
                 ),
               ),
               const SizedBox(width: AppDimensions.p4),
@@ -66,7 +63,9 @@ class AppFilterChip extends StatelessWidget {
                 size: 16,
                 color: isSelected
                     ? Colors.white
-                    : (isDark ? AppColors.textMutedDark : AppColors.textMuted),
+                    : (isDark
+                          ? AppColors.textMutedDark
+                          : AppColors.textMuted),
               ),
             ],
           ),
@@ -100,6 +99,7 @@ class AppFilterDropdown<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final maxMenuWidth = MediaQuery.sizeOf(context).width - 32;
     final effectiveSelected = selectedValue;
     final canSelect = !loading && options.isNotEmpty;
     final items = canSelect
@@ -108,28 +108,26 @@ class AppFilterDropdown<T> extends StatelessWidget {
               PopupMenuItem<int>(
                 value: i,
                 height: 40,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 240),
-                  child: Text(
-                    options[i].label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontFamily: 'Alexandria',
-                      fontWeight: effectiveSelected == null
-                          ? (options[i].label == label
-                              ? FontWeight.bold
-                              : FontWeight.w500)
-                          : (options[i].value == effectiveSelected
-                              ? FontWeight.bold
-                              : FontWeight.w500),
-                      color: (effectiveSelected == null
-                              ? options[i].label == label
-                              : options[i].value == effectiveSelected)
-                          ? (isDark ? AppColors.primaryLight : AppColors.primary)
-                          : (isDark ? AppColors.textLight : AppColors.textDark),
-                    ),
+                child: Text(
+                  options[i].label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontFamily: 'Alexandria',
+                    fontWeight: effectiveSelected == null
+                        ? (options[i].label == label
+                            ? FontWeight.bold
+                            : FontWeight.w500)
+                        : (options[i].value == effectiveSelected
+                            ? FontWeight.bold
+                            : FontWeight.w500),
+                    color: (effectiveSelected == null
+                            ? options[i].label == label
+                            : options[i].value == effectiveSelected)
+                        ? (isDark ? AppColors.primaryLight : AppColors.primary)
+                        : (isDark ? AppColors.textLight : AppColors.textDark),
                   ),
                 ),
               ),
@@ -156,7 +154,10 @@ class AppFilterDropdown<T> extends StatelessWidget {
       position: PopupMenuPosition.under,
       color: isDark ? AppColors.darkCardBackground : Colors.white,
       elevation: 4,
-      constraints: const BoxConstraints(minWidth: 140, maxWidth: 280),
+      constraints: BoxConstraints(
+        minWidth: 140,
+        maxWidth: maxMenuWidth < 140 ? 140 : maxMenuWidth,
+      ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppDimensions.radiusM),
         side: BorderSide(

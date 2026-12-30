@@ -25,11 +25,14 @@ class AppEndpoints {
   static String recitation(String id) => '/recitations/$id';
   static String recitationBulk(String circleId, String sessionId) =>
       '/recitations/circle/$circleId/session/$sessionId/bulk';
+  static String recitationSessionRoster(String circleId, String sessionId) =>
+      '/recitations/circle/$circleId/session/$sessionId/roster';
   static const String attendance = '/attendance';
   static const String studentNotifications = '/users/student-notifications';
   static const String fcmToken = '/users/fcm-token';
   static const String logout = '/users/logout';
   static const String unreadNotificationsCount = '/users/unread-notifications-count';
+  static const String markAllNotificationsRead = '/users/notifications/read-all';
   static const String parentNotes = '/parent-notes/student';
   static const String surahsProgress = '/recitations/surahs/progress';
 

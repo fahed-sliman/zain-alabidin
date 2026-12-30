@@ -2,6 +2,7 @@ import '../../../core/constants/app_endpoints.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/utils/date_time_ext.dart';
 import '../../../core/utils/json_reader.dart';
+import '../../../core/utils/surah_names.dart';
 import '../../../models/announcement_model.dart';
 import '../../../models/notification_model.dart';
 import '../../../models/teacher/teacher_attendance_record.dart';
@@ -168,48 +169,62 @@ class ApiTeacherRepository implements TeacherRepository {
   }
 
   @override
-  Future<List<TeacherRecitationRecord>> fetchSessionRecitation(String sessionId) async {
-    // The admin-scoped endpoint /recitations/session/{id}/admin returns 403 for teachers.
-    // Use the teacher-accessible list and filter by session id.
-    final data = await api.get(AppEndpoints.teacherRecitations);
-    final sessionIdStr = sessionId.toString();
-    return _asList(data).where((e) {
+  Future<List<TeacherRecitationRecord>> fetchSessionRecitation({
+    required String circleId,
+    required String sessionId,
+  }) async {
+    final data = await api.get(
+      AppEndpoints.recitationSessionRoster(circleId, sessionId),
+    );
+    return _asList(data).map((e) {
       final json = _asMap(e);
-      final session = _asMap(json['session']);
-      final sid = jsonString(json, ['sessionId', 'session_id'], fallback: jsonString(session, ['id']));
-      return sid == sessionIdStr;
-    }).map((e) {
-      final json = _asMap(e);
-      final student = _asMap(json['student']);
-      final requiredSurah = _asMap(json['requiredSurah']);
-      final first = jsonString(student, ['firstName', 'first_name']);
-      final last = jsonString(student, ['lastName', 'last_name']);
-      final name = '$first $last'.trim();
-      final gradeRaw = json['grade'];
-      final grade = gradeRaw is num ? gradeRaw.toInt() : int.tryParse(gradeRaw?.toString() ?? '') ?? 0;
-      final from = jsonInt(json, ['from', 'fromAyah'], fallback: 0);
-      final to = jsonInt(json, ['to', 'toAyah'], fallback: 0);
-      final ayahInfo = _ayahRangeFromItems(json['ayahs'], fallbackFrom: from, fallbackTo: to);
-      final requiredSurahId = jsonInt(json, ['requiredSurahId', 'required_surah_id'],
-          fallback: jsonInt(requiredSurah, ['id', 'number'], fallback: 1));
-      final requiredSurahName = jsonString(requiredSurah, ['name'],
-          fallback: jsonString(json, ['requiredSurahName', 'required_surah_name', 'homeworkSurah']));
+      final recited = jsonBool(
+        json,
+        ['recited', 'isRecited', 'is_recited'],
+        fallback: jsonInt(json, ['recitationId', 'recitation_id']) > 0,
+      );
+      final requiredSurahId = jsonInt(json, [
+        'requiredSurahId',
+        'required_surah_id',
+      ]);
+      final surahId = jsonInt(json, ['surahId', 'surah_id']);
+      final requiredSurahName = jsonString(json, [
+        'requiredSurahName',
+        'required_surah_name',
+      ]);
       return TeacherRecitationRecord(
-        studentId: jsonString(student, ['id'], fallback: jsonString(json, ['studentId', 'id'])),
-        studentName: name.isEmpty ? jsonString(json, ['name', 'studentName']) : name,
-        imageUrl: _readImage(student).isNotEmpty ? _readImage(student) : _readImage(json),
-        surahId: ayahInfo.surahId > 0 ? ayahInfo.surahId : requiredSurahId,
-        fromAyah: ayahInfo.from > 0 ? ayahInfo.from : (from > 0 ? from : 1),
-        toAyah: ayahInfo.to > 0 ? ayahInfo.to : (to > 0 ? to : 1),
-        grade: grade.clamp(0, 100),
+        studentId: jsonString(json, ['studentId', 'student_id', 'id']),
+        studentName: jsonString(json, ['studentName', 'student_name', 'name']),
+        imageUrl: _readImage(json),
+        surahId: surahId > 0 ? surahId : 1,
+        fromAyah: jsonInt(json, ['from', 'fromAyah'], fallback: 1),
+        toAyah: jsonInt(json, ['to', 'toAyah'], fallback: 1),
+        grade: (jsonInt(json, ['grade'], fallback: 0)).clamp(0, 100),
         maxGrade: 100,
         requiredSurahId: requiredSurahId > 0 ? requiredSurahId : 1,
-        homeworkFromAyah: jsonInt(json, ['requiredFrom', 'required_from', 'homeworkFromAyah'], fallback: 1),
-        homeworkToAyah: jsonInt(json, ['requiredTo', 'required_to', 'homeworkToAyah'], fallback: 1),
-        homeworkSurah: requiredSurahName.isNotEmpty ? requiredSurahName : 'الفاتحة',
+        homeworkFromAyah: jsonInt(json, [
+          'requiredFrom',
+          'required_from',
+          'homeworkFromAyah',
+        ], fallback: 1),
+        homeworkToAyah: jsonInt(json, [
+          'requiredTo',
+          'required_to',
+          'homeworkToAyah',
+        ], fallback: 1),
+        homeworkSurah: requiredSurahName.isNotEmpty
+            ? requiredSurahName
+            : _surahNameFromId(requiredSurahId > 0 ? requiredSurahId : 1),
         notes: jsonString(json, ['notes']),
+        recited: recited,
       );
     }).toList();
+  }
+
+  String _surahNameFromId(int id) {
+    const names = SurahNames.arabic;
+    if (id >= 1 && id <= names.length) return names[id - 1];
+    return names.first;
   }
 
   @override

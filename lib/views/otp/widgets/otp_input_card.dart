@@ -27,6 +27,10 @@ class _OtpInputCardState extends State<OtpInputCard> {
     OtpCubit.codeLength,
     (_) => FocusNode(),
   );
+  final List<FocusNode> _listenerNodes = List.generate(
+    OtpCubit.codeLength,
+    (_) => FocusNode(skipTraversal: true),
+  );
 
   void _onCodeChanged() {
     final code = _controllers.map((e) => e.text).join();
@@ -39,13 +43,14 @@ class _OtpInputCardState extends State<OtpInputCard> {
     // Paste / autofill: distribute up to 6 digits across boxes.
     if (digits.length > 1) {
       for (var i = 0; i < OtpCubit.codeLength; i++) {
-        _controllers[i].text = i < digits.length ? digits[i] : '';
+        final next = i < digits.length ? digits[i] : '';
+        _controllers[i].value = TextEditingValue(
+          text: next,
+          selection: TextSelection.collapsed(offset: next.length),
+        );
       }
       final last = (digits.length.clamp(1, OtpCubit.codeLength) - 1);
       _focusNodes[last].requestFocus();
-      _controllers[last].selection = TextSelection.collapsed(
-        offset: _controllers[last].text.length,
-      );
       _onCodeChanged();
       _submitIfComplete();
       return;
@@ -53,20 +58,35 @@ class _OtpInputCardState extends State<OtpInputCard> {
 
     final char = digits.isEmpty ? '' : digits.characters.last;
     if (_controllers[index].text != char) {
-      _controllers[index].text = char;
-      _controllers[index].selection =
-          TextSelection.collapsed(offset: char.length);
+      _controllers[index].value = TextEditingValue(
+        text: char,
+        selection: TextSelection.collapsed(offset: char.length),
+      );
     }
 
     if (char.isNotEmpty && index < OtpCubit.codeLength - 1) {
       _focusNodes[index + 1].requestFocus();
-    } else if (char.isEmpty && index > 0) {
-      // Backspace to previous box when current is cleared.
-      _controllers[index - 1].clear();
-      _focusNodes[index - 1].requestFocus();
     }
     _onCodeChanged();
     _submitIfComplete();
+  }
+
+  void _handleKeyEvent(int index, KeyEvent event) {
+    if (event is! KeyDownEvent) return;
+    if (event.logicalKey != LogicalKeyboardKey.backspace) return;
+
+    // Only move back when the current box is already empty; otherwise let
+    // the TextFormField clear the current box normally (no double-delete).
+    if (_controllers[index].text.isEmpty && index > 0) {
+      final prevIndex = index - 1;
+      _focusNodes[prevIndex].requestFocus();
+      _controllers[prevIndex].value = TextEditingValue(
+        text: _controllers[prevIndex].text,
+        selection: TextSelection.collapsed(
+          offset: _controllers[prevIndex].text.length,
+        ),
+      );
+    }
   }
 
   void _submitIfComplete() {
@@ -84,6 +104,9 @@ class _OtpInputCardState extends State<OtpInputCard> {
       controller.dispose();
     }
     for (final node in _focusNodes) {
+      node.dispose();
+    }
+    for (final node in _listenerNodes) {
       node.dispose();
     }
     super.dispose();
@@ -143,46 +166,51 @@ class _OtpInputCardState extends State<OtpInputCard> {
                 (index) => SizedBox(
                   width: 44,
                   height: 52,
-                  child: TextFormField(
-                    controller: _controllers[index],
-                    focusNode: _focusNodes[index],
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    autofillHints:
-                        index == 0 ? const [AutofillHints.oneTimeCode] : null,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : AppColors.textDark,
-                    ),
-                    inputFormatters: [
-                      LengthLimitingTextInputFormatter(6),
-                      FilteringTextInputFormatter.digitsOnly,
-                    ],
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: inputFillColor,
-                      contentPadding: EdgeInsets.zero,
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(
-                          AppDimensions.radiusM,
+                  child: KeyboardListener(
+                    focusNode: _listenerNodes[index],
+                    onKeyEvent: (event) => _handleKeyEvent(index, event),
+                    child: TextFormField(
+                      controller: _controllers[index],
+                      focusNode: _focusNodes[index],
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.ltr,
+                      autofillHints:
+                          index == 0 ? const [AutofillHints.oneTimeCode] : null,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : AppColors.textDark,
+                      ),
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(6),
+                        FilteringTextInputFormatter.digitsOnly,
+                      ],
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: inputFillColor,
+                        contentPadding: EdgeInsets.zero,
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppDimensions.radiusM,
+                          ),
+                          borderSide: BorderSide(
+                            color: inputBorderColor,
+                            width: 1.5,
+                          ),
                         ),
-                        borderSide: BorderSide(
-                          color: inputBorderColor,
-                          width: 1.5,
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppDimensions.radiusM,
+                          ),
+                          borderSide: const BorderSide(
+                            color: AppColors.primary,
+                            width: 2,
+                          ),
                         ),
                       ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(
-                          AppDimensions.radiusM,
-                        ),
-                        borderSide: const BorderSide(
-                          color: AppColors.primary,
-                          width: 2,
-                        ),
-                      ),
+                      onChanged: (value) => _handleChanged(index, value),
                     ),
-                    onChanged: (value) => _handleChanged(index, value),
                   ),
                 ),
               ),

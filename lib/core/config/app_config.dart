@@ -11,7 +11,7 @@ class AppConfig {
 
   /// Local dev fallback for Android emulator -> host machine.
   /// Real devices/staging/prod must pass `--dart-define=BASE_URL=...`.
-  static const String _debugBaseUrl = 'http://192.168.1.11:3000';
+  static const String _debugBaseUrl = 'https://zain-alabidin-app.onrender.com';
 
   static const String _envBaseUrl = String.fromEnvironment('BASE_URL');
 
