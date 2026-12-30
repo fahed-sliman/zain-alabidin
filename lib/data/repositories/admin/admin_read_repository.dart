@@ -44,44 +44,11 @@ class ApiAdminReadRepository implements AdminReadRepository {
   @override
   Future<List<AdminHalaqah>> fetchHalaqat(String courseId) async {
     final normalizedCourseId = courseId.trim();
-    List<AdminHalaqah> primary = const <AdminHalaqah>[];
-    try {
-      final data = await api.get(AppEndpoints.adminCourseHalaqat(normalizedCourseId));
-      primary = _parseHalaqat(data, fallbackCourseId: normalizedCourseId);
-    } catch (_) {
-      // Fall back to the generic circles list below.
-    }
-    if (primary.isNotEmpty) return primary;
-
-    try {
-      final data = await api.get(
-        AppEndpoints.quranCircles,
-        queryParameters: normalizedCourseId.isEmpty
-            ? null
-            : {'courseId': normalizedCourseId},
-      );
-      final circles = _parseHalaqat(data, fallbackCourseId: normalizedCourseId);
-      final filtered = circles
-          .where((halaqah) =>
-              normalizedCourseId.isEmpty ||
-              halaqah.courseId.trim().isEmpty ||
-              halaqah.courseId.trim() == normalizedCourseId)
-          .toList();
-      if (filtered.isNotEmpty) return filtered;
-      if (normalizedCourseId.isEmpty && circles.isNotEmpty) return circles;
-    } catch (_) {}
-
-    // Last attempt: fetch all circles without query then filter.
-    try {
-      final allData = await api.get(AppEndpoints.quranCircles);
-      final all = _parseHalaqat(allData, fallbackCourseId: normalizedCourseId);
-      final allFiltered = normalizedCourseId.isEmpty
-          ? all
-          : all.where((h) => h.courseId.trim() == normalizedCourseId || h.courseId.trim().isEmpty).toList();
-      if (allFiltered.isNotEmpty) return allFiltered;
-      return all;
-    } catch (_) {}
-    return primary;
+    if (normalizedCourseId.isEmpty) return const <AdminHalaqah>[];
+    final data = await api.get(
+      AppEndpoints.adminCourseHalaqat(normalizedCourseId),
+    );
+    return _parseHalaqat(data, fallbackCourseId: normalizedCourseId);
   }
 
   List<AdminHalaqah> _parseHalaqat(dynamic data, {String fallbackCourseId = ''}) {

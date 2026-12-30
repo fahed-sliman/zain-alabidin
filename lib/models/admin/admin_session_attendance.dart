@@ -1,19 +1,26 @@
 import 'package:equatable/equatable.dart';
 
 import '../../core/utils/json_reader.dart';
+import '../attendance_model.dart';
 
 class AdminSessionAttendanceRecord extends Equatable {
   final String studentId;
   final String studentName;
   final String imageUrl;
-  final bool isPresent;
+  final AttendanceKind status;
 
   const AdminSessionAttendanceRecord({
     required this.studentId,
     required this.studentName,
     this.imageUrl = '',
-    this.isPresent = true,
-  });
+    AttendanceKind? status,
+    bool? isPresent,
+  }) : status = status ??
+            (isPresent == false
+                ? AttendanceKind.absent
+                : AttendanceKind.present);
+
+  bool get isPresent => status != AttendanceKind.absent;
 
   factory AdminSessionAttendanceRecord.fromJson(Map<String, dynamic> json) {
     final student = jsonObject(json, ['student', 'user']);
@@ -35,15 +42,17 @@ class AdminSessionAttendanceRecord extends Equatable {
     final status = jsonString(source, ['status', 'attendanceStatus', 'attendance_status'])
         .toLowerCase()
         .trim();
-    final bool present;
+    final AttendanceKind kind;
     if (status.isNotEmpty) {
-      present = status == 'present' || status == 'late';
+      kind = attendanceKindFrom(status);
     } else {
-      present = jsonBool(
+      kind = jsonBool(
         source,
         ['isPresent', 'is_present', 'present'],
         fallback: true,
-      );
+      )
+          ? AttendanceKind.present
+          : AttendanceKind.absent;
     }
 
     return AdminSessionAttendanceRecord(
@@ -58,7 +67,7 @@ class AdminSessionAttendanceRecord extends Equatable {
         'imagePath',
         'image_path',
       ]),
-      isPresent: present,
+      status: kind,
     );
   }
 
@@ -67,7 +76,7 @@ class AdminSessionAttendanceRecord extends Equatable {
       'studentId': studentId,
       'studentName': studentName,
       'imageUrl': imageUrl,
-      'isPresent': isPresent,
+      'status': status.name,
     };
   }
 
@@ -75,16 +84,21 @@ class AdminSessionAttendanceRecord extends Equatable {
     String? studentId,
     String? studentName,
     String? imageUrl,
+    AttendanceKind? status,
     bool? isPresent,
   }) {
+    final nextStatus = status ??
+        (isPresent == null
+            ? this.status
+            : (isPresent ? AttendanceKind.present : AttendanceKind.absent));
     return AdminSessionAttendanceRecord(
       studentId: studentId ?? this.studentId,
       studentName: studentName ?? this.studentName,
       imageUrl: imageUrl ?? this.imageUrl,
-      isPresent: isPresent ?? this.isPresent,
+      status: nextStatus,
     );
   }
 
   @override
-  List<Object?> get props => [studentId, studentName, imageUrl, isPresent];
+  List<Object?> get props => [studentId, studentName, imageUrl, status];
 }

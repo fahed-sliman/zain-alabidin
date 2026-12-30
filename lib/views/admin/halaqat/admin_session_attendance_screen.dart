@@ -8,6 +8,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/utils/initials.dart';
 import '../../../data/repositories/admin/admin_sessions_repository.dart';
 import '../../../models/admin/admin_session_attendance.dart';
+import '../../../models/attendance_model.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_empty_state.dart';
 import '../../shared/widgets/app_error_state.dart';
@@ -92,7 +93,6 @@ class _AdminSessionAttendanceScreenState
               itemCount: _records.length,
               itemBuilder: (context, index) {
                 final record = _records[index];
-                final isPresent = record.isPresent;
                 final displayName = record.studentName.trim().isNotEmpty
                     ? record.studentName
                     : AppStrings.unknownStudent;
@@ -125,7 +125,7 @@ class _AdminSessionAttendanceScreenState
                       ),
                       const SizedBox(width: AppDimensions.p8),
                       _AttendanceStatusBadge(
-                        isPresent: isPresent,
+                        status: record.status,
                         isDark: isDark,
                       ),
                     ],
@@ -138,23 +138,34 @@ class _AdminSessionAttendanceScreenState
 }
 
 class _AttendanceStatusBadge extends StatelessWidget {
-  final bool isPresent;
+  final AttendanceKind status;
   final bool isDark;
 
-  const _AttendanceStatusBadge({required this.isPresent, required this.isDark});
+  const _AttendanceStatusBadge({required this.status, required this.isDark});
 
   @override
   Widget build(BuildContext context) {
-    final backgroundColor = isPresent
-        ? (isDark
+    final (backgroundColor, foregroundColor, label) = switch (status) {
+      AttendanceKind.present => (
+          isDark
               ? AppColors.activeGreenText.withValues(alpha: 0.18)
-              : AppColors.activeGreenBg)
-        : (isDark
+              : AppColors.activeGreenBg,
+          isDark ? AppColors.darkSuccessText : AppColors.activeGreenText,
+          AppStrings.present,
+        ),
+      AttendanceKind.absent => (
+          isDark
               ? AppColors.errorText.withValues(alpha: 0.18)
-              : AppColors.errorBgLight);
-    final foregroundColor = isPresent
-        ? (isDark ? AppColors.darkSuccessText : AppColors.activeGreenText)
-        : (isDark ? AppColors.darkErrorText : AppColors.errorText);
+              : AppColors.errorBgLight,
+          isDark ? AppColors.darkErrorText : AppColors.errorText,
+          AppStrings.absent,
+        ),
+      AttendanceKind.late => (
+          AppColors.adminGold.withValues(alpha: isDark ? 0.22 : 0.18),
+          isDark ? AppColors.accentGold : AppColors.adminGold,
+          AppStrings.late,
+        ),
+    };
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -166,7 +177,7 @@ class _AttendanceStatusBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppDimensions.radiusM),
       ),
       child: Text(
-        isPresent ? AppStrings.present : AppStrings.absent,
+        label,
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.bold,

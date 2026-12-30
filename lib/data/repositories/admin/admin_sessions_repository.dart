@@ -67,7 +67,7 @@ class ApiAdminSessionsRepository implements AdminSessionsRepository {
             .where((r) => r.studentId.trim().isNotEmpty)
             .map((r) => {
                   'studentId': int.tryParse(r.studentId) ?? r.studentId,
-                  'status': r.isPresent ? 'present' : 'absent',
+                  'status': r.status.name,
                 })
             .toList(),
       },

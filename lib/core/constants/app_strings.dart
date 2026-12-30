@@ -468,6 +468,8 @@ class AppStrings {
   static const String teacherQuranHalaqat = 'حلقات القرآن';
   static const String teacherScientificHalaqat = 'الحلقات العلمية';
   static const String teacherActiveStatus = 'نشط';
+  static const String adminTeacherCircleRemovalBlocked =
+      'لا يمكن إزالة حلقة مسندة للمعلم دون تعيين معلم بديل. يرجى تغيير معلم الحلقة من شاشة الحلقة.';
   static const String teacherPreviousCourseStatus = 'دورة سابقة';
   static const String teacherStudentsCountLabel = 'عدد الطلاب  :';
   static const String teacherTimingLabel = 'التوقيت :';
@@ -479,11 +481,14 @@ class AppStrings {
   static const String teacherSaveEdits = 'حفظ التعديلات';
   static const String teacherExtraNotesHint = 'أضف أي ملاحظات إضافية هنا ...';
   static const String teacherNotesLabel = 'ملاحظات';
+  static const String teacherInvalidTimeRange =
+      'وقت نهاية الجلسة يجب أن يكون بعد وقت البداية';
   static const String teacherRecitedLabel = 'تم التسميع';
   static const String teacherRecordAttendance = 'تسجيل الحضور';
   static const String teacherSaveAttendance = 'حفظ الحضور';
   static const String teacherPresent = 'حاضر';
   static const String teacherAbsent = 'غائب';
+  static const String teacherLate = 'متأخر';
   static const String teacherRecordRecitation = 'تسجيل التسميع';
   static const String teacherSaveRecitation = 'حفظ التسميع';
   static const String teacherGradeRangeLabel = '$adminGrade (0-10)';

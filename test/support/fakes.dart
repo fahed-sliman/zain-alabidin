@@ -720,6 +720,7 @@ class FakeAdminWriteRepository implements AdminWriteRepository {
   String? lastStudentLastName;
   List<int>? lastQuranCircleIds;
   List<int>? lastScientificCircleIds;
+  bool? lastCourseIsActive;
   bool studentUpdateCalled = false;
 
   @override
@@ -750,6 +751,7 @@ class FakeAdminWriteRepository implements AdminWriteRepository {
     bool? isActive,
   }) async {
     calls.add('updateCourse:$id');
+    lastCourseIsActive = isActive;
     if (error != null) throw error!;
     return AdminCourse(id: id, name: name ?? '');
   }

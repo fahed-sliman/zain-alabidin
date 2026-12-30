@@ -241,14 +241,10 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
         final courses = await getIt<AdminCoursesRepository>().fetchCourses();
         final results = await Future.wait(
           courses.map((course) async {
-            try {
-              final circles = await getIt<AdminReadRepository>().fetchHalaqat(
-                course.id,
-              );
-              return (course: course, circles: circles);
-            } catch (_) {
-              return (course: course, circles: const <AdminHalaqah>[]);
-            }
+            final circles = await getIt<AdminReadRepository>().fetchHalaqat(
+              course.id,
+            );
+            return (course: course, circles: circles);
           }),
         );
 
@@ -350,6 +346,23 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
     return ids.map((e) => int.tryParse(e.trim())).whereType<int>().toList();
   }
 
+  bool _isInitiallyAssigned(String id) =>
+      _initialQuranIds.contains(id) || _initialScientificIds.contains(id);
+
+  void _removeCircle(Set<String> selectedIds, String id) {
+    if (_isInitiallyAssigned(id)) {
+      AppSnackbar.showError(
+        context,
+        AppStrings.adminTeacherCircleRemovalBlocked,
+      );
+      return;
+    }
+    setState(() {
+      _selectionsTouched = true;
+      selectedIds.remove(id);
+    });
+  }
+
   Future<void> _pickCircles({
     required String title,
     required List<AdminHalaqah> options,
@@ -363,6 +376,16 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
       selectedIds: selectedIds,
       displayName: _displayCircleName,
       onConfirm: (result) {
+        final removedAssigned = selectedIds
+            .where((id) => _isInitiallyAssigned(id) && !result.contains(id))
+            .toList();
+        if (removedAssigned.isNotEmpty) {
+          AppSnackbar.showError(
+            context,
+            AppStrings.adminTeacherCircleRemovalBlocked,
+          );
+          return;
+        }
         _selectionsTouched = true;
         setState(() {
           selectedIds
@@ -519,10 +542,7 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
                 options: _scientificOptions,
                 selectedIds: _selectedScientificIds,
               ),
-              onRemove: (selectedIds, id) => setState(() {
-                _selectionsTouched = true;
-                selectedIds.remove(id);
-              }),
+              onRemove: _removeCircle,
               disabled: _isSaving,
             ),
             const SizedBox(height: AppDimensions.p24),

@@ -9,7 +9,6 @@ import '../../../cubits/teacher/teacher_sessions_cubit.dart';
 import '../../../models/teacher/teacher_session.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
-import '../../shared/widgets/app_filter_chip.dart';
 import '../../shared/widgets/app_snackbar.dart';
 
 class TeacherSessionFormScreen extends StatefulWidget {
@@ -30,18 +29,6 @@ class TeacherSessionFormScreen extends StatefulWidget {
 }
 
 class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
-  static const List<String> _timeOptions = [
-    '08:00',
-    '09:00',
-    '10:00',
-    '11:00',
-    '12:00',
-    '16:00',
-    '17:00',
-    '18:00',
-    '19:00',
-  ];
-
   String _normalizeTime(String value) {
     final v = value.trim();
     if (v.isEmpty) return v;
@@ -63,6 +50,39 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
     return v;
   }
 
+  TimeOfDay? _parseTimeOfDay(String value) {
+    final parts = _normalizeTime(value).split(':');
+    if (parts.length < 2) return null;
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null ||
+        minute == null ||
+        hour < 0 ||
+        hour > 23 ||
+        minute < 0 ||
+        minute > 59) {
+      return null;
+    }
+    return TimeOfDay(hour: hour, minute: minute);
+  }
+
+  String _formatTime(TimeOfDay value) {
+    return '${value.hour.toString().padLeft(2, '0')}:'
+        '${value.minute.toString().padLeft(2, '0')}';
+  }
+
+  int? _minutesOf(String value) {
+    final time = _parseTimeOfDay(value);
+    if (time == null) return null;
+    return time.hour * 60 + time.minute;
+  }
+
+  bool get _isTimeRangeValid {
+    final start = _minutesOf(_startTime);
+    final end = _minutesOf(_endTime);
+    return start != null && end != null && end > start;
+  }
+
   late String _startTime;
   late String _endTime;
   late final String _initialStartTime;
@@ -79,8 +99,10 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
     final existing = widget.existingSession;
     final start = _normalizeTime(existing?.startTime ?? '');
     final end = _normalizeTime(existing?.endTime ?? '');
-    _startTime = _timeOptions.contains(start) ? start : '10:00';
-    _endTime = _timeOptions.contains(end) ? end : '12:00';
+    // Keep any valid time stored by the backend instead of snapping it to a
+    // fixed list of preset values.
+    _startTime = start.isEmpty ? '10:00' : start;
+    _endTime = end.isEmpty ? '12:00' : end;
     _initialStartTime = _startTime;
     _initialEndTime = _endTime;
     _initialNotes = (existing?.notes ?? '').trim();
@@ -93,8 +115,35 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
     super.dispose();
   }
 
+  Future<void> _pickTime({required bool start}) async {
+    final current =
+        _parseTimeOfDay(start ? _startTime : _endTime) ??
+        const TimeOfDay(hour: 10, minute: 0);
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: current,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (!mounted || picked == null) return;
+    setState(() {
+      if (start) {
+        _startTime = _formatTime(picked);
+      } else {
+        _endTime = _formatTime(picked);
+      }
+    });
+  }
+
   Future<void> _save() async {
     if (_isSaving) return;
+
+    if (!_isTimeRangeValid) {
+      AppSnackbar.showError(context, AppStrings.teacherInvalidTimeRange);
+      return;
+    }
 
     final cubit = context.read<TeacherSessionsCubit>();
     final notes = _notesController.text.trim();
@@ -162,28 +211,35 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: _TimeDropdownField(
+                        child: _TimePickerField(
+                          key: const ValueKey('session-start-time'),
                           label: AppStrings.adminSessionStartTime,
                           value: _startTime,
-                          options: _timeOptions,
-                          onChanged: (v) {
-                            if (v != null) setState(() => _startTime = v);
-                          },
+                          onTap: () => _pickTime(start: true),
                         ),
                       ),
                       const SizedBox(width: AppDimensions.p12),
                       Expanded(
-                        child: _TimeDropdownField(
+                        child: _TimePickerField(
+                          key: const ValueKey('session-end-time'),
                           label: AppStrings.adminSessionEndTime,
                           value: _endTime,
-                          options: _timeOptions,
-                          onChanged: (v) {
-                            if (v != null) setState(() => _endTime = v);
-                          },
+                          onTap: () => _pickTime(start: false),
                         ),
                       ),
                     ],
                   ),
+                  if (!_isTimeRangeValid) ...[
+                    const SizedBox(height: AppDimensions.p8),
+                    Text(
+                      AppStrings.teacherInvalidTimeRange,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.adminRed,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: AppDimensions.p16),
                   Row(
                     children: [
@@ -275,17 +331,16 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
   }
 }
 
-class _TimeDropdownField extends StatelessWidget {
+class _TimePickerField extends StatelessWidget {
   final String label;
   final String value;
-  final List<String> options;
-  final ValueChanged<String?> onChanged;
+  final VoidCallback onTap;
 
-  const _TimeDropdownField({
+  const _TimePickerField({
+    super.key,
     required this.label,
     required this.value,
-    required this.options,
-    required this.onChanged,
+    required this.onTap,
   });
 
   @override
@@ -317,12 +372,50 @@ class _TimeDropdownField extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppDimensions.p8),
-        AppFilterDropdown<String>(
-          label: value,
-          isSelected: true,
-          selectedValue: value,
-          options: [for (final t in options) (label: t, value: t)],
-          onSelected: onChanged,
+        Material(
+          color: isDark
+              ? AppColors.darkInputBackground
+              : AppColors.inputBackground,
+          borderRadius: BorderRadius.circular(AppDimensions.radiusS),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppDimensions.radiusS),
+            child: Container(
+              height: 42,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.p12,
+              ),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppDimensions.radiusS),
+                border: Border.all(
+                  color: isDark
+                      ? AppColors.darkBorder
+                      : AppColors.lightBorder,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      value,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : AppColors.textDark,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.schedule_rounded,
+                    size: 18,
+                    color: isDark
+                        ? AppColors.textMutedDark
+                        : AppColors.textMuted,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ],
     );

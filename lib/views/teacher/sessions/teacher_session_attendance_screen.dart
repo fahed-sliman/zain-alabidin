@@ -6,6 +6,7 @@ import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/initials.dart';
 import '../../../data/repositories/teacher/teacher_repository.dart';
+import '../../../models/attendance_model.dart';
 import '../../../models/teacher/teacher_attendance_record.dart';
 import '../../../models/teacher/teacher_student.dart';
 import '../../admin/shared/widgets/admin_avatar.dart';
@@ -63,7 +64,7 @@ class _TeacherSessionAttendanceScreenState
               studentId: m.id,
               studentName: m.name,
               imageUrl: existing?.imageUrl.isNotEmpty == true ? existing!.imageUrl : m.imageUrl,
-              isPresent: existing?.isPresent ?? false,
+              status: existing?.status ?? AttendanceKind.absent,
             );
           })
           .toList();
@@ -78,9 +79,9 @@ class _TeacherSessionAttendanceScreenState
     }
   }
 
-  void _setStatus(int index, bool isPresent) {
+  void _setStatus(int index, AttendanceKind status) {
     setState(() {
-      _records[index] = _records[index].copyWith(isPresent: isPresent);
+      _records[index] = _records[index].copyWith(status: status);
     });
   }
 
@@ -132,6 +133,7 @@ class _TeacherSessionAttendanceScreenState
                       ),
                       borderRadius: AppDimensions.radiusXL,
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           AdminAvatar(
                             initials: nameInitials(record.studentName),
@@ -139,29 +141,58 @@ class _TeacherSessionAttendanceScreenState
                           ),
                           const SizedBox(width: AppDimensions.p12),
                           Expanded(
-                            child: Text(
-                              record.studentName,
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: isDark
-                                    ? Colors.white
-                                    : AppColors.textDark,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  record.studentName,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark
+                                        ? Colors.white
+                                        : AppColors.textDark,
+                                  ),
+                                ),
+                                const SizedBox(height: AppDimensions.p8),
+                                Wrap(
+                                  spacing: AppDimensions.p8,
+                                  runSpacing: AppDimensions.p4,
+                                  children: [
+                                    _AttendanceToggleChip(
+                                      label: AppStrings.teacherPresent,
+                                      selected: record.status ==
+                                          AttendanceKind.present,
+                                      activeColor: AppColors.adminGreen,
+                                      onTap: () => _setStatus(
+                                        index,
+                                        AttendanceKind.present,
+                                      ),
+                                    ),
+                                    _AttendanceToggleChip(
+                                      label: AppStrings.teacherAbsent,
+                                      selected:
+                                          record.status == AttendanceKind.absent,
+                                      activeColor: AppColors.adminRed,
+                                      onTap: () => _setStatus(
+                                        index,
+                                        AttendanceKind.absent,
+                                      ),
+                                    ),
+                                    _AttendanceToggleChip(
+                                      label: AppStrings.teacherLate,
+                                      selected:
+                                          record.status == AttendanceKind.late,
+                                      activeColor: AppColors.adminGold,
+                                      onTap: () => _setStatus(
+                                        index,
+                                        AttendanceKind.late,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
-                          ),
-                          _AttendanceToggleChip(
-                            label: AppStrings.teacherPresent,
-                            selected: record.isPresent,
-                            activeColor: AppColors.adminGreen,
-                            onTap: () => _setStatus(index, true),
-                          ),
-                          const SizedBox(width: AppDimensions.p8),
-                          _AttendanceToggleChip(
-                            label: AppStrings.teacherAbsent,
-                            selected: !record.isPresent,
-                            activeColor: AppColors.adminRed,
-                            onTap: () => _setStatus(index, false),
                           ),
                         ],
                       ),

@@ -5,6 +5,7 @@ import '../../../core/utils/json_reader.dart';
 import '../../../core/utils/surah_names.dart';
 import '../../../models/announcement_model.dart';
 import '../../../models/notification_model.dart';
+import '../../../models/attendance_model.dart';
 import '../../../models/teacher/teacher_attendance_record.dart';
 import '../../../models/teacher/teacher_halaqah.dart';
 import '../../../models/teacher/teacher_profile.dart';
@@ -145,12 +146,14 @@ class ApiTeacherRepository implements TeacherRepository {
       final first = jsonString(json, ['firstName', 'first_name']);
       final last = jsonString(json, ['lastName', 'last_name']);
       final name = '$first $last'.trim();
-      final status = jsonString(json, ['status']).toLowerCase();
+      final status = jsonString(json, ['status']).toLowerCase().trim();
       return TeacherAttendanceRecord(
         studentId: jsonString(json, ['studentId', 'id']),
         studentName: name.isEmpty ? jsonString(json, ['name', 'studentName']) : name,
         imageUrl: _readImage(json),
-        isPresent: status == 'present' || status == 'late',
+        status: status.isEmpty
+            ? AttendanceKind.absent
+            : attendanceKindFrom(status),
       );
     }).toList();
   }
@@ -162,7 +165,7 @@ class ApiTeacherRepository implements TeacherRepository {
           .where((r) => r.studentId.trim().isNotEmpty)
           .map((r) => {
                 'studentId': int.tryParse(r.studentId) ?? r.studentId,
-                'status': r.isPresent ? 'present' : 'absent',
+                'status': r.status.name,
               })
           .toList(),
     });

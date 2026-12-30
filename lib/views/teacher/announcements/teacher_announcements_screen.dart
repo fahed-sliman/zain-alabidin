@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../../../app/injection.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../data/repositories/teacher/teacher_repository.dart';
 import '../../../models/announcement_model.dart';
 import '../../announcements/announcement_detail_screen.dart';
 import '../../announcements/widgets/announcement_item_card.dart';
 import '../../shared/widgets/app_empty_state.dart';
+import '../../shared/widgets/app_error_state.dart';
 import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 
@@ -22,6 +24,7 @@ class TeacherAnnouncementsScreen extends StatefulWidget {
 class _TeacherAnnouncementsScreenState
     extends State<TeacherAnnouncementsScreen> {
   bool _isLoading = true;
+  String? _error;
   List<AnnouncementModel> _announcements = [];
 
   @override
@@ -31,13 +34,30 @@ class _TeacherAnnouncementsScreenState
   }
 
   Future<void> _load() async {
-    setState(() => _isLoading = true);
-    final items = await getIt<TeacherRepository>().fetchAnnouncements();
-    if (!mounted) return;
     setState(() {
-      _announcements = items;
-      _isLoading = false;
+      _isLoading = true;
+      _error = null;
     });
+    try {
+      final items = await getIt<TeacherRepository>().fetchAnnouncements();
+      if (!mounted) return;
+      setState(() {
+        _announcements = items;
+        _isLoading = false;
+      });
+    } on AppException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _error = error.failure.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _error = AppStrings.errorOccurred;
+      });
+    }
   }
 
   @override
@@ -49,6 +69,8 @@ class _TeacherAnnouncementsScreenState
       title: AppStrings.announcementsScreenTitle,
       body: _isLoading
           ? const AppLoading()
+          : _error != null
+          ? AppErrorState(message: _error!, onRetry: _load)
           : RefreshIndicator(
               onRefresh: _load,
               child: _announcements.isEmpty

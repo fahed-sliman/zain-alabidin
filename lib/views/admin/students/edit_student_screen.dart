@@ -253,14 +253,10 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
       final courses = await getIt<AdminCoursesRepository>().fetchCourses();
       final results = await Future.wait(
         courses.map((course) async {
-          try {
-            final circles = await getIt<AdminReadRepository>().fetchHalaqat(
-              course.id,
-            );
-            return (course: course, circles: circles);
-          } catch (_) {
-            return (course: course, circles: const <AdminHalaqah>[]);
-          }
+          final circles = await getIt<AdminReadRepository>().fetchHalaqat(
+            course.id,
+          );
+          return (course: course, circles: circles);
         }),
       );
 
