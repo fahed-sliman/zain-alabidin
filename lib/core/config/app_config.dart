@@ -56,8 +56,9 @@ class AppConfig {
     'Content-Type': 'application/json',
   };
 
-  /// Resolves backend-relative paths like `/uploads/...` against [baseUrl].
-  /// Absolute URLs, assets, and data/blob URIs are returned unchanged.
+  /// Resolves backend-relative paths like `/uploads/...` and signed
+  /// `/media/students/...` photo URLs against [baseUrl]. Absolute URLs, assets,
+  /// and data/blob URIs are returned unchanged.
   static String resolveUrl(String? value) {
     final raw = (value ?? '').trim();
     if (raw.isEmpty) return '';
