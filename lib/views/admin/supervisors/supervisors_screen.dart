@@ -13,7 +13,9 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_empty_state.dart';
+import '../../shared/widgets/app_load_more.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
+import '../shared/widgets/admin_search_field.dart';
 import '../shared/widgets/admin_settings_action.dart';
 import '../shared/widgets/admin_text_field.dart';
 import 'edit_supervisor_screen.dart';
@@ -82,7 +84,8 @@ class _AdminSupervisorsScreenState extends State<AdminSupervisorsScreen> {
         AdminListState<AdminSupervisor>
       >(
         builder: (context, state) {
-          final supervisors = state.items;
+          final cubit = context.read<AdminListCubit<AdminSupervisor>>();
+          final supervisors = cubit.visibleItems;
           final isLoading = (state.status == AdminListStatus.loading || state.status == AdminListStatus.initial) && supervisors.isEmpty;
           final hasData = supervisors.isNotEmpty || state.status == AdminListStatus.success;
 
@@ -127,6 +130,11 @@ class _AdminSupervisorsScreenState extends State<AdminSupervisorsScreen> {
               ),
               const SizedBox(height: AppDimensions.p20),
 
+              AdminSearchField(
+                hint: AppStrings.adminSearchSupervisors,
+                onChanged: (query) => cubit.search(query),
+              ),
+
               // Section Header
               Text(
                 AppStrings.adminAllSupervisors,
@@ -149,19 +157,26 @@ class _AdminSupervisorsScreenState extends State<AdminSupervisorsScreen> {
                         icon: Icons.admin_panel_settings_outlined,
                       )
                     : Column(
-                        children: supervisors.map((supervisor) {
-                          final openEditor = supervisor.hasId
-                              ? () async {
-                                  final updated = await Navigator.of(context).push<bool>(
-                                    MaterialPageRoute(builder: (_) => AdminEditSupervisorScreen(supervisor: supervisor)),
-                                  );
-                                  if (updated == true && context.mounted) {
-                                    context.read<AdminListCubit<AdminSupervisor>>().fetchItems();
+                        children: [
+                          ...supervisors.map((supervisor) {
+                            final openEditor = supervisor.hasId
+                                ? () async {
+                                    final updated = await Navigator.of(context).push<bool>(
+                                      MaterialPageRoute(builder: (_) => AdminEditSupervisorScreen(supervisor: supervisor)),
+                                    );
+                                    if (updated == true && context.mounted) {
+                                      context.read<AdminListCubit<AdminSupervisor>>().fetchItems();
+                                    }
                                   }
-                                }
-                              : null;
-                          return AdminSupervisorCard(supervisor: supervisor, onTap: openEditor, onEdit: openEditor);
-                        }).toList(),
+                                : null;
+                            return AdminSupervisorCard(supervisor: supervisor, onTap: openEditor, onEdit: openEditor);
+                          }),
+                          AppLoadMore(
+                            hasMore: state.hasMore,
+                            isLoading: state.isLoadingMore,
+                            onPressed: () => cubit.loadMore(),
+                          ),
+                        ],
                       ),
               ),
             ],

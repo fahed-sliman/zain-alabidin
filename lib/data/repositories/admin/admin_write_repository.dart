@@ -47,12 +47,12 @@ abstract class AdminWriteRepository {
   Future<AdminHalaqah> createCircle({
     required String courseId,
     required String name,
-    required String teacherName,
+    required int teacherId,
   });
   Future<AdminHalaqah> updateCircle(
     String id, {
     String? name,
-    String? teacherName,
+    int? teacherId,
   });
   Future<void> deleteCircle(String id);
 
@@ -194,11 +194,8 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
         MapEntry('attachments', await MultipartFile.fromFile(path)),
       );
     }
-    final response = await api.dio.post<dynamic>(
-      AppEndpoints.announcements,
-      data: form,
-    );
-    return _announcement(response.data);
+    final data = await api.postFormData(AppEndpoints.announcements, form);
+    return _announcement(data);
   }
 
   @override
@@ -225,12 +222,16 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
         MapEntry('attachments', await MultipartFile.fromFile(path)),
       );
     }
-    if (form.files.isEmpty && clearAttachments) {
-      trimmed['clearAttachments'] = true;
+    if (clearAttachments) {
+      if (form.files.isEmpty) {
+        trimmed['clearAttachments'] = true;
+      } else {
+        form.fields.add(const MapEntry('clearAttachments', 'true'));
+      }
     }
     final data = form.files.isEmpty
         ? await api.patch(AppEndpoints.announcement(id), data: trimmed)
-        : await api.patch(AppEndpoints.announcement(id), data: form);
+        : await api.patchFormData(AppEndpoints.announcement(id), form);
     return _announcement(data);
   }
 
@@ -242,11 +243,11 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
   Future<AdminHalaqah> createCircle({
     required String courseId,
     required String name,
-    required String teacherName,
+    required int teacherId,
   }) async {
     final data = await api.post(
       AppEndpoints.adminCreateCircle(courseId),
-      data: <String, dynamic>{'name': name, 'teacherName': teacherName},
+      data: <String, dynamic>{'name': name, 'teacherId': teacherId},
     );
     return _circle(data);
   }
@@ -255,11 +256,11 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
   Future<AdminHalaqah> updateCircle(
     String id, {
     String? name,
-    String? teacherName,
+    int? teacherId,
   }) async {
     final data = await api.patch(
       AppEndpoints.adminUpdateCircle(id),
-      data: _trim(<String, dynamic>{'name': name, 'teacherName': teacherName}),
+      data: _trim(<String, dynamic>{'name': name, 'teacherId': teacherId}),
     );
     return _circle(data);
   }

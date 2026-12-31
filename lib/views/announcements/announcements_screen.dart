@@ -7,6 +7,7 @@ import '../../cubits/announcements/announcements_state.dart';
 import '../../models/announcement_model.dart';
 import '../shared/widgets/app_empty_state.dart';
 import '../shared/widgets/app_error_state.dart';
+import '../shared/widgets/app_load_more.dart';
 import '../shared/widgets/app_loading.dart';
 import '../shared/widgets/app_screen_scaffold.dart';
 import 'announcement_detail_screen.dart';
@@ -63,6 +64,12 @@ class AnnouncementsScreen extends StatelessWidget {
                 ...pinned.map((a) => _buildCard(context, a)),
                 if (pinned.isNotEmpty) const SizedBox(height: AppDimensions.p24),
                 ...rest.map((a) => _buildCard(context, a)),
+                AppLoadMore(
+                  hasMore: state.hasMore,
+                  isLoading: state.isLoadingMore,
+                  onPressed: () =>
+                      context.read<AnnouncementsCubit>().loadMore(),
+                ),
               ],
             ),
           );

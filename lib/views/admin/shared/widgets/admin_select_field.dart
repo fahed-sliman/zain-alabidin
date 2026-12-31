@@ -8,6 +8,10 @@ class AdminSelectField extends StatelessWidget {
   final String label;
   final String value;
   final List<String> options;
+
+  /// Optional display labels keyed by option value. Values are still what is
+  /// emitted through [onChanged], so duplicate labels never collide.
+  final Map<String, String>? labels;
   final ValueChanged<String> onChanged;
 
   const AdminSelectField({
@@ -15,6 +19,7 @@ class AdminSelectField extends StatelessWidget {
     required this.label,
     required this.value,
     required this.options,
+    this.labels,
     required this.onChanged,
   });
 
@@ -22,6 +27,9 @@ class AdminSelectField extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final selected = options.contains(value) ? value : options.firstOrNull;
+    final selectedLabel = selected == null
+        ? label
+        : (labels?[selected] ?? selected);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -39,12 +47,12 @@ class AdminSelectField extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
           child: AppFilterDropdown<String>(
-            label: selected ?? label,
+            label: selectedLabel,
             isSelected: selected != null,
             selectedValue: selected,
             options: [
               for (final option in options)
-                (label: option, value: option),
+                (label: labels?[option] ?? option, value: option),
             ],
             onSelected: onChanged,
           ),

@@ -17,6 +17,7 @@ class AdminCourseCard extends StatelessWidget {
   final VoidCallback? onView;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onCourseDeleted;
 
   const AdminCourseCard({
     super.key,
@@ -24,6 +25,7 @@ class AdminCourseCard extends StatelessWidget {
     this.onView,
     this.onEdit,
     this.onDelete,
+    this.onCourseDeleted,
   });
 
   @override
@@ -156,6 +158,7 @@ class AdminCourseCard extends StatelessWidget {
       await getIt<AdminWriteRepository>().deleteCourse(course.id);
       if (!context.mounted) return;
       AppSnackbar.showSuccess(context, AppStrings.adminDeletedSuccess);
+      onCourseDeleted?.call();
     } on AppException catch (error) {
       if (!context.mounted) return;
       AppSnackbar.showError(context, error.failure.message);

@@ -25,11 +25,13 @@ class RecitationCubit extends Cubit<RecitationState> {
       var courses = state.courses;
       if (courses.isEmpty) {
         courses = await _coursesRepository.fetchCourses();
+        if (isClosed) return;
       }
       final data = await _recitationRepository.fetchPage(
         date: state.selectedDate,
         courseId: state.selectedCourseId,
       );
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: RecitationStatus.success,
@@ -38,6 +40,7 @@ class RecitationCubit extends Cubit<RecitationState> {
         ),
       );
     } on AppException catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: RecitationStatus.failure,
@@ -45,6 +48,7 @@ class RecitationCubit extends Cubit<RecitationState> {
         ),
       );
     } catch (_) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: RecitationStatus.failure,

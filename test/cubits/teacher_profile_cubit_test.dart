@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_masjid/cubits/teacher/teacher_profile_cubit.dart';
-import 'package:my_masjid/data/repositories/teacher/teacher_repository.dart';
 
 import '../support/fakes.dart';
 

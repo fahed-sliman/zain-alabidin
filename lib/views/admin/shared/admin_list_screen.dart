@@ -7,6 +7,7 @@ import '../../../core/constants/app_strings.dart';
 import '../../../cubits/admin/admin_list_cubit.dart';
 import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_empty_state.dart';
+import '../../shared/widgets/app_load_more.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import 'widgets/admin_search_field.dart';
 import 'widgets/admin_settings_action.dart';
@@ -82,7 +83,8 @@ class _AdminListScreenState<T> extends State<AdminListScreen<T>> {
             onRetry: () => context.read<AdminListCubit<T>>().fetchItems(),
             child: Builder(
               builder: (context) {
-                final items = state.filtered(widget.matches);
+                final cubit = context.read<AdminListCubit<T>>();
+                final items = cubit.visibleItems;
                 final isEmpty = items.isEmpty;
                 return Column(
                   children: [
@@ -124,8 +126,15 @@ class _AdminListScreenState<T> extends State<AdminListScreen<T>> {
                                 physics: const AlwaysScrollableScrollPhysics(
                                   parent: BouncingScrollPhysics(),
                                 ),
-                                itemCount: items.length,
+                                itemCount: items.length + 1,
                                 itemBuilder: (context, index) {
+                                  if (index == items.length) {
+                                    return AppLoadMore(
+                                      hasMore: state.hasMore,
+                                      isLoading: state.isLoadingMore,
+                                      onPressed: () => cubit.loadMore(),
+                                    );
+                                  }
                                   return widget.itemBuilder(context, items[index]);
                                 },
                               ),

@@ -94,7 +94,13 @@ abstract final class AppRouter {
           : arguments is Map
           ? arguments['message']?.toString()
           : null;
-      return LoginScreen(sessionExpiredMessage: message);
+      final initialEmail = arguments is Map
+          ? (arguments['email'] ?? '').toString()
+          : '';
+      return LoginScreen(
+        sessionExpiredMessage: message,
+        initialEmail: initialEmail,
+      );
     },
     AppRoutes.otpVerification: (context) {
       final args = ModalRoute.of(context)?.settings.arguments;
@@ -209,6 +215,14 @@ abstract final class AppRouter {
                 courseId: courseId,
                 circleId: circleId,
               ),
+              fetchPaged: ({page, limit, search, courseId, circleId}) =>
+                  getIt<AdminStudentsRepository>().fetchStudents(
+                courseId: courseId,
+                circleId: circleId,
+                page: page,
+                limit: limit,
+                search: search,
+              ),
               matches: (student, query) =>
                   student.name.toLowerCase().contains(query) ||
                   student.guardianName.toLowerCase().contains(query) ||
@@ -219,6 +233,12 @@ abstract final class AppRouter {
           BlocProvider(
             create: (_) => AdminListCubit<AdminTeacher>(
               fetch: () => getIt<AdminTeachersRepository>().fetchTeachers(),
+              fetchPaged: ({page, limit, search, courseId, circleId}) =>
+                  getIt<AdminTeachersRepository>().fetchTeachers(
+                page: page,
+                limit: limit,
+                search: search,
+              ),
               matches: (teacher, query) =>
                   teacher.name.toLowerCase().contains(query) ||
                   teacher.email.toLowerCase().contains(query) ||
@@ -229,6 +249,12 @@ abstract final class AppRouter {
             create: (_) => AdminListCubit<AdminSupervisor>(
               fetch: () =>
                   getIt<AdminSupervisorsRepository>().fetchSupervisors(),
+              fetchPaged: ({page, limit, search, courseId, circleId}) =>
+                  getIt<AdminSupervisorsRepository>().fetchSupervisors(
+                page: page,
+                limit: limit,
+                search: search,
+              ),
               matches: (supervisor, query) =>
                   supervisor.name.toLowerCase().contains(query) ||
                   supervisor.email.toLowerCase().contains(query) ||
@@ -239,6 +265,12 @@ abstract final class AppRouter {
             create: (_) => AdminListCubit<AdminAnnouncement>(
               fetch: () =>
                   getIt<AdminAnnouncementsRepository>().fetchAnnouncements(),
+              fetchPaged: ({page, limit, search, courseId, circleId}) =>
+                  getIt<AdminAnnouncementsRepository>().fetchAnnouncements(
+                page: page,
+                limit: limit,
+                search: search,
+              ),
               matches: (announcement, query) =>
                   announcement.title.toLowerCase().contains(query) ||
                   announcement.content.toLowerCase().contains(query) ||

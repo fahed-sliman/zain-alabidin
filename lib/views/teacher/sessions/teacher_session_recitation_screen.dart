@@ -4,6 +4,7 @@ import '../../../app/injection.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../core/utils/grade_label.dart';
 import '../../../core/utils/initials.dart';
 import '../../../core/utils/surah_names.dart';
@@ -160,7 +161,7 @@ class _TeacherSessionRecitationScreenState
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = e is AppException ? e.failure.message : AppStrings.errorOccurred;
         _isLoading = false;
       });
     }

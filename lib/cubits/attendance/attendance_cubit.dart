@@ -27,10 +27,12 @@ class AttendanceCubit extends Cubit<AttendanceState> {
       var courses = state.courses;
       if (courses.isEmpty) {
         courses = await _coursesRepository.fetchCourses();
+        if (isClosed) return;
       }
       final data = await _attendanceRepository.fetchAttendance(
         courseId: state.selectedCourseId,
       );
+      if (isClosed) return;
 
       emit(
         state.copyWith(
@@ -40,6 +42,7 @@ class AttendanceCubit extends Cubit<AttendanceState> {
         ),
       );
     } on AppException catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: AttendanceStatus.failure,
@@ -47,6 +50,7 @@ class AttendanceCubit extends Cubit<AttendanceState> {
         ),
       );
     } catch (_) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: AttendanceStatus.failure,

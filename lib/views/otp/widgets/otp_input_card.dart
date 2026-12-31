@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/utils/digits.dart';
+import '../../../app/app_router.dart';
 import '../../../cubits/otp/otp_cubit.dart';
 import '../../../cubits/otp/otp_state.dart';
 import '../../shared/widgets/app_button.dart';
@@ -38,7 +40,7 @@ class _OtpInputCardState extends State<OtpInputCard> {
   }
 
   void _handleChanged(int index, String value) {
-    final digits = value.replaceAll(RegExp(r'\D'), '');
+    final digits = normalizeDigitsOnly(value);
 
     // Paste / autofill: distribute up to 6 digits across boxes.
     if (digits.length > 1) {
@@ -184,7 +186,7 @@ class _OtpInputCardState extends State<OtpInputCard> {
                       ),
                       inputFormatters: [
                         LengthLimitingTextInputFormatter(6),
-                        FilteringTextInputFormatter.digitsOnly,
+                        DigitsOnlyInputFormatter(),
                       ],
                       decoration: InputDecoration(
                         filled: true,
@@ -287,6 +289,20 @@ class _OtpInputCardState extends State<OtpInputCard> {
                 onPressed: () => context.read<OtpCubit>().verifyOtp(),
               );
             },
+          ),
+
+          const SizedBox(height: AppDimensions.p12),
+
+          TextButton.icon(
+            key: const ValueKey('otp-change-email'),
+            onPressed: () {
+              Navigator.of(context).pushReplacementNamed(
+                AppRoutes.login,
+                arguments: {'email': widget.email},
+              );
+            },
+            icon: const Icon(Icons.edit_outlined, size: 16),
+            label: const Text(AppStrings.otpChangeEmail),
           ),
         ],
       ),

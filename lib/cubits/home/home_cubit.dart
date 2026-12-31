@@ -40,14 +40,17 @@ class HomeCubit extends Cubit<HomeState> {
 
     try {
       final dashboard = await _dashboardRepository.getStudentDashboard();
+      if (isClosed) return;
       final name = dashboard.studentName.trim();
       final existingCached =
           (await _authService?.readStudentName())?.trim() ??
           (_storageService?.cachedStudentName ?? '').trim();
+      if (isClosed) return;
       final useName = name.isNotEmpty ? name : existingCached;
       if (useName.isNotEmpty) {
         await _storageService?.setCachedStudentName(useName);
         await _authService?.writeStudentName(useName);
+        if (isClosed) return;
       }
       emit(
         state.copyWith(
@@ -59,6 +62,7 @@ class HomeCubit extends Cubit<HomeState> {
       );
     } on AppException catch (error) {
       final cached = (await _authService?.readStudentName())?.trim() ?? '';
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: HomeStatus.failure,
@@ -69,6 +73,7 @@ class HomeCubit extends Cubit<HomeState> {
       );
     } catch (_) {
       final cached = (await _authService?.readStudentName())?.trim() ?? '';
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: HomeStatus.failure,

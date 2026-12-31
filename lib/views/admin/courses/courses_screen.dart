@@ -13,10 +13,12 @@ import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/users_repository.dart';
 import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_empty_state.dart';
+import '../../shared/widgets/app_load_more.dart';
 import '../../shared/widgets/app_header_bar.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../halaqat/admin_halaqat_screen.dart';
 import '../settings/admin_settings_screen.dart';
+import '../shared/widgets/admin_search_field.dart';
 import '../shared/widgets/admin_settings_action.dart';
 import 'create_course_screen.dart';
 import 'edit_course_screen.dart';
@@ -139,8 +141,13 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
             child: Builder(
               builder: (context) {
                 final courses = state.filteredCourses;
+                final cubit = context.read<AdminCoursesCubit>();
                 return Column(
                   children: [
+                    AdminSearchField(
+                      hint: AppStrings.adminSearchCourses,
+                      onChanged: (query) => cubit.search(query),
+                    ),
                     AdminCourseTabSwitch(
                       selectedTab: state.selectedTab,
                       onTabChanged: (tab) {
@@ -179,11 +186,20 @@ class _AdminCoursesScreenState extends State<AdminCoursesScreen> {
                                 physics: const AlwaysScrollableScrollPhysics(
                                   parent: BouncingScrollPhysics(),
                                 ),
-                                itemCount: courses.length,
+                                itemCount: courses.length + 1,
                                 itemBuilder: (context, index) {
+                                  if (index == courses.length) {
+                                    return AppLoadMore(
+                                      hasMore: state.hasMore,
+                                      isLoading: state.isLoadingMore,
+                                      onPressed: () => cubit.loadMore(),
+                                    );
+                                  }
                                   final course = courses[index];
                                   return AdminCourseCard(
                                     course: course,
+                                    onCourseDeleted: () =>
+                                        context.read<AdminCoursesCubit>().fetchCourses(),
                                     onView: course.hasId
                                         ? () {
                                             Navigator.of(context).push(

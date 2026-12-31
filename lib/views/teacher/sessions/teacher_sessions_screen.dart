@@ -16,6 +16,7 @@ import '../../shared/widgets/app_empty_state.dart';
 import '../../shared/widgets/app_error_state.dart';
 import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
+import '../../shared/widgets/app_snackbar.dart';
 import 'teacher_session_attendance_screen.dart';
 import 'teacher_session_form_screen.dart';
 import 'teacher_session_recitation_screen.dart';
@@ -340,8 +341,14 @@ class _SessionCard extends StatelessWidget {
       isDestructive: true,
       icon: Icons.delete_outline_rounded,
     );
-    if (confirmed && context.mounted) {
-      await context.read<TeacherSessionsCubit>().deleteSession(session.id);
+    if (confirmed != true || !context.mounted) return;
+    final cubit = context.read<TeacherSessionsCubit>();
+    final error = await cubit.deleteSession(session.id);
+    if (!context.mounted) return;
+    if (error == null) {
+      AppSnackbar.showSuccess(context, AppStrings.adminDeletedSuccess);
+    } else {
+      AppSnackbar.showError(context, error);
     }
   }
 }

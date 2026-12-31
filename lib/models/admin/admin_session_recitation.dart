@@ -17,6 +17,11 @@ class AdminSessionRecitationRecord extends Equatable {
   final String homeworkSurah;
   final String notes;
 
+  /// Whether a recitation record actually exists for this student. Attendance
+  /// rows without a recitation are rendered as "not recited" instead of a
+  /// fabricated 1:1 recitation.
+  final bool hasRecitation;
+
   const AdminSessionRecitationRecord({
     required this.studentId,
     required this.studentName,
@@ -31,6 +36,7 @@ class AdminSessionRecitationRecord extends Equatable {
     this.homeworkToAyah = 1,
     this.homeworkSurah = '',
     this.notes = '',
+    this.hasRecitation = true,
   });
 
   factory AdminSessionRecitationRecord.fromJson(Map<String, dynamic> json) {
@@ -91,6 +97,7 @@ class AdminSessionRecitationRecord extends Equatable {
         'surahName',
       ]),
       notes: jsonString(source, ['notes', 'comment', 'description']),
+      hasRecitation: true,
     );
   }
 
@@ -105,6 +112,7 @@ class AdminSessionRecitationRecord extends Equatable {
     int? homeworkToAyah,
     String? homeworkSurah,
     String? notes,
+    bool? hasRecitation,
   }) {
     return AdminSessionRecitationRecord(
       studentId: studentId,
@@ -120,6 +128,7 @@ class AdminSessionRecitationRecord extends Equatable {
       homeworkToAyah: homeworkToAyah ?? this.homeworkToAyah,
       homeworkSurah: homeworkSurah ?? this.homeworkSurah,
       notes: notes ?? this.notes,
+      hasRecitation: hasRecitation ?? this.hasRecitation,
     );
   }
 
@@ -138,6 +147,7 @@ class AdminSessionRecitationRecord extends Equatable {
       'homeworkToAyah': homeworkToAyah,
       'homeworkSurah': homeworkSurah,
       'notes': notes,
+      'hasRecitation': hasRecitation,
     };
   }
 
@@ -156,5 +166,6 @@ class AdminSessionRecitationRecord extends Equatable {
         homeworkToAyah,
         homeworkSurah,
         notes,
+        hasRecitation,
       ];
 }

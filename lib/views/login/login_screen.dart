@@ -19,7 +19,14 @@ class LoginScreen extends StatefulWidget {
   /// Optional message passed by the global 401 handler.
   final String? sessionExpiredMessage;
 
-  const LoginScreen({super.key, this.sessionExpiredMessage});
+  /// Email preserved when returning from the OTP screen.
+  final String initialEmail;
+
+  const LoginScreen({
+    super.key,
+    this.sessionExpiredMessage,
+    this.initialEmail = '',
+  });
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -46,7 +53,10 @@ class _LoginScreenState extends State<LoginScreen> {
         await showCloseAppConfirmDialog(context);
       },
       child: BlocProvider(
-      create: (_) => LoginCubit(authRepository: getIt<AuthRepository>()),
+      create: (_) => LoginCubit(
+        authRepository: getIt<AuthRepository>(),
+        initialEmail: widget.initialEmail,
+      ),
       child: BackgroundScaffold(
         showBackground: true,
         resizeToAvoidBottomInset: true,

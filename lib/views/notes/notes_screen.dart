@@ -9,6 +9,7 @@ import '../../cubits/notes/notes_state.dart';
 import '../../data/repositories/notes_repository.dart';
 import '../shared/widgets/app_empty_state.dart';
 import '../shared/widgets/app_error_state.dart';
+import '../shared/widgets/app_load_more.dart';
 import '../shared/widgets/app_loading.dart';
 import '../shared/widgets/app_screen_scaffold.dart';
 import 'widgets/note_card.dart';
@@ -63,8 +64,15 @@ class NotesScreen extends StatelessWidget {
                 physics: const AlwaysScrollableScrollPhysics(
                   parent: BouncingScrollPhysics(),
                 ),
-                itemCount: state.notes.length,
+                itemCount: state.notes.length + 1,
                 itemBuilder: (context, index) {
+                  if (index == state.notes.length) {
+                    return AppLoadMore(
+                      hasMore: state.hasMore,
+                      isLoading: state.isLoadingMore,
+                      onPressed: () => context.read<NotesCubit>().loadMore(),
+                    );
+                  }
                   return NoteCard(note: state.notes[index]);
                 },
               ),

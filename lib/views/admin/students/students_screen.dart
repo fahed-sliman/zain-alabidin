@@ -13,9 +13,11 @@ import '../../../models/admin/admin_halaqah.dart';
 import '../../../models/admin/admin_student.dart';
 import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_empty_state.dart';
+import '../../shared/widgets/app_load_more.dart';
 import '../../shared/widgets/app_filter_chip.dart';
 import '../../shared/widgets/app_filters_row.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
+import '../shared/widgets/admin_search_field.dart';
 import '../shared/widgets/admin_settings_action.dart';
 import 'edit_student_screen.dart';
 import 'register_student_screen.dart';
@@ -199,6 +201,12 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
                   ),
                 ],
               ),
+              AdminSearchField(
+                hint: AppStrings.adminSearchStudents,
+                onChanged: (query) {
+                  context.read<AdminListCubit<AdminStudent>>().search(query);
+                },
+              ),
               const SizedBox(height: AppDimensions.p20),
 
               // Section header: الطلاب
@@ -230,7 +238,8 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
                     onRetry: _fetchStudents,
                     child: Builder(
                       builder: (context) {
-                        final students = state.items;
+                        final cubit = context.read<AdminListCubit<AdminStudent>>();
+                        final students = cubit.visibleItems;
                         if (students.isEmpty) {
                           return const AppEmptyState(
                             message: AppStrings.adminNoStudents,
@@ -240,8 +249,15 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
                         return ListView.builder(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
-                          itemCount: students.length,
+                          itemCount: students.length + 1,
                           itemBuilder: (context, index) {
+                            if (index == students.length) {
+                              return AppLoadMore(
+                                hasMore: state.hasMore,
+                                isLoading: state.isLoadingMore,
+                                onPressed: () => cubit.loadMore(),
+                              );
+                            }
                             final student = students[index];
                             return AdminStudentCard(
                               student: student,

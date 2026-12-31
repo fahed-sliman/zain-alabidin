@@ -4,6 +4,7 @@ import '../../../app/injection.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../core/utils/initials.dart';
 import '../../../data/repositories/teacher/teacher_repository.dart';
 import '../../../models/attendance_model.dart';
@@ -98,7 +99,10 @@ class _TeacherSessionAttendanceScreenState
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
-      AppSnackbar.showError(context, e.toString().replaceFirst('Exception: ', ''));
+      AppSnackbar.showError(
+        context,
+        e is AppException ? e.failure.message : AppStrings.errorOccurred,
+      );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

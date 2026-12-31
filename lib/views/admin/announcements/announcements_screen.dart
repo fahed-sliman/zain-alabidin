@@ -11,7 +11,9 @@ import '../../announcements/announcement_detail_screen.dart';
 import '../../announcements/widgets/announcement_item_card.dart';
 import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_empty_state.dart';
+import '../../shared/widgets/app_load_more.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
+import '../shared/widgets/admin_search_field.dart';
 import '../shared/widgets/admin_settings_action.dart';
 import 'create_announcement_screen.dart';
 import 'edit_announcement_screen.dart';
@@ -76,7 +78,8 @@ class _AdminAnnouncementsScreenState extends State<AdminAnnouncementsScreen> {
                     .read<AdminListCubit<AdminAnnouncement>>()
                     .fetchItems(),
                 child: Builder(builder: (context) {
-                  final announcements = state.items;
+                  final cubit = context.read<AdminListCubit<AdminAnnouncement>>();
+                  final announcements = cubit.visibleItems;
                   if (announcements.isEmpty) {
                     return RefreshIndicator(
                       onRefresh: () => context.read<AdminListCubit<AdminAnnouncement>>().fetchItems(),
@@ -170,10 +173,19 @@ class _AdminAnnouncementsScreenState extends State<AdminAnnouncementsScreen> {
                       padding: const EdgeInsets.all(AppDimensions.p16),
                       physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                       children: [
+                        AdminSearchField(
+                          hint: AppStrings.adminSearchAnnouncements,
+                          onChanged: (query) => cubit.search(query),
+                        ),
                         ...pinned.map(buildCard),
                         if (pinned.isNotEmpty && rest.isNotEmpty)
                           const SizedBox(height: AppDimensions.p12),
                         ...rest.map(buildCard),
+                        AppLoadMore(
+                          hasMore: state.hasMore,
+                          isLoading: state.isLoadingMore,
+                          onPressed: () => cubit.loadMore(),
+                        ),
                       ],
                     ),
                   );

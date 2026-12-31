@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -17,6 +19,9 @@ class AdminCoursesState extends Equatable {
   final List<AdminCourse> allCourses;
   final String query;
   final Failure? failure;
+  final int page;
+  final bool hasMore;
+  final bool isLoadingMore;
 
   const AdminCoursesState({
     this.status = AdminCoursesStatus.initial,
@@ -24,6 +29,9 @@ class AdminCoursesState extends Equatable {
     this.allCourses = const [],
     this.query = '',
     this.failure,
+    this.page = 1,
+    this.hasMore = false,
+    this.isLoadingMore = false,
   });
 
   List<AdminCourse> get filteredCourses {
@@ -50,6 +58,9 @@ class AdminCoursesState extends Equatable {
     String? query,
     Failure? failure,
     bool clearFailure = false,
+    int? page,
+    bool? hasMore,
+    bool? isLoadingMore,
   }) {
     return AdminCoursesState(
       status: status ?? this.status,
@@ -57,6 +68,9 @@ class AdminCoursesState extends Equatable {
       allCourses: allCourses ?? this.allCourses,
       query: query ?? this.query,
       failure: clearFailure ? null : failure ?? this.failure,
+      page: page ?? this.page,
+      hasMore: hasMore ?? this.hasMore,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
     );
   }
 
@@ -67,11 +81,17 @@ class AdminCoursesState extends Equatable {
     allCourses,
     query,
     failure,
+    page,
+    hasMore,
+    isLoadingMore,
   ];
 }
 
 class AdminCoursesCubit extends Cubit<AdminCoursesState> {
+  static const int pageSize = 50;
+
   final AdminCoursesRepository _repository;
+  Timer? _searchDebounce;
 
   AdminCoursesCubit({required AdminCoursesRepository repository})
       : _repository = repository,
@@ -82,16 +102,23 @@ class AdminCoursesCubit extends Cubit<AdminCoursesState> {
       state.copyWith(
         status: AdminCoursesStatus.loading,
         clearFailure: true,
+        isLoadingMore: false,
       ),
     );
 
     try {
-      final courses = await _repository.fetchCourses();
+      final courses = await _repository.fetchCourses(
+        page: 1,
+        limit: pageSize,
+        search: state.query.trim().isEmpty ? null : state.query.trim(),
+      );
       if (isClosed) return;
       emit(
         state.copyWith(
           status: AdminCoursesStatus.success,
           allCourses: courses,
+          page: 1,
+          hasMore: courses.length >= pageSize,
           clearFailure: true,
         ),
       );
@@ -114,7 +141,49 @@ class AdminCoursesCubit extends Cubit<AdminCoursesState> {
     }
   }
 
+  Future<void> loadMore() async {
+    if (!state.hasMore ||
+        state.isLoadingMore ||
+        state.status != AdminCoursesStatus.success) {
+      return;
+    }
+    emit(state.copyWith(isLoadingMore: true));
+    try {
+      final nextPage = state.page + 1;
+      final courses = await _repository.fetchCourses(
+        page: nextPage,
+        limit: pageSize,
+        search: state.query.trim().isEmpty ? null : state.query.trim(),
+      );
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          allCourses: [...state.allCourses, ...courses],
+          page: nextPage,
+          hasMore: courses.length >= pageSize,
+          isLoadingMore: false,
+        ),
+      );
+    } catch (_) {
+      if (isClosed) return;
+      emit(state.copyWith(isLoadingMore: false));
+    }
+  }
+
   void changeTab(AdminCourseTab tab) => emit(state.copyWith(selectedTab: tab));
 
-  void search(String query) => emit(state.copyWith(query: query));
+  void search(String query) {
+    emit(state.copyWith(query: query));
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      if (isClosed) return;
+      fetchCourses();
+    });
+  }
+
+  @override
+  Future<void> close() {
+    _searchDebounce?.cancel();
+    return super.close();
+  }
 }

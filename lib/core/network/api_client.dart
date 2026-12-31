@@ -114,6 +114,28 @@ class ApiClient {
     );
   }
 
+  /// POST a prebuilt [FormData] (used when a field repeats, e.g. attachments).
+  Future<dynamic> postFormData(
+    String path,
+    FormData data, {
+    Duration? receiveTimeout,
+  }) {
+    return _guard(
+      () => dio.post<dynamic>(
+        path,
+        data: data,
+        options: receiveTimeout == null
+            ? null
+            : Options(receiveTimeout: receiveTimeout),
+      ),
+    );
+  }
+
+  /// PATCH a prebuilt [FormData].
+  Future<dynamic> patchFormData(String path, FormData data) {
+    return _guard(() => dio.patch<dynamic>(path, data: data));
+  }
+
   /// Builds a Dio [FormData] where list values become repeated form fields.
   ///
   /// Backend DTOs increasingly expect integer arrays; sending repeated string

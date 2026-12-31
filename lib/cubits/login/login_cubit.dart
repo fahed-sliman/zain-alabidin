@@ -8,9 +8,9 @@ import 'login_state.dart';
 class LoginCubit extends Cubit<LoginState> {
   final AuthRepository _authRepository;
 
-  LoginCubit({required AuthRepository authRepository})
+  LoginCubit({required AuthRepository authRepository, String initialEmail = ''})
     : _authRepository = authRepository,
-      super(const LoginState());
+      super(LoginState(email: initialEmail.trim()));
 
   void emailChanged(String value) {
     emit(
@@ -38,6 +38,7 @@ class LoginCubit extends Cubit<LoginState> {
 
     try {
       final result = await _authRepository.requestOtp(email: state.email);
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: LoginStatus.success,
@@ -47,6 +48,7 @@ class LoginCubit extends Cubit<LoginState> {
         ),
       );
     } on AppException catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: LoginStatus.failure,
@@ -54,6 +56,7 @@ class LoginCubit extends Cubit<LoginState> {
         ),
       );
     } catch (_) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: LoginStatus.failure,

@@ -13,6 +13,7 @@ import '../../models/notification_model.dart';
 import '../announcements/announcements_screen.dart';
 import '../notes/notes_screen.dart';
 import '../shared/widgets/app_async_gate.dart';
+import '../shared/widgets/app_load_more.dart';
 import '../shared/widgets/app_empty_state.dart';
 import '../shared/widgets/app_notification_card.dart';
 import '../shared/widgets/app_screen_scaffold.dart';
@@ -180,8 +181,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     child: ListView.builder(
                       padding: const EdgeInsets.all(AppDimensions.p16),
                       physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                      itemCount: state.notifications.length,
+                      itemCount: state.notifications.length + 1,
                       itemBuilder: (context, index) {
+                        if (index == state.notifications.length) {
+                          return AppLoadMore(
+                            hasMore: state.hasMore,
+                            isLoading: state.isLoadingMore,
+                            onPressed: () =>
+                                context.read<NotificationsCubit>().loadMore(),
+                          );
+                        }
                         final item = state.notifications[index];
                         return AppNotificationCard(
                           notification: item,

@@ -13,7 +13,9 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_empty_state.dart';
+import '../../shared/widgets/app_load_more.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
+import '../shared/widgets/admin_search_field.dart';
 import '../shared/widgets/admin_settings_action.dart';
 import '../shared/widgets/admin_status_filter_switch.dart';
 import '../shared/widgets/admin_text_field.dart';
@@ -97,7 +99,8 @@ class _AdminTeachersScreenState extends State<AdminTeachersScreen> {
       resizeToAvoidBottomInset: false,
       body: BlocBuilder<AdminListCubit<AdminTeacher>, AdminListState<AdminTeacher>>(
         builder: (context, state) {
-          final allTeachers = state.items;
+          final cubit = context.read<AdminListCubit<AdminTeacher>>();
+          final allTeachers = cubit.visibleItems;
           final isLoading = (state.status == AdminListStatus.loading || state.status == AdminListStatus.initial) && allTeachers.isEmpty;
           final hasData = allTeachers.isNotEmpty || state.status == AdminListStatus.success;
           final teachers = switch (_selectedFilter) {
@@ -151,7 +154,11 @@ class _AdminTeachersScreenState extends State<AdminTeachersScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: AppDimensions.p16),
+                AdminSearchField(
+                  hint: AppStrings.adminSearchTeachers,
+                  onChanged: (query) => cubit.search(query),
+                ),
+                const SizedBox(height: AppDimensions.p4),
                 AdminStatusFilterSwitch(
                   selected: _selectedFilter,
                   onChanged: (value) => setState(() => _selectedFilter = value),
@@ -165,18 +172,27 @@ class _AdminTeachersScreenState extends State<AdminTeachersScreen> {
                 if (teachers.isEmpty)
                   const AppEmptyState(message: AppStrings.adminNoTeachers, icon: Icons.school_outlined)
                 else
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: teachers.length,
-                    itemBuilder: (context, index) {
-                      final teacher = teachers[index];
-                      return AdminTeacherCard(
-                        teacher: teacher,
-                        onView: teacher.hasId ? () => _openDetails(teacher) : null,
-                        onEdit: teacher.hasId ? () => _openEdit(teacher) : null,
-                      );
-                    },
+                  Column(
+                    children: [
+                      ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: teachers.length,
+                        itemBuilder: (context, index) {
+                          final teacher = teachers[index];
+                          return AdminTeacherCard(
+                            teacher: teacher,
+                            onView: teacher.hasId ? () => _openDetails(teacher) : null,
+                            onEdit: teacher.hasId ? () => _openEdit(teacher) : null,
+                          );
+                        },
+                      ),
+                      AppLoadMore(
+                        hasMore: state.hasMore,
+                        isLoading: state.isLoadingMore,
+                        onPressed: () => cubit.loadMore(),
+                      ),
+                    ],
                   ),
               ],
             ),

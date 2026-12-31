@@ -50,6 +50,10 @@ class OtpCubit extends Cubit<OtpState> {
 
     if (safeSeconds <= 0) return;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (isClosed) {
+        timer.cancel();
+        return;
+      }
       if (state.resendTimer > 1) {
         emit(state.copyWith(resendTimer: state.resendTimer - 1));
       } else {
@@ -94,6 +98,7 @@ class OtpCubit extends Cubit<OtpState> {
         email: email,
         otp: state.otpCode,
       );
+      if (isClosed) return;
 
       // Canonical `/users/verify-otp` returns the role. The legacy login-role
       // fallback is retained for older backends/tests; startup re-reads the
@@ -104,11 +109,14 @@ class OtpCubit extends Cubit<OtpState> {
 
       await _authService?.writeToken(session.token);
       await _authService?.writeRole(session.normalizedRole.isEmpty ? session.role : session.normalizedRole);
+      if (isClosed) return;
       if (session.isAdmin || session.isTeacher) {
         await _authService?.clearStudentSelection();
         await _storageService?.setSelectedChildId('');
+        if (isClosed) return;
       }
       await _storageService?.setLoggedIn(true);
+      if (isClosed) return;
 
       emit(
         state.copyWith(
@@ -118,6 +126,7 @@ class OtpCubit extends Cubit<OtpState> {
         ),
       );
     } on AppException catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: OtpStatus.failure,
@@ -125,6 +134,7 @@ class OtpCubit extends Cubit<OtpState> {
         ),
       );
     } catch (_) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: OtpStatus.failure,
@@ -139,11 +149,13 @@ class OtpCubit extends Cubit<OtpState> {
     if (email == null || email.isEmpty) return;
     try {
       final result = await _authRepository.requestOtp(email: email);
+      if (isClosed) return;
       final resendAfterSeconds = result.resendAfterSeconds;
       if (restartTimer) {
         _startResendTimer(resendAfterSeconds ?? _fallbackResendSeconds);
       }
     } catch (_) {
+      if (isClosed) return;
       if (restartTimer) {
         _startResendTimer(_fallbackResendSeconds);
       }

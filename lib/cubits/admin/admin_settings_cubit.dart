@@ -86,8 +86,10 @@ class AdminSettingsCubit extends Cubit<AdminSettingsState> {
 
     try {
       final user = await _users.fetchCurrentUser();
+      if (isClosed) return;
       final resolved = _resolvedWithCache(user);
       await _cacheUser(resolved);
+      if (isClosed) return;
       emit(
         state.copyWith(
           profileStatus: AdminSettingsProfileStatus.success,
@@ -96,6 +98,7 @@ class AdminSettingsCubit extends Cubit<AdminSettingsState> {
         ),
       );
     } on AppException catch (error) {
+      if (isClosed) return;
       final fallback = state.user.hasId || state.user.displayName.isNotEmpty
           ? state.user
           : _cachedUser();
@@ -110,6 +113,7 @@ class AdminSettingsCubit extends Cubit<AdminSettingsState> {
         ),
       );
     } catch (_) {
+      if (isClosed) return;
       final fallback = state.user.hasId || state.user.displayName.isNotEmpty
           ? state.user
           : _cachedUser();
@@ -194,7 +198,8 @@ class AdminSettingsCubit extends Cubit<AdminSettingsState> {
       await _authService.clearSession();
     } finally {
       await _storageService.clearSession();
-      emit(state.copyWith(status: AdminSettingsStatus.loggedOut));
     }
+    if (isClosed) return;
+    emit(state.copyWith(status: AdminSettingsStatus.loggedOut));
   }
 }

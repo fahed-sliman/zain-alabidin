@@ -7,6 +7,7 @@ import '../../cubits/courses/courses_cubit.dart';
 import '../../cubits/courses/courses_state.dart';
 import '../shared/widgets/app_empty_state.dart';
 import '../shared/widgets/app_error_state.dart';
+import '../shared/widgets/app_load_more.dart';
 import '../shared/widgets/app_loading.dart';
 import '../shared/widgets/app_screen_scaffold.dart';
 import 'widgets/course_item_card.dart';
@@ -73,8 +74,16 @@ class _CoursesScreenState extends State<CoursesScreen> {
                             horizontal: AppDimensions.p16,
                           ),
                           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                          itemCount: state.filteredCourses.length,
+                          itemCount: state.filteredCourses.length + 1,
                           itemBuilder: (context, index) {
+                            if (index == state.filteredCourses.length) {
+                              return AppLoadMore(
+                                hasMore: state.hasMore,
+                                isLoading: state.isLoadingMore,
+                                onPressed: () =>
+                                    context.read<CoursesCubit>().loadMore(),
+                              );
+                            }
                             return CourseItemCard(
                               course: state.filteredCourses[index],
                             );

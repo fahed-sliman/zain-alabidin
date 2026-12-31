@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/constants/app_strings.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -85,8 +87,11 @@ class TeacherProfileCubit extends Cubit<TeacherProfileState> {
         dateOfJoin: resolvedDate,
       );
       if (resolvedName.isNotEmpty) await _storageService.setCachedTeacherName(resolvedName);
+      if (isClosed) return;
       if (resolvedEmail.isNotEmpty) await _storageService.setCachedTeacherEmail(resolvedEmail);
+      if (isClosed) return;
       if (resolvedDate.isNotEmpty) await _storageService.setCachedTeacherDateOfJoin(resolvedDate);
+      if (isClosed) return;
       emit(state.copyWith(status: TeacherProfileStatus.loaded, profile: resolved));
     } catch (e) {
       if (isClosed) return;
@@ -94,7 +99,9 @@ class TeacherProfileCubit extends Cubit<TeacherProfileState> {
           (state.profile?.email ?? '').trim().isNotEmpty;
       emit(state.copyWith(
         status: hasCached ? TeacherProfileStatus.loaded : TeacherProfileStatus.failure,
-        errorMessage: e.toString(),
+        errorMessage: e is AppException
+            ? e.failure.message
+            : AppStrings.errorOccurred,
       ));
     }
   }

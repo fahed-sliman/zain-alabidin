@@ -181,7 +181,9 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
-      final message = e is AppException ? e.failure.message : e.toString().replaceFirst('Exception: ', '');
+      final message = e is AppException
+          ? e.failure.message
+          : AppStrings.errorOccurred;
       AppSnackbar.showError(context, message);
     } finally {
       if (mounted) setState(() => _isSaving = false);

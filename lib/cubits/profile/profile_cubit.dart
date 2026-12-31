@@ -35,6 +35,7 @@ class ProfileCubit extends Cubit<ProfileState> {
 
     try {
       final (:account, :students) = await _studentRepository.fetchProfile();
+      if (isClosed) return;
       final selected = _resolveSelectedChild(students);
 
       final cachedEmail = _storageService?.cachedParentEmail ?? '';
@@ -46,13 +47,16 @@ class ProfileCubit extends Cubit<ProfileState> {
       );
       if (parent.email.trim().isNotEmpty) {
         await _storageService?.setCachedParentEmail(parent.email);
+        if (isClosed) return;
       }
       if (parent.name.trim().isNotEmpty) {
         await _storageService?.setCachedParentName(parent.name);
+        if (isClosed) return;
       }
       if (selected != null && selected.displayName.trim().isNotEmpty) {
         await _storageService?.setCachedStudentName(selected.displayName);
         await _authService?.writeStudentName(selected.displayName);
+        if (isClosed) return;
       }
 
       emit(
@@ -65,6 +69,7 @@ class ProfileCubit extends Cubit<ProfileState> {
         ),
       );
     } on AppException catch (error) {
+      if (isClosed) return;
       final cachedEmail = _storageService?.cachedParentEmail ?? '';
       final cachedParentName = _storageService?.cachedParentName ?? '';
       if (cachedEmail.isNotEmpty || cachedParentName.isNotEmpty) {
@@ -85,6 +90,7 @@ class ProfileCubit extends Cubit<ProfileState> {
         state.copyWith(status: ProfileStatus.failure, failure: error.failure),
       );
     } catch (_) {
+      if (isClosed) return;
       final cachedEmail = _storageService?.cachedParentEmail ?? '';
       final cachedParentName = _storageService?.cachedParentName ?? '';
       if (cachedEmail.isNotEmpty || cachedParentName.isNotEmpty) {
@@ -126,6 +132,7 @@ class ProfileCubit extends Cubit<ProfileState> {
     await _authService?.writeStudentId(child.id);
     await _authService?.writeStudentName(child.displayName);
     await _storageService?.setCachedStudentName(child.displayName);
+    if (isClosed) return;
 
     emit(
       state.copyWith(status: ProfileStatus.childChanged, selectedChild: child),
@@ -147,7 +154,8 @@ class ProfileCubit extends Cubit<ProfileState> {
       // Always clear cached names/selected child, even after a successful
       // repository logout (which only clears the secure token store).
       await _storageService?.clearSession();
-      emit(const ProfileState(status: ProfileStatus.loggedOut));
     }
+    if (isClosed) return;
+    emit(const ProfileState(status: ProfileStatus.loggedOut));
   }
 }

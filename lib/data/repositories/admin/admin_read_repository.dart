@@ -86,10 +86,17 @@ class ApiAdminReadRepository implements AdminReadRepository {
         ['courseName', 'course_name'],
         fallback: jsonString(course, ['name', 'title']),
       ),
+      teacherId: jsonString(
+        json,
+        ['teacherId', 'teacher_id'],
+        fallback: jsonString(teacher, ['id', 'teacherId', 'teacher_id']),
+      ),
       teacherName: jsonString(
         json,
-        ['teacherName', 'teacher_name', 'teacher'],
-        fallback: jsonString(teacher, ['name', 'fullName', 'full_name']),
+        ['teacherName', 'teacher_name'],
+        fallback: teacher.isNotEmpty
+            ? jsonString(teacher, ['name', 'fullName', 'full_name'])
+            : jsonString(json, ['teacher']),
       ),
       studentsCount: jsonInt(json, [
         'studentsCount',
@@ -173,48 +180,4 @@ class ApiAdminReadRepository implements AdminReadRepository {
     final data = await api.get(AppEndpoints.adminNotifications);
     return jsonObjectList(data).map(NotificationModel.fromJson).toList();
   }
-}
-
-/// Offline fallback for tests and previews.
-class StubAdminReadRepository implements AdminReadRepository {
-  const StubAdminReadRepository();
-
-  @override
-  Future<List<AdminHalaqah>> fetchHalaqat(String courseId) async => const [];
-
-  @override
-  Future<AdminHalaqah> fetchHalaqahManagement(String id) async =>
-      AdminHalaqah(id: id, name: '');
-
-  @override
-  Future<List<AdminStudent>> fetchHalaqatStudents(String halaqahId) async =>
-      const [];
-
-  @override
-  Future<List<AttendanceRecord>> fetchStudentAttendance(
-    String studentId,
-  ) async => const [];
-
-  @override
-  Future<AttendancePageData> fetchStudentAttendancePage(
-    String studentId,
-  ) async => const AttendancePageData.empty();
-
-  @override
-  Future<List<RecitationRecord>> fetchStudentRecitation(
-    String studentId,
-  ) async => const [];
-
-  @override
-  Future<RecitationPageData> fetchStudentRecitationPage(
-    String studentId,
-  ) async => const RecitationPageData.empty();
-
-  @override
-  Future<List<SurahProgress>> fetchStudentSurahProgress(
-    String studentId,
-  ) async => const [];
-
-  @override
-  Future<List<NotificationModel>> fetchNotifications() async => const [];
 }

@@ -7,6 +7,8 @@ import '../../data/repositories/notifications_repository.dart';
 import 'notifications_state.dart';
 
 class NotificationsCubit extends Cubit<NotificationsState> {
+  static const int pageSize = 50;
+
   final NotificationsRepository _notificationsRepository;
 
   NotificationsCubit({required NotificationsRepository notificationsRepository})
@@ -14,17 +16,29 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       super(const NotificationsState());
 
   Future<void> fetchNotifications() async {
-    emit(state.copyWith(status: NotificationsStatus.loading));
+    emit(
+      state.copyWith(
+        status: NotificationsStatus.loading,
+        isLoadingMore: false,
+      ),
+    );
 
     try {
-      final notifications = await _notificationsRepository.fetchNotifications();
+      final notifications = await _notificationsRepository.fetchNotifications(
+        page: 1,
+        limit: pageSize,
+      );
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: NotificationsStatus.success,
           notifications: notifications,
+          page: 1,
+          hasMore: notifications.length >= pageSize,
         ),
       );
     } on AppException catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: NotificationsStatus.failure,
@@ -32,12 +46,42 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         ),
       );
     } catch (_) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: NotificationsStatus.failure,
           failure: const Failure(AppStrings.errorOccurred),
         ),
       );
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (!state.hasMore ||
+        state.isLoadingMore ||
+        state.status != NotificationsStatus.success) {
+      return;
+    }
+    emit(state.copyWith(isLoadingMore: true));
+    try {
+      final nextPage = state.page + 1;
+      final notifications =
+          await _notificationsRepository.fetchNotifications(
+        page: nextPage,
+        limit: pageSize,
+      );
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          notifications: [...state.notifications, ...notifications],
+          page: nextPage,
+          hasMore: notifications.length >= pageSize,
+          isLoadingMore: false,
+        ),
+      );
+    } catch (_) {
+      if (isClosed) return;
+      emit(state.copyWith(isLoadingMore: false));
     }
   }
 
@@ -55,6 +99,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     }
     try {
       await _notificationsRepository.markAllRead();
+      if (isClosed) return;
     } catch (_) {
       // Best-effort: local state is already cleared so UX stays responsive.
     }

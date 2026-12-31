@@ -56,6 +56,7 @@ class AppStrings {
   static const String verifyButton = 'تأكيد الرمز';
   static const String resendCode = 'إعادة إرسال الرمز';
   static const String otpNotReceived = 'لم يصلك الرمز؟';
+  static const String otpChangeEmail = 'تغيير البريد الإلكتروني';
   static const String otpInvalidError =
       'رمز التحقق غير صحيح، يرجى المحاولة مجدداً';
   static const String teacherAppUnavailable =
@@ -503,4 +504,5 @@ class AppStrings {
   static const String teacherGoToAnnouncements = 'الانتقال إلى الإعلانات';
   static const String teacherViewCourse = 'عرض الدورة';
   static const String enterAsTeacher = 'الدخول كأستاذ';
+  static const String loadMore = 'عرض المزيد';
 }

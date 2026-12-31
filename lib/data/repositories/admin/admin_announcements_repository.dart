@@ -2,7 +2,11 @@ import '../../../models/admin/admin_announcement.dart';
 import '../announcements_repository.dart';
 
 abstract class AdminAnnouncementsRepository {
-  Future<List<AdminAnnouncement>> fetchAnnouncements();
+  Future<List<AdminAnnouncement>> fetchAnnouncements({
+    int? page,
+    int? limit,
+    String? search,
+  });
 }
 
 /// Reads `GET /announcements` through the same repository and parser as the
@@ -15,8 +19,16 @@ class ApiAdminAnnouncementsRepository implements AdminAnnouncementsRepository {
   final AnnouncementsRepository _announcements;
 
   @override
-  Future<List<AdminAnnouncement>> fetchAnnouncements() async {
-    final announcements = await _announcements.fetchAnnouncements();
+  Future<List<AdminAnnouncement>> fetchAnnouncements({
+    int? page,
+    int? limit,
+    String? search,
+  }) async {
+    final announcements = await _announcements.fetchAnnouncements(
+      page: page,
+      limit: limit,
+      search: search,
+    );
     return announcements.map(AdminAnnouncement.fromAnnouncement).toList();
   }
 }

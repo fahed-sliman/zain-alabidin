@@ -21,6 +21,7 @@ class AppCubit extends Cubit<AppState> {
 
   Future<void> checkInitialRoute() async {
     await Future.delayed(const Duration(milliseconds: 1500));
+    if (isClosed) return;
 
     if (_storageService.showOnboarding) {
       emit(AppNavigateToOnboarding());
@@ -28,6 +29,7 @@ class AppCubit extends Cubit<AppState> {
     }
 
     if (!await _authService.isAuthenticated()) {
+      if (isClosed) return;
       emit(AppNavigateToLogin());
       return;
     }
@@ -35,18 +37,22 @@ class AppCubit extends Cubit<AppState> {
     // `/users/get_current_user` is the authoritative role source on startup;
     // `/users/verify-otp` only seeds the role for the first navigation.
     await _refreshRoleFromCurrentUser();
+    if (isClosed) return;
 
     if (await _authService.isAdmin()) {
+      if (isClosed) return;
       emit(AppNavigateToAdmin());
       return;
     }
 
     if (await _authService.isTeacher()) {
+      if (isClosed) return;
       emit(AppNavigateToTeacher());
       return;
     }
 
     final childId = await _authService.readStudentId();
+    if (isClosed) return;
     if (childId != null && childId.isNotEmpty) {
       emit(AppNavigateToHome(childId));
     } else {
@@ -59,6 +65,7 @@ class AppCubit extends Cubit<AppState> {
     if (users == null) return;
     try {
       final current = await users.fetchCurrentUser();
+      if (isClosed) return;
       final role = current.role.trim();
       if (role.isNotEmpty) {
         await _authService.writeRole(role);

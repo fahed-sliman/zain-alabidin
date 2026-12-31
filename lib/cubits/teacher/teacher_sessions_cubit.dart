@@ -1,6 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/constants/app_strings.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/errors/failure.dart';
 import '../../../data/repositories/teacher/teacher_repository.dart';
 import '../../../models/teacher/teacher_session.dart';
 
@@ -54,12 +57,20 @@ class TeacherSessionsCubit extends Cubit<TeacherSessionsState> {
           sessions: sessions,
         ),
       );
-    } catch (e) {
+    } on AppException catch (e) {
       if (isClosed) return;
       emit(
         state.copyWith(
           status: TeacherSessionsStatus.failure,
-          errorMessage: e.toString(),
+          errorMessage: e.failure.message,
+        ),
+      );
+    } catch (_) {
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          status: TeacherSessionsStatus.failure,
+          errorMessage: const Failure(AppStrings.errorOccurred).message,
         ),
       );
     }
@@ -86,8 +97,19 @@ class TeacherSessionsCubit extends Cubit<TeacherSessionsState> {
     await load();
   }
 
-  Future<void> deleteSession(String sessionId) async {
-    await _repository.deleteSession(sessionId);
-    await load();
+  /// Deletes a session and refreshes the list. Returns a user-facing error
+  /// message on failure, or null when the delete succeeded.
+  Future<String?> deleteSession(String sessionId) async {
+    try {
+      await _repository.deleteSession(sessionId);
+      if (isClosed) return null;
+      await load();
+      if (isClosed) return null;
+      return null;
+    } on AppException catch (error) {
+      return error.failure.message;
+    } catch (_) {
+      return AppStrings.errorOccurred;
+    }
   }
 }

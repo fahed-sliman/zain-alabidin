@@ -33,8 +33,9 @@ class AdminCreateHalaqahScreen extends StatefulWidget {
 
 class _AdminCreateHalaqahScreenState extends State<AdminCreateHalaqahScreen> {
   final _nameController = TextEditingController();
-  String? _selectedTeacher;
-  List<String> _teacherNames = const <String>[];
+  String? _selectedTeacherId;
+  List<String> _teacherIds = const <String>[];
+  Map<String, String> _teacherLabels = const <String, String>{};
   bool _isSaving = false;
 
   @override
@@ -47,9 +48,23 @@ class _AdminCreateHalaqahScreenState extends State<AdminCreateHalaqahScreen> {
     try {
       final teachers = await getIt<AdminTeachersRepository>().fetchTeachers();
       if (!mounted) return;
+      final active = teachers
+          .where((teacher) => teacher.isActive && teacher.hasId)
+          .toList();
+      final nameCounts = <String, int>{};
+      for (final teacher in active) {
+        nameCounts[teacher.name] = (nameCounts[teacher.name] ?? 0) + 1;
+      }
       setState(() {
-        _teacherNames = teachers.map((teacher) => teacher.name).toList();
-        if (_teacherNames.isNotEmpty) _selectedTeacher = _teacherNames.first;
+        _teacherIds = active.map((teacher) => teacher.id).toList();
+        _teacherLabels = {
+          for (final teacher in active)
+            teacher.id: (nameCounts[teacher.name] ?? 0) > 1 &&
+                    teacher.email.trim().isNotEmpty
+                ? '${teacher.name} — ${teacher.email}'
+                : teacher.name,
+        };
+        if (_teacherIds.isNotEmpty) _selectedTeacherId = _teacherIds.first;
       });
     } on AppException catch (_) {
       // The form still renders; the teacher selector stays empty.
@@ -67,7 +82,8 @@ class _AdminCreateHalaqahScreenState extends State<AdminCreateHalaqahScreen> {
       AppSnackbar.showError(context, AppStrings.adminHalaqahNameRequired);
       return;
     }
-    if (_selectedTeacher == null || _selectedTeacher!.trim().isEmpty) {
+    final teacherId = int.tryParse(_selectedTeacherId?.trim() ?? '');
+    if (teacherId == null) {
       AppSnackbar.showError(context, AppStrings.adminHalaqahTeacherRequired);
       return;
     }
@@ -81,7 +97,7 @@ class _AdminCreateHalaqahScreenState extends State<AdminCreateHalaqahScreen> {
       final circle = await getIt<AdminWriteRepository>().createCircle(
         courseId: widget.courseId,
         name: _nameController.text.trim(),
-        teacherName: _selectedTeacher!.trim(),
+        teacherId: teacherId,
       );
       if (!mounted) return;
       AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
@@ -138,9 +154,11 @@ class _AdminCreateHalaqahScreenState extends State<AdminCreateHalaqahScreen> {
                   ),
                   AdminSelectField(
                     label: AppStrings.adminHalaqahTeacher,
-                    value: _selectedTeacher ?? '',
-                    options: _teacherNames,
-                    onChanged: (val) => setState(() => _selectedTeacher = val),
+                    value: _selectedTeacherId ?? '',
+                    options: _teacherIds,
+                    labels: _teacherLabels,
+                    onChanged: (val) =>
+                        setState(() => _selectedTeacherId = val),
                   ),
                 ],
               ),

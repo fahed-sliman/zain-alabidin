@@ -4,6 +4,7 @@ import '../../../app/injection.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../data/repositories/teacher/teacher_repository.dart';
 import '../../../data/repositories/users_repository.dart';
 import '../../../models/teacher/teacher_session.dart';
@@ -98,7 +99,7 @@ class _TeacherStudentNotesScreenState extends State<TeacherStudentNotesScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _error = e.toString().replaceFirst('Exception: ', '');
+        _error = e is AppException ? e.failure.message : AppStrings.errorOccurred;
       });
     }
   }
@@ -123,7 +124,7 @@ class _TeacherStudentNotesScreenState extends State<TeacherStudentNotesScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _error = e.toString().replaceFirst('Exception: ', '');
+        _error = e is AppException ? e.failure.message : AppStrings.errorOccurred;
       });
     }
   }
@@ -156,7 +157,10 @@ class _TeacherStudentNotesScreenState extends State<TeacherStudentNotesScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      AppSnackbar.showError(context, e.toString().replaceFirst('Exception: ', ''));
+      AppSnackbar.showError(
+        context,
+        e is AppException ? e.failure.message : AppStrings.errorOccurred,
+      );
     }
   }
 
