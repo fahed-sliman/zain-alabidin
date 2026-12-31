@@ -9,6 +9,7 @@ import 'core/constants/app_strings.dart';
 import 'core/services/auth_service.dart';
 import 'core/services/push_notification_service.dart';
 import 'core/services/connectivity_service.dart';
+import 'core/services/crash_reporting_service.dart';
 import 'core/services/session_hooks.dart';
 import 'core/services/storage_service.dart';
 
@@ -42,6 +43,7 @@ Future<void> main() async {
     await PushNotificationService.instance.clearToken();
   };
   await PushNotificationService.instance.initialize();
+  await CrashReportingService.initialize();
 
   runApp(MyApp(storageService: storageService));
 }

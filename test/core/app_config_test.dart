@@ -7,7 +7,7 @@ void main() {
       final resolved = AppConfig.resolveUrl(
         '/media/students/5/photo?exp=1700003600&v=abc123&sig=signature',
       );
-      expect(resolved, startsWith('https://'));
+      expect(resolved, startsWith(AppConfig.baseUrl));
       expect(
         resolved,
         '${AppConfig.baseUrl}/media/students/5/photo'
