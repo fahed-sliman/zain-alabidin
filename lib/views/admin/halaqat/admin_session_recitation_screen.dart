@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/injection.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../core/utils/surah_names.dart';
 import '../../../data/repositories/admin/admin_sessions_repository.dart';
 import '../../../models/admin/admin_session_attendance.dart';
@@ -64,6 +65,7 @@ class _AdminSessionRecitationScreenState
               studentId: a.studentId,
               studentName: a.studentName,
               imageUrl: a.imageUrl,
+              hasRecitation: false,
             );
       }).toList();
       for (final record in recitations) {
@@ -86,12 +88,13 @@ class _AdminSessionRecitationScreenState
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _error = e.toString().replaceFirst('Exception: ', '');
+        _error = e is AppException ? e.failure.message : AppStrings.errorOccurred;
       });
     }
   }
 
   AdminSessionRecitationRecord _normalize(AdminSessionRecitationRecord r) {
+    if (!r.hasRecitation) return r;
     final surahId = r.surahId > 0 ? r.surahId : 1;
     final requiredSurahId = r.requiredSurahId > 0
         ? r.requiredSurahId

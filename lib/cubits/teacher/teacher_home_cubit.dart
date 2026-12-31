@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/constants/app_strings.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../data/repositories/teacher/teacher_repository.dart';
 import '../../../models/teacher/teacher_halaqah.dart';
@@ -83,8 +85,11 @@ class TeacherHomeCubit extends Cubit<TeacherHomeState> {
       final resolvedDate = profile.dateOfJoin.trim().isNotEmpty ? profile.dateOfJoin.trim() : cachedDate;
       final resolved = TeacherProfile(id: profile.id, name: resolvedName, email: resolvedEmail, dateOfJoin: resolvedDate);
       if (resolvedName.isNotEmpty) await _storageService.setCachedTeacherName(resolvedName);
+      if (isClosed) return;
       if (resolvedEmail.isNotEmpty) await _storageService.setCachedTeacherEmail(resolvedEmail);
+      if (isClosed) return;
       if (resolvedDate.isNotEmpty) await _storageService.setCachedTeacherDateOfJoin(resolvedDate);
+      if (isClosed) return;
       final halaqat = await _repository.fetchHalaqat();
       if (isClosed) return;
       emit(
@@ -100,7 +105,9 @@ class TeacherHomeCubit extends Cubit<TeacherHomeState> {
       emit(
         state.copyWith(
           status: state.halaqat.isNotEmpty ? TeacherHomeStatus.loaded : TeacherHomeStatus.failure,
-          errorMessage: e.toString(),
+          errorMessage: e is AppException
+              ? e.failure.message
+              : AppStrings.errorOccurred,
           profile: state.profile ?? cachedProfile,
         ),
       );

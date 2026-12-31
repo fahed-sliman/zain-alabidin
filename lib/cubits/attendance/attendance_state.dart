@@ -32,6 +32,20 @@ class AttendanceState extends Equatable {
     return data.records.where((record) => record.kind == selectedKind).toList();
   }
 
+  List<CourseModel> get availableCourses {
+    final enrolled = courses.where((course) => course.isEnrolled).toList();
+    return enrolled.isNotEmpty ? enrolled : const <CourseModel>[];
+  }
+
+  List<AttendanceKind> get availableKinds {
+    final kinds = <AttendanceKind>{};
+    for (final r in data.records) {
+      kinds.add(r.kind);
+    }
+    const order = [AttendanceKind.present, AttendanceKind.absent, AttendanceKind.late];
+    return [for (final k in order) if (kinds.contains(k)) k];
+  }
+
   String? get selectedCourseName {
     if (selectedCourseId == null) return null;
     for (final course in courses) {

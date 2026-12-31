@@ -9,8 +9,10 @@ import '../../../data/repositories/admin/admin_write_repository.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
+import '../shared/widgets/admin_date_field.dart';
 import '../shared/widgets/admin_image_upload_area.dart';
 import '../shared/widgets/admin_text_field.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminRegisterStudentScreen extends StatefulWidget {
   const AdminRegisterStudentScreen({super.key});
@@ -23,59 +25,31 @@ class AdminRegisterStudentScreen extends StatefulWidget {
 class _AdminRegisterStudentScreenState
     extends State<AdminRegisterStudentScreen> {
   final _nameController = TextEditingController();
-  final _birthDateController = TextEditingController();
   final _guardianNameController = TextEditingController();
   final _guardianEmailController = TextEditingController();
+  DateTime? _birthDate;
   String? _imagePath;
   bool _isSaving = false;
 
   @override
   void dispose() {
     _nameController.dispose();
-    _birthDateController.dispose();
     _guardianNameController.dispose();
     _guardianEmailController.dispose();
     super.dispose();
   }
 
-  String? _formatBirthDate() {
-    final raw = _birthDateController.text.trim();
-    if (raw.isEmpty) return null;
-    final iso = DateTime.tryParse(raw);
-    if (iso != null) return iso.toIso8601String();
-    final parts = raw.split(RegExp(r'[/-]'));
-    if (parts.length != 3) return null;
-    final day = int.tryParse(parts[0]);
-    final month = int.tryParse(parts[1]);
-    final year = int.tryParse(parts[2]);
-    if (day == null || month == null || year == null) return null;
-    return DateTime(year, month, day).toIso8601String();
-  }
-
   Future<void> _saveStudent() async {
     if (_nameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminStudentNameRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminStudentNameRequired);
       return;
     }
     if (_guardianNameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminGuardianInfo)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminGuardianInfo);
       return;
     }
     if (_guardianEmailController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminTeacherEmailRequired)),
-      );
-      return;
-    }
-    final birthDate = _formatBirthDate();
-    if (birthDate == null && _birthDateController.text.trim().isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminInvalidDate)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminTeacherEmailRequired);
       return;
     }
 
@@ -83,21 +57,17 @@ class _AdminRegisterStudentScreenState
     try {
       await getIt<AdminWriteRepository>().createStudent(
         name: _nameController.text.trim(),
-        dateOfBirth: birthDate,
+        dateOfBirth: _birthDate?.toIso8601String(),
         parentName: _guardianNameController.text.trim(),
         email: _guardianEmailController.text.trim(),
         imagePath: _imagePath,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-      );
-      Navigator.of(context).pop();
+      AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
+      Navigator.of(context).pop(true);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, error.failure.message);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -135,10 +105,10 @@ class _AdminRegisterStudentScreenState
                     hint: 'أدخل اسم الطالب الكامل',
                     controller: _nameController,
                   ),
-                  AdminTextField(
+                  AdminDateField(
                     label: AppStrings.adminStudentBirthDate,
-                    hint: 'مثال: 17/9/2010',
-                    controller: _birthDateController,
+                    value: _birthDate,
+                    onChanged: (date) => setState(() => _birthDate = date),
                   ),
                   AdminImageUploadArea(
                     label: AppStrings.adminStudentPhoto,

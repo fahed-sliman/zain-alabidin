@@ -17,8 +17,17 @@ class LoginState extends Equatable {
     this.resendAfterSeconds,
   });
 
-  bool get isValidEmail =>
-      RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email);
+  /// Matches the backend's address validation: accepts plus tags and
+  /// arbitrary-length TLDs while rejecting spaces, missing parts or
+  /// consecutive dots.
+  bool get isValidEmail {
+    final value = email.trim();
+    if (value.isEmpty || value.length > 254) return false;
+    return RegExp(
+      r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$",
+    ).hasMatch(value) &&
+        !value.contains('..');
+  }
 
   LoginState copyWith({
     String? email,

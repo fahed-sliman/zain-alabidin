@@ -96,5 +96,17 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> logout() => authService.clearSession();
+  Future<void> logout() async {
+    // Best-effort server-side logout (clears FCM token). Never block local logout.
+    try {
+      final token = await authService.readToken();
+      if (token != null && token.trim().isNotEmpty) {
+        await api.post(AppEndpoints.logout);
+      }
+    } catch (_) {
+      // Ignore network/server errors; local session is always cleared.
+    } finally {
+      await authService.clearSession();
+    }
+  }
 }

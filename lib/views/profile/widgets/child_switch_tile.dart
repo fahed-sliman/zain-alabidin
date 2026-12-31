@@ -4,6 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../models/student_model.dart';
+import '../../admin/shared/widgets/admin_avatar.dart';
 import '../../shared/widgets/app_card.dart';
 
 /// Reusable row for a single child; tapping it switches the active child.
@@ -22,7 +23,6 @@ class ChildSwitchTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final avatarPath = child.avatarPath;
 
     return AppCard(
       margin: const EdgeInsets.only(bottom: AppDimensions.p10),
@@ -38,21 +38,10 @@ class ChildSwitchTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: AppColors.avatarBg,
-            child: ClipOval(
-              child: avatarPath.isEmpty
-                  ? const Icon(Icons.person, color: AppColors.primary)
-                  : Image.asset(
-                      avatarPath,
-                      width: 40,
-                      height: 40,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) =>
-                          const Icon(Icons.person, color: AppColors.primary),
-                    ),
-            ),
+          AdminAvatar(
+            initials: child.initials,
+            imageUrl: child.imageUrl,
+            size: 40,
           ),
           const SizedBox(width: AppDimensions.p12),
           Expanded(

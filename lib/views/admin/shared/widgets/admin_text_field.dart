@@ -12,6 +12,7 @@ class AdminTextField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final bool readOnly;
   final VoidCallback? onTap;
+  final Widget? suffixIcon;
 
   const AdminTextField({
     super.key,
@@ -23,6 +24,7 @@ class AdminTextField extends StatelessWidget {
     this.onChanged,
     this.readOnly = false,
     this.onTap,
+    this.suffixIcon,
   });
 
   @override
@@ -75,6 +77,7 @@ class AdminTextField extends StatelessWidget {
                 vertical: AppDimensions.p10,
               ),
               border: InputBorder.none,
+              suffixIcon: suffixIcon,
             ),
           ),
         ),

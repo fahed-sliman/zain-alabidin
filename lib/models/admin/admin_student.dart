@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../core/constants/app_strings.dart';
 import '../../core/utils/date_time_ext.dart';
+import '../../core/utils/initials.dart';
 import '../../core/utils/json_reader.dart';
 import '../user_summary.dart';
 
@@ -48,7 +49,14 @@ class AdminStudent extends Equatable {
         'enrolledCourses',
       ]),
       joinedAt: displayDate(
-        jsonString(json, ['joinedAt', 'joined_at', 'createdAt', 'created_at']),
+        jsonString(json, [
+          'joinedAt',
+          'joined_at',
+          'enrolledAt',
+          'enrolled_at',
+          'createdAt',
+          'created_at',
+        ]),
       ),
     );
   }
@@ -61,8 +69,12 @@ class AdminStudent extends Equatable {
     String imageUrl = '',
     int coursesCount = 0,
     String joinedAt = '',
+    String enrolledAt = '',
+    String createdAt = '',
     List<Map<String, dynamic>>? circles,
   }) {
+    final rawDate = [joinedAt, enrolledAt, createdAt, user.dateOfJoin]
+        .firstWhere((value) => value.trim().isNotEmpty, orElse: () => '');
     return AdminStudent(
       id: user.id ?? '',
       name: user.displayName.isEmpty ? user.name : user.displayName,
@@ -72,7 +84,7 @@ class AdminStudent extends Equatable {
       imageUrl: imageUrl.isNotEmpty ? imageUrl : (user.imagePath ?? ''),
       coursesCount: coursesCount,
       isActive: user.isActive,
-      joinedAt: joinedAt.isEmpty ? user.dateOfJoin : joinedAt,
+      joinedAt: displayDate(rawDate),
       circles: circles ?? user.circles,
     );
   }
@@ -94,6 +106,10 @@ class AdminStudent extends Equatable {
 
   String get status =>
       isActive ? AppStrings.statusActive : AppStrings.statusInactive;
+
+  String get enrolledAt => joinedAt;
+
+  String get createdAt => joinedAt;
 
   bool get hasId => id.trim().isNotEmpty;
 
@@ -125,12 +141,7 @@ class AdminStudent extends Equatable {
         .toList();
   }
 
-  String get initials {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty || parts.first.isEmpty) return '?';
-    if (parts.length == 1) return parts.first.substring(0, 1);
-    return '${parts.first.substring(0, 1)}${parts[1].substring(0, 1)}';
-  }
+  String get initials => nameInitials(name);
 
   @override
   List<Object?> get props => [

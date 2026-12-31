@@ -14,10 +14,13 @@ import '../../../models/admin/admin_halaqah.dart';
 import '../../../models/admin/admin_student.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
+import '../shared/widgets/admin_date_field.dart';
 import '../shared/widgets/admin_image_upload_area.dart';
 import '../shared/widgets/admin_circle_assignment_section.dart';
 import '../shared/widgets/admin_text_field.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminEditStudentScreen extends StatefulWidget {
   final AdminStudent student;
@@ -31,15 +34,31 @@ class AdminEditStudentScreen extends StatefulWidget {
 class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
   late AdminStudent student;
   late final TextEditingController _nameController;
-  late final TextEditingController _levelController;
   late final TextEditingController _guardianNameController;
   late final TextEditingController _guardianEmailController;
+  DateTime? _birthDate;
   String? _imagePath;
+  bool _clearImage = false;
   bool _isSaving = false;
+  bool _isActive = true;
+  bool _statusTouched = false;
+
+  String _initialName = '';
+  DateTime? _initialBirthDate;
+  String _initialGuardianName = '';
+  String _initialGuardianEmail = '';
+  bool _initialActive = true;
+  Set<int> _initialQuranIds = <int>{};
+  Set<int> _initialScientificIds = <int>{};
 
   bool _loadingCircles = true;
+  bool _loadingInitial = true;
+  bool _detailsLoaded = false;
+  String? _initialError;
   String? _circlesError;
   bool _circlesTouched = false;
+  bool _quranTouched = false;
+  bool _scientificTouched = false;
   List<AdminHalaqah> _quranOptions = const [];
   List<AdminHalaqah> _scientificOptions = const [];
   final Set<String> _selectedQuranIds = <String>{};
@@ -51,16 +70,76 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
   void initState() {
     super.initState();
     student = widget.student;
+    _isActive = widget.student.isActive;
     _nameController = TextEditingController(text: widget.student.name);
-    _levelController = TextEditingController(text: widget.student.level);
+    _birthDate = _parseDateText(widget.student.level);
     _guardianNameController = TextEditingController(
       text: widget.student.guardianName,
     );
     _guardianEmailController = TextEditingController();
     _seedSelectionsFromStudent(widget.student);
-    _loadStudentDetails();
-    _loadAvailableCircles();
+    _loadInitial();
   }
+
+  Future<void> _loadInitial() async {
+    setState(() {
+      _loadingInitial = true;
+      _detailsLoaded = false;
+      _initialError = null;
+    });
+    try {
+      await Future.wait([
+        _loadStudentDetails(),
+        _loadAvailableCircles(),
+      ]);
+    } finally {
+      if (mounted) {
+        if (_detailsLoaded && _initialError == null) {
+          _captureInitialValues();
+        }
+        setState(() => _loadingInitial = false);
+      }
+    }
+  }
+
+  DateTime? _parseDateText(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final iso = DateTime.tryParse(trimmed);
+    if (iso != null) return DateTime(iso.year, iso.month, iso.day);
+    final parts = trimmed.split(RegExp(r'[/-]'));
+    if (parts.length != 3) return null;
+    final day = int.tryParse(parts[0]);
+    final month = int.tryParse(parts[1]);
+    final year = int.tryParse(parts[2]);
+    if (day == null || month == null || year == null) return null;
+    final date = DateTime(year, month, day);
+    if (date.year != year || date.month != month || date.day != day) {
+      return null;
+    }
+    return date;
+  }
+
+  void _captureInitialValues() {
+    _initialName = _nameController.text.trim();
+    _initialBirthDate = _birthDate;
+    _initialGuardianName = _guardianNameController.text.trim();
+    _initialGuardianEmail = _guardianEmailController.text.trim();
+    _initialActive = _isActive;
+    _initialQuranIds = _parseIds(_selectedQuranIds).toSet();
+    _initialScientificIds = _parseIds(_selectedScientificIds).toSet();
+    _circlesTouched = false;
+    _quranTouched = false;
+    _scientificTouched = false;
+  }
+
+  bool _sameDate(DateTime? a, DateTime? b) {
+    if (a == null || b == null) return a == b;
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  bool _sameIds(Set<int> a, Set<int> b) =>
+      a.length == b.length && a.containsAll(b);
 
   void _seedSelectionsFromStudent(AdminStudent source) {
     _selectedQuranIds
@@ -88,23 +167,44 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
   }
 
   Future<void> _loadStudentDetails() async {
-    if (!student.hasId) return;
+    if (!student.hasId) {
+      if (mounted) setState(() => _detailsLoaded = true);
+      return;
+    }
     try {
       final user = await getIt<UsersRepository>().fetchAdminStudent(student.id);
       if (!mounted) return;
+      _initialError = null;
       final circles = user.circles.isNotEmpty ? user.circles : student.circles;
+      final merged = AdminStudent.fromUser(
+        user,
+        level: student.level,
+        guardianName: student.guardianName,
+        phone: student.phone,
+        imageUrl: user.imagePath ?? '',
+        coursesCount: student.coursesCount,
+        joinedAt: student.joinedAt,
+        circles: circles,
+      );
       setState(() {
-        student = AdminStudent.fromUser(
-          user,
-          level: student.level,
-          guardianName: student.guardianName,
-          phone: student.phone,
-          imageUrl: user.imagePath ?? '',
-          coursesCount: student.coursesCount,
-          joinedAt: student.joinedAt,
-          circles: circles,
-        );
-        _rememberCircleNames(circles);
+        student = merged.hasId
+            ? merged
+            : AdminStudent(
+                id: student.id,
+                name: merged.name,
+                level: merged.level,
+                guardianName: merged.guardianName,
+                phone: merged.phone,
+                imageUrl: merged.imageUrl,
+                coursesCount: merged.coursesCount,
+                isActive: merged.isActive,
+                joinedAt: merged.joinedAt,
+                circles: merged.circles,
+              );
+        _rememberCircleNames(student.circles);
+        if (!_statusTouched) {
+          _isActive = student.isActive;
+        }
         if (!_circlesTouched) {
           _selectedQuranIds
             ..clear()
@@ -119,18 +219,28 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
             user.displayName.isNotEmpty) {
           _nameController.text = user.displayName;
         }
-        if (_levelController.text.trim().isEmpty && user.age != null) {
-          _levelController.text = '${user.age} سنة';
-        }
         if (user.parentName.isNotEmpty) {
           _guardianNameController.text = user.parentName;
         }
         if (user.email.isNotEmpty) {
           _guardianEmailController.text = user.email;
         }
+        _detailsLoaded = true;
       });
-    } on AppException catch (_) {
-      // Keep values already supplied by the trusted list/detail context.
+    } on AppException catch (e) {
+      if (mounted) {
+        setState(() {
+          _detailsLoaded = false;
+          _initialError = e.failure.message;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _detailsLoaded = false;
+          _initialError = AppStrings.errorOccurred;
+        });
+      }
     }
   }
 
@@ -143,14 +253,10 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
       final courses = await getIt<AdminCoursesRepository>().fetchCourses();
       final results = await Future.wait(
         courses.map((course) async {
-          try {
-            final circles = await getIt<AdminReadRepository>().fetchHalaqat(
-              course.id,
-            );
-            return (course: course, circles: circles);
-          } catch (_) {
-            return (course: course, circles: const <AdminHalaqah>[]);
-          }
+          final circles = await getIt<AdminReadRepository>().fetchHalaqat(
+            course.id,
+          );
+          return (course: course, circles: circles);
         }),
       );
 
@@ -217,7 +323,6 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
   @override
   void dispose() {
     _nameController.dispose();
-    _levelController.dispose();
     _guardianNameController.dispose();
     _guardianEmailController.dispose();
     super.dispose();
@@ -228,17 +333,34 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
   }
 
   Future<void> _saveStudent() async {
+    if (_loadingInitial || !_detailsLoaded || _initialError != null) {
+      return;
+    }
     if (!student.hasId) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text(AppStrings.adminMissingId)));
+      AppSnackbar.showError(context, AppStrings.adminMissingId);
       return;
     }
     final fullName = _nameController.text.trim();
     if (fullName.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminStudentNameRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminStudentNameRequired);
+      return;
+    }
+
+    final guardianName = _guardianNameController.text.trim();
+    final guardianEmail = _guardianEmailController.text.trim();
+    final quranIds = _parseIds(_selectedQuranIds).toSet();
+    final scientificIds = _parseIds(_selectedScientificIds).toSet();
+    final imageChanged = _imagePath != null || _clearImage;
+    final changed = fullName != _initialName ||
+        !_sameDate(_birthDate, _initialBirthDate) ||
+        guardianName != _initialGuardianName ||
+        guardianEmail != _initialGuardianEmail ||
+        _isActive != _initialActive ||
+        !_sameIds(quranIds, _initialQuranIds) ||
+        !_sameIds(scientificIds, _initialScientificIds) ||
+        imageChanged;
+    if (!changed) {
+      AppSnackbar.showInfo(context, AppStrings.adminNoChanges);
       return;
     }
 
@@ -248,50 +370,27 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
 
     setState(() => _isSaving = true);
     try {
-      final dobRaw = _levelController.text.trim();
-      String? dateOfBirth;
-      // keep backward-compat: level field sometimes used for age; only send ISO if looks like date
-      if (dobRaw.contains('-') || dobRaw.contains('/')) {
-        final iso = DateTime.tryParse(dobRaw);
-        if (iso != null) {
-          dateOfBirth = iso.toIso8601String();
-        } else {
-          final parts = dobRaw.split(RegExp(r'[/-]'));
-          if (parts.length == 3) {
-            final d = int.tryParse(parts[0]);
-            final m = int.tryParse(parts[1]);
-            final y = int.tryParse(parts[2]);
-            if (d != null && m != null && y != null) {
-              dateOfBirth = DateTime(y, m, d).toIso8601String();
-            }
-          }
-        }
-      }
       await getIt<AdminWriteRepository>().updateStudent(
         student.id,
         firstName: firstName,
         lastName: lastName.isEmpty ? null : lastName,
-        dateOfBirth: dateOfBirth,
-        parentName: _guardianNameController.text.trim().isEmpty
-            ? null
-            : _guardianNameController.text.trim(),
-        email: _guardianEmailController.text.trim().isEmpty
-            ? null
-            : _guardianEmailController.text.trim(),
-        quranCircleIds: _parseIds(_selectedQuranIds),
-        scientificCircleIds: _parseIds(_selectedScientificIds),
+        dateOfBirth: _birthDate?.toIso8601String(),
+        parentName: guardianName.isEmpty ? null : guardianName,
+        email: guardianEmail.isEmpty ? null : guardianEmail,
+        isActive: _isActive,
+        quranCircleIds:
+            _quranTouched ? _parseIds(_selectedQuranIds) : null,
+        scientificCircleIds:
+            _scientificTouched ? _parseIds(_selectedScientificIds) : null,
         imagePath: _imagePath,
+        clearImage: _clearImage,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
       Navigator.of(context).pop(true);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, error.failure.message);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -301,6 +400,7 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
     required String title,
     required List<AdminHalaqah> options,
     required Set<String> selectedIds,
+    required bool isQuran,
   }) async {
     if (_isSaving) return;
     await showAdminCirclePicker(
@@ -312,6 +412,11 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
       onConfirm: (result) {
         setState(() {
           _circlesTouched = true;
+          if (isQuran) {
+            _quranTouched = true;
+          } else {
+            _scientificTouched = true;
+          }
           selectedIds
             ..clear()
             ..addAll(result);
@@ -327,7 +432,12 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
     return AppScreenScaffold(
       title: AppStrings.adminEditStudent,
       onBack: () => Navigator.of(context).pop(),
-      body: SingleChildScrollView(
+      body: AppAsyncGate(
+        isLoading: _loadingInitial,
+        hasData: !_loadingInitial && _detailsLoaded && _initialError == null,
+        errorMessage: _initialError,
+        onRetry: _loadInitial,
+        child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppDimensions.p16),
         physics: const BouncingScrollPhysics(),
         child: Column(
@@ -353,14 +463,21 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
                     label: AppStrings.adminStudentFullName,
                     controller: _nameController,
                   ),
-                  AdminTextField(
-                    label: 'العمر / المرحلة',
-                    controller: _levelController,
+                  AdminDateField(
+                    label: AppStrings.adminStudentBirthDate,
+                    value: _birthDate,
+                    onChanged: (date) => setState(() => _birthDate = date),
                   ),
                   AdminImageUploadArea(
                     label: AppStrings.adminStudentPhoto,
                     selectedPath: _imagePath,
-                    onChanged: (p) => setState(() => _imagePath = p),
+                    existingImageUrl:
+                        _clearImage ? '' : student.imageUrl,
+                    onChanged: (p) => setState(() {
+                      _imagePath = p;
+                      _clearImage =
+                          p == null && student.imageUrl.trim().isNotEmpty;
+                    }),
                   ),
                 ],
               ),
@@ -396,6 +513,31 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
               ),
             ),
             const SizedBox(height: AppDimensions.p16),
+            AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.p16,
+                vertical: AppDimensions.p8,
+              ),
+              borderRadius: AppDimensions.radiusXL,
+              child: SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  AppStrings.teacherActiveStatus,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : AppColors.textDark,
+                  ),
+                ),
+                value: _isActive,
+                activeColor: AppColors.primary,
+                onChanged: (value) => setState(() {
+                  _statusTouched = true;
+                  _isActive = value;
+                }),
+              ),
+            ),
+            const SizedBox(height: AppDimensions.p16),
 
             AdminCircleAssignmentSection(
               isDark: isDark,
@@ -414,14 +556,21 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
                 title: AppStrings.adminSelectQuranCircle,
                 options: _quranOptions,
                 selectedIds: _selectedQuranIds,
+                isQuran: true,
               ),
               onAddScientific: () => _openCirclePicker(
                 title: AppStrings.adminSelectScientificCircle,
                 options: _scientificOptions,
                 selectedIds: _selectedScientificIds,
+                isQuran: false,
               ),
               onRemove: (selectedIds, id) => setState(() {
                 _circlesTouched = true;
+                if (identical(selectedIds, _selectedQuranIds)) {
+                  _quranTouched = true;
+                } else {
+                  _scientificTouched = true;
+                }
                 selectedIds.remove(id);
               }),
               disabled: _isSaving,
@@ -437,12 +586,18 @@ class _AdminEditStudentScreenState extends State<AdminEditStudentScreen> {
                 child: AppButton(
                   label: AppStrings.adminActionSave,
                   icon: Icons.save_rounded,
-                  onPressed: _isSaving ? null : _saveStudent,
+                  onPressed: _isSaving ||
+                          _loadingInitial ||
+                          !_detailsLoaded ||
+                          _initialError != null
+                      ? null
+                      : _saveStudent,
                 ),
               ),
             ),
           ],
         ),
+      ),
       ),
     );
   }

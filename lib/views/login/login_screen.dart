@@ -7,6 +7,8 @@ import '../../core/constants/app_dimensions.dart';
 import '../../core/constants/app_strings.dart';
 import '../../cubits/login/login_cubit.dart';
 import '../../cubits/login/login_state.dart';
+import '../shared/widgets/app_close_app_dialog.dart';
+import '../shared/widgets/app_snackbar.dart';
 import '../shared/widgets/background_scaffold.dart';
 import '../shared/widgets/gold_bottom_bar.dart';
 import '../shared/widgets/logo_header.dart';
@@ -17,12 +19,18 @@ class LoginScreen extends StatefulWidget {
   /// Optional message passed by the global 401 handler.
   final String? sessionExpiredMessage;
 
-  const LoginScreen({super.key, this.sessionExpiredMessage});
+  /// Email preserved when returning from the OTP screen.
+  final String initialEmail;
+
+  const LoginScreen({
+    super.key,
+    this.sessionExpiredMessage,
+    this.initialEmail = '',
+  });
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
-
 class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
@@ -31,17 +39,24 @@ class _LoginScreenState extends State<LoginScreen> {
     if (message != null && message.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message), backgroundColor: Colors.red),
-        );
+        AppSnackbar.showError(context, message);
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => LoginCubit(authRepository: getIt<AuthRepository>()),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        await showCloseAppConfirmDialog(context);
+      },
+      child: BlocProvider(
+      create: (_) => LoginCubit(
+        authRepository: getIt<AuthRepository>(),
+        initialEmail: widget.initialEmail,
+      ),
       child: BackgroundScaffold(
         showBackground: true,
         resizeToAvoidBottomInset: true,
@@ -58,12 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
               );
             } else if (state.status == LoginStatus.failure &&
                 state.errorMessage != null) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(state.errorMessage!),
-                  backgroundColor: Colors.red,
-                ),
-              );
+              AppSnackbar.showError(context, state.errorMessage!);
             }
           },
           child: LayoutBuilder(
@@ -99,6 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
             },
           ),
         ),
+      ),
       ),
     );
   }

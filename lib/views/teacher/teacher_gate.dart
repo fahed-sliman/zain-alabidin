@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/app_router.dart';
 import '../../app/injection.dart';
 import '../../core/services/auth_service.dart';
+import '../../core/constants/app_strings.dart';
 import '../shared/widgets/app_loading.dart';
 
 /// Guards teacher routes against deep links by non-teacher accounts.
@@ -25,7 +26,8 @@ class _TeacherGateState extends State<TeacherGate> {
   }
 
   Future<void> _checkRole() async {
-    final isTeacher = await getIt<AuthService>().isTeacher();
+    final role = await getIt<AuthService>().readRole() ?? '';
+    final isTeacher = role == 'teacher';
     if (!mounted) return;
 
     if (!isTeacher) {
@@ -39,7 +41,7 @@ class _TeacherGateState extends State<TeacherGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_allowed) return const AppLoading();
+    if (!_allowed) return const AppLoadingScaffold(message: AppStrings.loading);
     return widget.child;
   }
 }

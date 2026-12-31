@@ -4,9 +4,9 @@ import '../../../core/constants/app_strings.dart';
 import '../../shared/widgets/app_filter_chip.dart';
 import '../../shared/widgets/app_filters_row.dart';
 
-/// "Filter results" label plus inline surah-name and date dropdown chips for
-/// the recitation log. The name chip filters the returned list client-side;
-/// the date chip re-queries `?date=` (D14).
+/// "Filter results" label plus inline course and date dropdown chips for
+/// the recitation log. Both chips re-query the server (`?courseId=` / `?date=`),
+/// and selecting one clears the other since the backend rejects them together.
 class RecitationFiltersRow extends StatelessWidget {
   final String? selectedCourse;
   final String? selectedDate;

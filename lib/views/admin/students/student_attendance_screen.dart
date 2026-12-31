@@ -6,11 +6,10 @@ import '../../../core/constants/app_strings.dart';
 import '../../../data/repositories/admin/admin_read_repository.dart';
 import '../../../models/admin/admin_student.dart';
 import '../../../models/attendance_model.dart';
+import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_empty_state.dart';
-import '../../shared/widgets/app_error_state.dart';
 import '../../shared/widgets/app_filter_chip.dart';
 import '../../shared/widgets/app_filters_row.dart';
-import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../../shared/widgets/app_section_title.dart';
 import '../../attendance/widgets/attendance_record_card.dart';
@@ -100,23 +99,19 @@ class _AdminStudentAttendanceScreenState
     return AppScreenScaffold(
       title: AppStrings.attendanceLog,
       onBack: () => Navigator.of(context).pop(),
-      body: _loading
-          ? const AppLoading()
-          : _error != null
-              ? AppErrorState(
-                  message: AppStrings.errorOccurred,
-                  onRetry: _load,
-                )
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(
-                      parent: BouncingScrollPhysics(),
-                    ),
-                    padding: const EdgeInsets.all(AppDimensions.p16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+      body: AppAsyncGate(
+        isLoading: _loading,
+        hasData: !_loading || _page.records.isNotEmpty || _page.summary.attendanceDays > 0 || _page.summary.absenceDays > 0 || _page.summary.latenessDays > 0,
+        errorMessage: _error != null ? AppStrings.errorOccurred : null,
+        onRetry: _load,
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+            padding: const EdgeInsets.all(AppDimensions.p16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                         AppFiltersRow(
                           label: AppStrings.filterResults,
                           chips: [
@@ -177,6 +172,7 @@ class _AdminStudentAttendanceScreenState
                     ),
                   ),
                 ),
+      ),
     );
   }
 }

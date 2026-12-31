@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_masjid/core/network/api_client.dart';
+import 'package:my_masjid/models/admin/admin_session_attendance.dart';
+import 'package:my_masjid/models/attendance_model.dart';
 import 'package:my_masjid/data/repositories/admin/admin_announcements_repository.dart';
 import 'package:my_masjid/data/repositories/admin/admin_read_repository.dart';
 import 'package:my_masjid/data/repositories/admin/admin_sessions_repository.dart';
@@ -23,6 +25,7 @@ class RecordingApiClient extends ApiClient {
 
   final List<ApiCall> calls = <ApiCall>[];
   dynamic response = const <dynamic>[];
+  Object? getError;
 
   ApiCall get last => calls.last;
 
@@ -32,6 +35,17 @@ class RecordingApiClient extends ApiClient {
     Map<String, dynamic>? queryParameters,
   }) async {
     calls.add(ApiCall('GET', path, query: queryParameters));
+    if (getError != null) throw getError!;
+    return response;
+  }
+
+  @override
+  Future<dynamic> patch(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    calls.add(ApiCall('PATCH', path, data: data, query: queryParameters));
     return response;
   }
 
@@ -92,6 +106,9 @@ void main() {
     () async {
       final repo = ApiAdminReadRepository(api: api);
 
+      api.response = <Map<String, dynamic>>[
+        {'id': 'h1', 'name': 'حلقة الفجر', 'courseId': 'c1'},
+      ];
       await repo.fetchHalaqat('c1');
       expect(api.last.path, '/courses/admin/c1/circles');
 
@@ -134,6 +151,50 @@ void main() {
 
     await repo.fetchSessionRecitation('sess1');
     expect(api.last.path, '/recitations/session/sess1/admin');
+  });
+
+  test('fetchHalaqat only calls the course endpoint and propagates errors (D6)', () async {
+    final repo = ApiAdminReadRepository(api: api);
+
+    api.response = <dynamic>[];
+    expect(await repo.fetchHalaqat('c1'), isEmpty);
+    expect(api.calls, hasLength(1));
+    expect(api.last.path, '/courses/admin/c1/circles');
+
+    api.getError = Exception('network down');
+    await expectLater(repo.fetchHalaqat('c1'), throwsA(isA<Exception>()));
+    expect(api.calls, hasLength(2));
+    expect(api.calls.where((call) => call.path == '/quran-circles'), isEmpty);
+  });
+
+  test('session attendance parses and saves late status without collapsing it (D1)', () async {
+    final repo = ApiAdminSessionsRepository(api: api);
+
+    api.response = <Map<String, dynamic>>[
+      {
+        'studentId': 10,
+        'firstName': 'أحمد',
+        'lastName': 'السعيد',
+        'status': 'late',
+      },
+    ];
+    final records = await repo.fetchSessionAttendance('sess1');
+    expect(records.single.status, AttendanceKind.late);
+
+    await repo.saveSessionAttendance('sess1', const [
+      AdminSessionAttendanceRecord(
+        studentId: '10',
+        studentName: 'أحمد السعيد',
+        status: AttendanceKind.late,
+      ),
+    ]);
+    expect(api.last.method, 'PATCH');
+    expect(api.last.path, '/sessions/sess1/attendance');
+    expect(api.last.data, {
+      'students': [
+        {'studentId': 10, 'status': 'late'},
+      ],
+    });
   });
 
   test('notes are session scoped for both GET and POST', () async {

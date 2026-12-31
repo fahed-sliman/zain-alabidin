@@ -11,6 +11,7 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_text_field.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminEditSupervisorScreen extends StatefulWidget {
   final AdminSupervisor supervisor;
@@ -30,12 +31,19 @@ class _AdminEditSupervisorScreenState extends State<AdminEditSupervisorScreen> {
   late final TextEditingController _emailController;
   bool _isSaving = false;
   bool _isActive = true;
+  late final String _initialName;
+  late final String _initialEmail;
+  late final bool _initialActive;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.supervisor.name);
     _emailController = TextEditingController(text: widget.supervisor.email);
+    _isActive = widget.supervisor.isActive;
+    _initialName = widget.supervisor.name.trim();
+    _initialEmail = widget.supervisor.email.trim();
+    _initialActive = widget.supervisor.isActive;
   }
 
   @override
@@ -47,21 +55,25 @@ class _AdminEditSupervisorScreenState extends State<AdminEditSupervisorScreen> {
 
   Future<void> _saveSupervisor() async {
     if (!widget.supervisor.hasId) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminMissingId)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminMissingId);
       return;
     }
     if (_nameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSupervisorNameRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminSupervisorNameRequired);
       return;
     }
     if (_emailController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminTeacherEmailRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminTeacherEmailRequired);
+      return;
+    }
+
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    final changed = name != _initialName ||
+        email != _initialEmail ||
+        _isActive != _initialActive;
+    if (!changed) {
+      AppSnackbar.showInfo(context, AppStrings.adminNoChanges);
       return;
     }
 
@@ -69,19 +81,16 @@ class _AdminEditSupervisorScreenState extends State<AdminEditSupervisorScreen> {
     try {
       await getIt<AdminWriteRepository>().updateSupervisor(
         widget.supervisor.id,
-        name: _nameController.text.trim(),
-        email: _emailController.text.trim(),
+        name: name,
+        email: email,
+        isActive: _isActive,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-      );
-      Navigator.of(context).pop();
+      AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
+      Navigator.of(context).pop(true);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, error.failure.message);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

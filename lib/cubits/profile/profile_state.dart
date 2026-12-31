@@ -7,6 +7,7 @@ import '../../models/student_model.dart';
 enum ProfileStatus {
   initial,
   loading,
+  loggingOut,
   success,
   childChanged,
   loggedOut,

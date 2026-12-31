@@ -12,11 +12,14 @@ import '../../../data/repositories/admin/admin_write_repository.dart';
 import '../../../data/repositories/users_repository.dart';
 import '../../../models/admin/admin_halaqah.dart';
 import '../../../models/admin/admin_teacher.dart';
+import '../../../models/user_summary.dart';
+import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_circle_assignment_section.dart';
 import '../shared/widgets/admin_text_field.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminEditTeacherScreen extends StatefulWidget {
   final AdminTeacher teacher;
@@ -31,8 +34,18 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
   bool _isSaving = false;
+  bool _isActive = true;
+  bool _statusTouched = false;
+
+  String _initialName = '';
+  String _initialEmail = '';
+  bool _initialActive = true;
+  Set<String> _initialQuranIds = <String>{};
+  Set<String> _initialScientificIds = <String>{};
 
   bool _loadingCircles = true;
+  bool _loadingInitial = true;
+  String? _initialError;
   String? _circlesError;
   bool _showQuranCircles = true;
   List<AdminHalaqah> _quranOptions = const [];
@@ -40,23 +53,56 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
   final Set<String> _selectedQuranIds = <String>{};
   final Set<String> _selectedScientificIds = <String>{};
   final Map<String, String> _circleNameById = <String, String>{};
+  bool _selectionsTouched = false;
+  UserSummary? _detailsUser;
 
   @override
   void initState() {
     super.initState();
     teacher = widget.teacher;
+    _isActive = widget.teacher.isActive;
     _nameController = TextEditingController(text: widget.teacher.name);
     _emailController = TextEditingController(text: widget.teacher.email);
     _seedSelectionsFromTeacher(widget.teacher);
-    _loadTeacherDetails();
-    _loadAvailableCircles();
+    _loadInitial();
   }
+
+  Future<void> _loadInitial() async {
+    setState(() {
+      _loadingInitial = true;
+      _initialError = null;
+    });
+    try {
+      await Future.wait([_loadTeacherDetails(), _loadAvailableCircles()]);
+    } finally {
+      if (mounted) {
+        _captureInitialValues();
+        setState(() => _loadingInitial = false);
+      }
+    }
+  }
+
+  void _captureInitialValues() {
+    _initialName = _nameController.text.trim();
+    _initialEmail = _emailController.text.trim();
+    _initialActive = _isActive;
+    _initialQuranIds = {..._selectedQuranIds};
+    _initialScientificIds = {..._selectedScientificIds};
+  }
+
+  bool _sameIds(Set<String> a, Set<String> b) =>
+      a.length == b.length && a.containsAll(b);
 
   @override
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
     super.dispose();
+  }
+
+  bool _isScientificType(String raw) {
+    final type = raw.toLowerCase();
+    return type.contains('scientific') || type.contains('علم');
   }
 
   void _seedSelectionsFromTeacher(AdminTeacher source) {
@@ -70,23 +116,30 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
         'circle_name',
         'title',
       ]).trim();
-      if (id.isNotEmpty && name.isNotEmpty) _circleNameById[id] = name;
+      final courseName =
+          jsonString(circle, ['courseName', 'course_name']).trim();
+      if (id.isNotEmpty) {
+        if (name.isNotEmpty && courseName.isNotEmpty && name != courseName) {
+          _circleNameById[id] = '$name — $courseName';
+        } else if (name.isNotEmpty) {
+          _circleNameById[id] = name;
+        } else if (courseName.isNotEmpty) {
+          _circleNameById[id] = courseName;
+        }
+      }
       if (id.isEmpty) continue;
       final type = jsonString(circle, [
         'type',
         'courseType',
         'course_type',
         'category',
-      ]).toLowerCase();
-      final isQuran = type.contains('quran') || type.contains('قر');
-      final isScientific = type.contains('scientific') || type.contains('علم');
-      if (isScientific && !isQuran) {
+      ]);
+      if (_isScientificType(type)) {
         _selectedScientificIds.add(id);
-      } else if (isQuran) {
-        _selectedQuranIds.add(id);
+        _selectedQuranIds.remove(id);
       } else {
-        // unknown type: keep for now; will be reconciled after options load
         _selectedQuranIds.add(id);
+        _selectedScientificIds.remove(id);
       }
     }
     // fallback: if circles maps had no ids but circleIds exist
@@ -102,6 +155,7 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
     try {
       final user = await getIt<UsersRepository>().fetchAdminTeacher(teacher.id);
       if (!mounted) return;
+      _detailsUser = user;
       final json = user.toJson();
       final merged = AdminTeacher.fromUser(
         user,
@@ -109,29 +163,24 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
         specialty: jsonString(json, ['specialty', 'subject', 'specialization']),
         circles: user.circles,
       );
+      if (!_selectionsTouched) _seedSelectionsFromTeacher(merged);
       setState(() {
         teacher = merged;
+        if (!_statusTouched) {
+          _isActive = merged.isActive;
+        }
         if (_nameController.text.trim().isEmpty && merged.name.isNotEmpty) {
           _nameController.text = merged.name;
         }
         if (_emailController.text.trim().isEmpty && merged.email.isNotEmpty) {
           _emailController.text = merged.email;
         }
-        // Merge any newly discovered ids/names without dropping user changes.
-        for (final circle in merged.circles) {
-          final id = jsonString(circle, ['id', 'circleId', 'circle_id']).trim();
-          final name = jsonString(circle, [
-            'name',
-            'circleName',
-            'circle_name',
-            'title',
-          ]).trim();
-          if (id.isNotEmpty && name.isNotEmpty) _circleNameById[id] = name;
-        }
       });
       _reconcileSelections();
-    } on AppException catch (_) {
-      // Keep trusted values.
+    } on AppException catch (e) {
+      _initialError ??= e.failure.message;
+    } catch (_) {
+      _initialError ??= AppStrings.errorOccurred;
     }
   }
 
@@ -141,44 +190,87 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
       _circlesError = null;
     });
     try {
-      final courses = await getIt<AdminCoursesRepository>().fetchCourses();
-      final results = await Future.wait(
-        courses.map((course) async {
-          try {
+      final quran = <String, AdminHalaqah>{};
+      final scientific = <String, AdminHalaqah>{};
+      UserSummary? details;
+      if (teacher.hasId) {
+        try {
+          details = _detailsUser ??
+              await getIt<UsersRepository>().fetchAdminTeacher(teacher.id);
+          if (!mounted) return;
+          _detailsUser = details;
+        } catch (_) {
+          details = null;
+        }
+      }
+      final available = details?.availableCircles ?? const <Map<String, dynamic>>[];
+      if (available.isNotEmpty) {
+        // Teacher details already carry every circle with its course name/type;
+        // avoids N+1 course -> circle requests when opening the edit picker.
+        for (final circle in available) {
+          final id = jsonString(circle, ['id', 'circleId', 'circle_id']).trim();
+          if (id.isEmpty) continue;
+          final name = jsonString(circle, [
+            'name',
+            'circleName',
+            'circle_name',
+            'title',
+          ]).trim();
+          final courseName =
+              jsonString(circle, ['courseName', 'course_name']).trim();
+          final normalized = AdminHalaqah(
+            id: id,
+            name: name,
+            courseName: courseName,
+            schedule: jsonString(circle, ['scheduleTime', 'schedule_time', 'schedule']),
+          );
+          _circleNameById[id] = _displayCircleName(normalized);
+          final type = jsonString(circle, [
+            'type',
+            'courseType',
+            'course_type',
+            'category',
+          ]);
+          if (_isScientificType(type)) {
+            scientific[id] = normalized;
+          } else {
+            quran[id] = normalized;
+          }
+        }
+      } else {
+        final courses = await getIt<AdminCoursesRepository>().fetchCourses();
+        final results = await Future.wait(
+          courses.map((course) async {
             final circles = await getIt<AdminReadRepository>().fetchHalaqat(
               course.id,
             );
             return (course: course, circles: circles);
-          } catch (_) {
-            return (course: course, circles: const <AdminHalaqah>[]);
-          }
-        }),
-      );
+          }),
+        );
 
-      final quran = <String, AdminHalaqah>{};
-      final scientific = <String, AdminHalaqah>{};
-      for (final result in results) {
-        for (final circle in result.circles) {
-          if (!circle.hasId) continue;
-          final normalized = AdminHalaqah(
-            id: circle.id,
-            name: circle.name,
-            courseId: circle.courseId.isNotEmpty
-                ? circle.courseId
-                : result.course.id,
-            courseName: circle.courseName.isNotEmpty
-                ? circle.courseName
-                : result.course.name,
-            teacherName: circle.teacherName,
-            studentsCount: circle.studentsCount,
-            schedule: circle.schedule,
-            isActive: circle.isActive,
-          );
-          _circleNameById[normalized.id] = _displayCircleName(normalized);
-          if (result.course.isQuranCourse) {
-            quran[normalized.id] = normalized;
-          } else {
-            scientific[normalized.id] = normalized;
+        for (final result in results) {
+          for (final circle in result.circles) {
+            if (!circle.hasId) continue;
+            final normalized = AdminHalaqah(
+              id: circle.id,
+              name: circle.name,
+              courseId: circle.courseId.isNotEmpty
+                  ? circle.courseId
+                  : result.course.id,
+              courseName: circle.courseName.isNotEmpty
+                  ? circle.courseName
+                  : result.course.name,
+              teacherName: circle.teacherName,
+              studentsCount: circle.studentsCount,
+              schedule: circle.schedule,
+              isActive: circle.isActive,
+            );
+            _circleNameById[normalized.id] = _displayCircleName(normalized);
+            if (result.course.isQuranCourse) {
+              quran[normalized.id] = normalized;
+            } else {
+              scientific[normalized.id] = normalized;
+            }
           }
         }
       }
@@ -202,7 +294,9 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
   }
 
   void _reconcileSelections() {
-    if (_quranOptions.isEmpty && _scientificOptions.isEmpty) return;
+    if (!mounted || (_quranOptions.isEmpty && _scientificOptions.isEmpty)) {
+      return;
+    }
     final quranIds = _quranOptions.map((e) => e.id).toSet();
     final scientificIds = _scientificOptions.map((e) => e.id).toSet();
     final allSelected = {..._selectedQuranIds, ..._selectedScientificIds};
@@ -252,6 +346,23 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
     return ids.map((e) => int.tryParse(e.trim())).whereType<int>().toList();
   }
 
+  bool _isInitiallyAssigned(String id) =>
+      _initialQuranIds.contains(id) || _initialScientificIds.contains(id);
+
+  void _removeCircle(Set<String> selectedIds, String id) {
+    if (_isInitiallyAssigned(id)) {
+      AppSnackbar.showError(
+        context,
+        AppStrings.adminTeacherCircleRemovalBlocked,
+      );
+      return;
+    }
+    setState(() {
+      _selectionsTouched = true;
+      selectedIds.remove(id);
+    });
+  }
+
   Future<void> _pickCircles({
     required String title,
     required List<AdminHalaqah> options,
@@ -265,6 +376,17 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
       selectedIds: selectedIds,
       displayName: _displayCircleName,
       onConfirm: (result) {
+        final removedAssigned = selectedIds
+            .where((id) => _isInitiallyAssigned(id) && !result.contains(id))
+            .toList();
+        if (removedAssigned.isNotEmpty) {
+          AppSnackbar.showError(
+            context,
+            AppStrings.adminTeacherCircleRemovalBlocked,
+          );
+          return;
+        }
+        _selectionsTouched = true;
         setState(() {
           selectedIds
             ..clear()
@@ -276,30 +398,30 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
 
   Future<void> _save() async {
     if (!teacher.hasId) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text(AppStrings.adminMissingId)));
+      AppSnackbar.showError(context, AppStrings.adminMissingId);
       return;
     }
     final name = _nameController.text.trim();
     final email = _emailController.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminTeacherNameRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminTeacherNameRequired);
       return;
     }
     if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminTeacherEmailRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminTeacherEmailRequired);
       return;
     }
 
-    final parts = name.split(RegExp(r'\s+'));
-    final firstName = parts.first;
-    final lastName = parts.length > 1 ? parts.sublist(1).join(' ') : null;
     final combinedIds = {..._selectedQuranIds, ..._selectedScientificIds};
+    final changed = name != _initialName ||
+        email != _initialEmail ||
+        _isActive != _initialActive ||
+        !_sameIds(_selectedQuranIds, _initialQuranIds) ||
+        !_sameIds(_selectedScientificIds, _initialScientificIds);
+    if (!changed) {
+      AppSnackbar.showInfo(context, AppStrings.adminNoChanges);
+      return;
+    }
 
     setState(() => _isSaving = true);
     try {
@@ -307,21 +429,15 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
         teacher.id,
         name: name,
         email: email,
+        isActive: _isActive,
         circleIds: _parseIds(combinedIds),
       );
-      // keep firstName/lastName split available for backends that need it via name; name is sent.
-      // ignore: unused_local_variable
-      final _ = (firstName, lastName);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
       Navigator.of(context).pop(true);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, error.failure.message);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -334,7 +450,12 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
     return AppScreenScaffold(
       title: AppStrings.adminEditTeacher,
       onBack: () => Navigator.of(context).pop(),
-      body: SingleChildScrollView(
+      body: AppAsyncGate(
+        isLoading: _loadingInitial,
+        hasData: !_loadingInitial,
+        errorMessage: _initialError,
+        onRetry: _loadInitial,
+        child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppDimensions.p16),
         physics: const BouncingScrollPhysics(),
         child: Column(
@@ -371,6 +492,33 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
               ),
             ),
             const SizedBox(height: AppDimensions.p16),
+            AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.p16,
+                vertical: AppDimensions.p8,
+              ),
+              borderRadius: AppDimensions.radius2XL,
+              child: SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  AppStrings.teacherActiveStatus,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : AppColors.textDark,
+                  ),
+                ),
+                value: _isActive,
+                activeColor: AppColors.primary,
+                onChanged: _isSaving
+                    ? null
+                    : (value) => setState(() {
+                        _statusTouched = true;
+                        _isActive = value;
+                      }),
+              ),
+            ),
+            const SizedBox(height: AppDimensions.p16),
             AdminCircleAssignmentSection(
               isDark: isDark,
               loading: _loadingCircles,
@@ -394,8 +542,7 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
                 options: _scientificOptions,
                 selectedIds: _selectedScientificIds,
               ),
-              onRemove: (selectedIds, id) =>
-                  setState(() => selectedIds.remove(id)),
+              onRemove: _removeCircle,
               disabled: _isSaving,
             ),
             const SizedBox(height: AppDimensions.p24),
@@ -412,6 +559,7 @@ class _AdminEditTeacherScreenState extends State<AdminEditTeacherScreen> {
             const SizedBox(height: AppDimensions.p16),
           ],
         ),
+      ),
       ),
     );
   }

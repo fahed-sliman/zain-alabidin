@@ -10,6 +10,14 @@ class AppStrings {
   static const String errorNetwork =
       'تعذّر الاتصال بالخادم، يرجى التحقق من الإنترنت';
   static const String errorTimeout = 'انتهت مهلة الاتصال بالخادم';
+  static const String noInternetTitle = 'لا يوجد اتصال بالإنترنت';
+  static const String noInternetMessage =
+      'تحقق من اتصالك بالشبكة ثم أعد المحاولة.';
+  static const String offlineBanner = 'لا يوجد اتصال بالإنترنت';
+  static const String closeApp = 'إغلاق التطبيق';
+  static const String closeAppConfirmTitle = 'إغلاق التطبيق';
+  static const String closeAppConfirmMessage =
+      'هل تريد إغلاق التطبيق؟';
   static const String errorServer = 'حدث خطأ في الخادم، يرجى المحاولة لاحقاً';
   static const String errorUnauthorized =
       'انتهت الجلسة، يرجى تسجيل الدخول من جديد';
@@ -48,6 +56,7 @@ class AppStrings {
   static const String verifyButton = 'تأكيد الرمز';
   static const String resendCode = 'إعادة إرسال الرمز';
   static const String otpNotReceived = 'لم يصلك الرمز؟';
+  static const String otpChangeEmail = 'تغيير البريد الإلكتروني';
   static const String otpInvalidError =
       'رمز التحقق غير صحيح، يرجى المحاولة مجدداً';
   static const String teacherAppUnavailable =
@@ -113,6 +122,35 @@ class AppStrings {
   static const String logoutConfirmMessage = 'هل تريد تسجيل الخروج من الحساب؟';
   static const String cancel = 'إلغاء';
   static const String confirm = 'تأكيد';
+
+  // Date picker
+  static const String datePickerPrevMonth = 'الشهر السابق';
+  static const String datePickerNextMonth = 'الشهر التالي';
+  static const String datePickerPrevYear = 'السنة السابقة';
+  static const String datePickerNextYear = 'السنة التالية';
+  static const List<String> monthNames = <String>[
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
+  ];
+  static const List<String> weekdayNames = <String>[
+    'أحد',
+    'إثنين',
+    'ثلاثاء',
+    'أربعاء',
+    'خميس',
+    'جمعة',
+    'سبت',
+  ];
 
   // Shared UI
   static const String filterCourses = 'الدورة';
@@ -194,10 +232,11 @@ class AppStrings {
   static const String imagePickerChoose = 'اختيار من المعرض';
   static const String imagePickerChange = 'تغيير الصورة';
   static const String imagePickerRemove = 'إزالة';
-  static const String imageTooLarge = 'حجم الصورة كبير جداً (الحد الأقصى 5 ميجابايت).';
-  static const String attachmentTooLarge = 'حجم المرفق كبير جداً (الحد الأقصى 5 ميجابايت).';
+  static const String imageTooLarge =
+      'حجم الصورة كبير جداً (الحد الأقصى 5 ميجابايت).';
+  static const String attachmentTooLarge =
+      'حجم المرفق كبير جداً (الحد الأقصى 5 ميجابايت).';
   static const String pickImageError = 'تعذر اختيار الصورة، حاول مرة أخرى.';
-
 
   // Surah progress
   static const String savedSurahsTitle = 'السور المحفوظة';
@@ -316,6 +355,8 @@ class AppStrings {
   static const String adminSelectQuranCircle = 'اختر حلقة قرآنية';
   static const String adminSelectScientificCircle = 'اختر حلقة علمية';
   static const String adminNoAvailableCircles = 'لا توجد حلقات متاحة حالياً';
+  static const String adminNoHalaqat = 'لا توجد حلقات';
+  static const String adminCourseFilterLabel = 'الدورة';
   static const String adminCirclesLoadError = 'تعذر تحميل الحلقات';
   static const String adminRemoveCircle = 'إزالة الحلقة';
   static const String adminSelectedCirclesCount = 'عدد الحلقات المختارة';
@@ -356,6 +397,8 @@ class AppStrings {
   static const String adminAllSupervisors = 'جميع المشرفين';
   static const String adminStudentNameRequired = 'يرجى إدخال اسم الطالب';
   static const String adminInvalidDate = 'تاريخ الميلاد غير صالح';
+  static const String adminSelectBirthDate = 'اختر تاريخ الميلاد';
+  static const String adminNoChanges = 'لم يتم إجراء أي تغييرات';
 
   // Admin Announcements
   static const String adminCreateAnnouncement = 'إضافة إعلان';
@@ -367,10 +410,11 @@ class AppStrings {
   static const String adminAnnouncementTitle = 'العنوان';
   static const String adminAnnouncementContent = 'المحتوى';
   static const String adminAnnouncementAudience = 'الجمهور';
-  static const String adminAnnouncementAudienceAll = 'الجميع';
+  static const String adminAnnouncementAudienceAll = 'الكل';
   static const String adminAnnouncementAudienceStudents = 'الطلاب فقط';
-  static const String adminAnnouncementAudienceParents = 'أولياء الأمور فقط';
-  static const String adminAnnouncementAudienceTeachers = 'الأساتذة فقط';
+  static const String adminAnnouncementAudienceParents = 'أولياء الأمور';
+  static const String adminAnnouncementAudienceTeachers = 'المعلمون';
+  static const String adminAnnouncementAudienceAdmins = 'الإدارة';
   static const String adminAnnouncementImage = 'صورة للإعلان';
 
   // Admin Sessions
@@ -409,7 +453,7 @@ class AppStrings {
   // Admin Record Note
   static const String adminRecordNote = 'تسجيل ملاحظة';
   static const String adminNoteGuardianLabel = 'ولي أمر الطالب :';
-  static const String adminNoteAuthorLabel = 'أضيف بواسطة :';
+  static const String adminNoteAuthorLabel = 'أضيف من : :';
   static const String adminNoteUnknownAuthor = 'غير معروف';
   static const String adminNoteHint = 'أضف ملاحظة لولي الأمر هنا . . .';
   static const String adminNotePlaceholder = 'اكتب ملاحظة لولي الأمر...';
@@ -425,6 +469,8 @@ class AppStrings {
   static const String teacherQuranHalaqat = 'حلقات القرآن';
   static const String teacherScientificHalaqat = 'الحلقات العلمية';
   static const String teacherActiveStatus = 'نشط';
+  static const String adminTeacherCircleRemovalBlocked =
+      'لا يمكن إزالة حلقة مسندة للمعلم دون تعيين معلم بديل. يرجى تغيير معلم الحلقة من شاشة الحلقة.';
   static const String teacherPreviousCourseStatus = 'دورة سابقة';
   static const String teacherStudentsCountLabel = 'عدد الطلاب  :';
   static const String teacherTimingLabel = 'التوقيت :';
@@ -436,18 +482,27 @@ class AppStrings {
   static const String teacherSaveEdits = 'حفظ التعديلات';
   static const String teacherExtraNotesHint = 'أضف أي ملاحظات إضافية هنا ...';
   static const String teacherNotesLabel = 'ملاحظات';
+  static const String teacherInvalidTimeRange =
+      'وقت نهاية الجلسة يجب أن يكون بعد وقت البداية';
+  static const String teacherRecitedLabel = 'تم التسميع';
   static const String teacherRecordAttendance = 'تسجيل الحضور';
   static const String teacherSaveAttendance = 'حفظ الحضور';
   static const String teacherPresent = 'حاضر';
   static const String teacherAbsent = 'غائب';
+  static const String teacherLate = 'متأخر';
   static const String teacherRecordRecitation = 'تسجيل التسميع';
   static const String teacherSaveRecitation = 'حفظ التسميع';
   static const String teacherGradeRangeLabel = '$adminGrade (0-10)';
+  static const String stepDecreaseLabel = 'إنقاص';
+  static const String stepIncreaseLabel = 'زيادة';
   static const String teacherRoleLabel = 'الأستاذ';
   static const String teacherSavedSuccess = 'تم الحفظ بنجاح';
+  static const String teacherRecitationSaveError =
+      'تعذر حفظ التسميع، يرجى المحاولة لاحقاً';
   static const String teacherDeleteSessionConfirm =
       'هل أنت متأكد من حذف هذه الجلسة؟';
   static const String teacherGoToAnnouncements = 'الانتقال إلى الإعلانات';
   static const String teacherViewCourse = 'عرض الدورة';
   static const String enterAsTeacher = 'الدخول كأستاذ';
+  static const String loadMore = 'عرض المزيد';
 }

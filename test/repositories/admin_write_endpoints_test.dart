@@ -115,6 +115,25 @@ void main() {
   );
 
   test(
+    'student update omits untouched circle lists and sends explicit empty lists',
+    () async {
+      await repo.updateStudent('s1', firstName: 'أحمد');
+
+      expect(api.last.path, '/users/admin/students/s1');
+      expect(api.last.fields!.containsKey('quranCircleIds'), isFalse);
+      expect(api.last.fields!.containsKey('scientificCircleIds'), isFalse);
+
+      await repo.updateStudent(
+        's1',
+        quranCircleIds: const <int>[],
+        scientificCircleIds: const <int>[],
+      );
+      expect(api.last.fields!['quranCircleIds'], const <int>[]);
+      expect(api.last.fields!['scientificCircleIds'], const <int>[]);
+    },
+  );
+
+  test(
     'student create/update use multipart endpoints with array fields',
     () async {
       await repo.createStudent(
@@ -169,24 +188,26 @@ void main() {
         'data': <String, dynamic>{
           'id': 'circle-1',
           'name': 'حلقة الفجر',
-          'teacherName': 'الشيخ سعيد',
+          'teacher': {'id': 7, 'name': 'الشيخ سعيد'},
         },
       };
 
       final circle = await repo.createCircle(
         courseId: 'c1',
         name: 'حلقة الفجر',
-        teacherName: 'الشيخ سعيد',
+        teacherId: 7,
       );
 
       expect(api.last.method, 'POST');
       expect(api.last.path, '/courses/admin/c1/circles');
       expect(api.last.data, <String, dynamic>{
         'name': 'حلقة الفجر',
-        'teacherName': 'الشيخ سعيد',
+        'teacherId': 7,
       });
       expect(circle.id, 'circle-1');
       expect(circle.hasId, isTrue);
+      expect(circle.teacherId, '7');
+      expect(circle.teacherName, 'الشيخ سعيد');
     },
   );
 

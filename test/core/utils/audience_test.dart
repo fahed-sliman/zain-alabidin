@@ -20,12 +20,18 @@ void main() {
       Audience.fromDisplayLabel(AppStrings.adminAnnouncementAudienceTeachers),
       Audience.teacher,
     );
+    expect(
+      Audience.fromDisplayLabel(AppStrings.adminAnnouncementAudienceAdmins),
+      Audience.admin,
+    );
   });
 
   test('backend audience values render localized labels only', () {
-    expect(Audience.displayLabel(Audience.all), 'الجميع');
-    expect(Audience.displayLabel(Audience.parent), 'أولياء الأمور فقط');
-    expect(Audience.displayLabel(Audience.teacher), 'الأساتذة فقط');
-    expect(Audience.displayLabel('دورات القرآن'), 'الجميع');
+    expect(Audience.displayLabel(Audience.all), 'الكل');
+    expect(Audience.displayLabel(Audience.parent), 'أولياء الأمور');
+    expect(Audience.displayLabel(Audience.teacher), 'المعلمون');
+    expect(Audience.displayLabel(Audience.admin), 'الإدارة');
+    expect(Audience.displayLabel(Audience.superAdmin), 'الإدارة');
+    expect(Audience.displayLabel('دورات القرآن'), 'الكل');
   });
 }

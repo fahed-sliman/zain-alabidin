@@ -18,7 +18,7 @@ if (hasReleaseKeystore) {
 
 android {
     namespace = "com.zainalabidin.masjid"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = "27.0.12077973"
 
     compileOptions {
@@ -35,7 +35,7 @@ android {
     defaultConfig {
         applicationId = "com.zainalabidin.masjid"
         // firebase_messaging / modern plugins require 21+; keep Flutter default but floor it.
-        minSdk = maxOf(flutter.minSdkVersion, 21)
+        minSdk = maxOf(flutter.minSdkVersion, 23)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

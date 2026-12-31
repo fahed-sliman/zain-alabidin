@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/utils/initials.dart';
 import '../../../core/utils/json_reader.dart';
 import '../../../data/repositories/teacher/teacher_repository.dart';
 import '../../../models/teacher/teacher_halaqah.dart';
@@ -222,9 +223,7 @@ class _TeacherHalaqahManageScreenState
                     child: Row(
                       children: [
                         AdminAvatar(
-                          initials: student.name.isNotEmpty
-                              ? student.name.substring(0, 1)
-                              : '?',
+                          initials: nameInitials(student.name),
                           imageUrl: student.imageUrl,
                         ),
                         const SizedBox(width: AppDimensions.p12),

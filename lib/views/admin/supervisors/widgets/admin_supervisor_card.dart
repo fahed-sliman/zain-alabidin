@@ -5,6 +5,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../models/admin/admin_supervisor.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../shared/widgets/admin_avatar.dart';
 
 class AdminSupervisorCard extends StatelessWidget {
   final AdminSupervisor supervisor;
@@ -23,13 +24,6 @@ class AdminSupervisorCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final nameColor = isDark ? Colors.white : AppColors.textDark;
     final emailColor = isDark ? AppColors.textMutedDark : AppColors.textMuted;
-    final avatarBg = isDark
-        ? AppColors.primary.withValues(alpha: 0.14)
-        : AppColors.avatarBg;
-    final avatarBorder = isDark
-        ? AppColors.primaryLight.withValues(alpha: 0.35)
-        : AppColors.adminGreen.withValues(alpha: 0.25);
-    final avatarIconColor = isDark ? AppColors.primaryLight : AppColors.adminGreen;
 
     return AppCard(
       margin: const EdgeInsets.only(bottom: AppDimensions.p12),
@@ -42,21 +36,7 @@ class AdminSupervisorCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: avatarBg,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: avatarBorder),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  Icons.person_outline_rounded,
-                  color: avatarIconColor,
-                  size: 24,
-                ),
-              ),
+              const AdminAvatar(icon: Icons.person_outline_rounded, size: 48),
               const SizedBox(width: AppDimensions.p12),
               Expanded(
                 child: Column(
@@ -88,6 +68,17 @@ class AdminSupervisorCard extends StatelessWidget {
                             color: emailColor,
                             height: 1.2,
                           ),
+                        ),
+                      ),
+                    ],
+                    if (supervisor.joinedAt.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        supervisor.joinedAt,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: emailColor,
+                          height: 1.2,
                         ),
                       ),
                     ],

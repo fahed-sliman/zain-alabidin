@@ -11,7 +11,7 @@ class AppConfig {
 
   /// Local dev fallback for Android emulator -> host machine.
   /// Real devices/staging/prod must pass `--dart-define=BASE_URL=...`.
-  static const String _debugBaseUrl = 'http://192.168.1.11:3000';
+  static const String _debugBaseUrl = 'http://10.0.2.2:3000';
 
   static const String _envBaseUrl = String.fromEnvironment('BASE_URL');
 
@@ -56,8 +56,9 @@ class AppConfig {
     'Content-Type': 'application/json',
   };
 
-  /// Resolves backend-relative paths like `/uploads/...` against [baseUrl].
-  /// Absolute URLs, assets, and data/blob URIs are returned unchanged.
+  /// Resolves backend-relative paths like `/uploads/...` and signed
+  /// `/media/students/...` photo URLs against [baseUrl]. Absolute URLs, assets,
+  /// and data/blob URIs are returned unchanged.
   static String resolveUrl(String? value) {
     final raw = (value ?? '').trim();
     if (raw.isEmpty) return '';

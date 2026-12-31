@@ -69,8 +69,8 @@ class CustomBottomNavigation extends StatelessWidget {
             children: List.generate(items.length, (index) {
               final isSelected = currentIndex == index;
               final color = isSelected
-                  ? theme.colorScheme.primary
-                  : AppColors.textMuted;
+                  ? AppColors.adminNavActive
+                  : (isDark ? AppColors.textMutedDark : AppColors.adminNavInactive);
 
               return Expanded(
                 child: InkWell(

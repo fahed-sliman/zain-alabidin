@@ -1,21 +1,27 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../core/utils/initials.dart';
+import '../../admin/shared/widgets/admin_avatar.dart';
 import '../../shared/widgets/app_header_bar.dart';
 
 class HomeHeader extends StatelessWidget {
   final String childName;
   final String avatarPath;
+  final String imageUrl;
   final VoidCallback? onNotificationTap;
   final VoidCallback? onNotesTap;
   final bool hasUnreadNotifications;
+  final int unreadCount;
 
   const HomeHeader({
     super.key,
     required this.childName,
-    required this.avatarPath,
+    this.avatarPath = '',
+    this.imageUrl = '',
     this.onNotificationTap,
     this.onNotesTap,
     this.hasUnreadNotifications = false,
+    this.unreadCount = 0,
   });
 
   @override
@@ -26,19 +32,12 @@ class HomeHeader extends StatelessWidget {
       titleWidget: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircleAvatar(
-            radius: 22,
+          AdminAvatar(
+            initials: nameInitials(childName),
+            imageUrl: imageUrl,
+            size: 44,
             backgroundColor: Colors.white24,
-            child: ClipOval(
-              child: Image.asset(
-                avatarPath,
-                width: 40,
-                height: 40,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) =>
-                    const Icon(Icons.person, color: Colors.white),
-              ),
-            ),
+            foregroundColor: Colors.white,
           ),
           const SizedBox(width: AppDimensions.p12),
           Flexible(
@@ -59,6 +58,7 @@ class HomeHeader extends StatelessWidget {
           icon: Icons.notifications_none_rounded,
           onTap: onNotificationTap,
           showBadge: hasUnreadNotifications,
+          badgeCount: unreadCount,
         ),
         const SizedBox(width: AppDimensions.p8),
         HeaderCircleButton(icon: Icons.edit_note_rounded, onTap: onNotesTap),

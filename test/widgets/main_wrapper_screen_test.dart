@@ -40,6 +40,7 @@ void main() {
     );
     final recitationCubit = RecitationCubit(
       recitationRepository: services.recitationRepository,
+      coursesRepository: services.coursesRepository,
     );
     final notificationsCubit = NotificationsCubit(
       notificationsRepository: services.notificationsRepository,

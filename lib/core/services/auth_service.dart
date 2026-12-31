@@ -62,6 +62,11 @@ class AuthService {
   Future<bool> isAuthenticated() async =>
       ((await readToken()) ?? '').isNotEmpty;
 
+  /// Best-effort local session clear used by logout flows after a server call.
+  Future<void> logoutLocally() async {
+    await clearSession();
+  }
+
   Future<void> clearStudentSelection() async {
     await _storage.delete(key: _studentIdKey);
     await _storage.delete(key: _studentNameKey);

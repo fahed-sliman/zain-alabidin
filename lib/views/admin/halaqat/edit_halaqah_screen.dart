@@ -13,6 +13,7 @@ import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_select_field.dart';
 import '../shared/widgets/admin_text_field.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminEditHalaqahScreen extends StatefulWidget {
   final AdminHalaqah halaqah;
@@ -28,17 +29,22 @@ class AdminEditHalaqahScreen extends StatefulWidget {
 
 class _AdminEditHalaqahScreenState extends State<AdminEditHalaqahScreen> {
   late final TextEditingController _nameController;
-  String? _selectedTeacher;
-  List<String> _teacherNames = const <String>[];
+  String? _selectedTeacherId;
+  List<String> _teacherIds = const <String>[];
+  Map<String, String> _teacherLabels = const <String, String>{};
   bool _isSaving = false;
+  late final String _initialName;
+  String? _initialTeacherId;
 
   @override
   void initState() {
     super.initState();
+    _initialName = widget.halaqah.name.trim();
     _nameController = TextEditingController(text: widget.halaqah.name);
-    _selectedTeacher = widget.halaqah.teacherName.trim().isEmpty
+    _selectedTeacherId = widget.halaqah.teacherId.trim().isEmpty
         ? null
-        : widget.halaqah.teacherName.trim();
+        : widget.halaqah.teacherId.trim();
+    _initialTeacherId = _selectedTeacherId;
     _loadTeachers();
   }
 
@@ -46,16 +52,35 @@ class _AdminEditHalaqahScreenState extends State<AdminEditHalaqahScreen> {
     try {
       final teachers = await getIt<AdminTeachersRepository>().fetchTeachers();
       if (!mounted) return;
+      final active = teachers
+          .where((teacher) => teacher.isActive && teacher.hasId)
+          .toList();
+      final ids = active.map((teacher) => teacher.id).toList();
+      final labels = <String, String>{
+        for (final teacher in active) teacher.id: teacher.name,
+      };
+      final currentId = _selectedTeacherId;
+      if (currentId != null && !ids.contains(currentId)) {
+        ids.insert(0, currentId);
+        labels[currentId] = widget.halaqah.teacherName.trim().isEmpty
+            ? currentId
+            : widget.halaqah.teacherName.trim();
+      }
       setState(() {
-        final names = teachers.map((teacher) => teacher.name).toList();
-        if (_selectedTeacher != null && !names.contains(_selectedTeacher)) {
-          names.insert(0, _selectedTeacher!);
-        }
-        _teacherNames = names;
-        _selectedTeacher ??= names.isEmpty ? null : names.first;
+        _teacherIds = ids;
+        _teacherLabels = labels;
+        _selectedTeacherId ??= ids.isEmpty ? null : ids.first;
       });
     } on AppException catch (_) {
       // Keep the circle's existing teacher as the only selectable value.
+      if (widget.halaqah.hasTeacherId) {
+        setState(() {
+          _teacherIds = [widget.halaqah.teacherId.trim()];
+          _teacherLabels = {
+            widget.halaqah.teacherId.trim(): widget.halaqah.teacherName.trim(),
+          };
+        });
+      }
     }
   }
 
@@ -67,21 +92,24 @@ class _AdminEditHalaqahScreenState extends State<AdminEditHalaqahScreen> {
 
   Future<void> _saveHalaqah() async {
     if (!widget.halaqah.hasId) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminMissingId)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminMissingId);
       return;
     }
     if (_nameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminHalaqahNameRequired)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminHalaqahNameRequired);
       return;
     }
-    if (_selectedTeacher == null || _selectedTeacher!.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminHalaqahTeacherRequired)),
-      );
+    final teacherId = int.tryParse(_selectedTeacherId?.trim() ?? '');
+    if (teacherId == null) {
+      AppSnackbar.showError(context, AppStrings.adminHalaqahTeacherRequired);
+      return;
+    }
+    final name = _nameController.text.trim();
+    final nameChanged = name != _initialName;
+    final teacherChanged = teacherId.toString() !=
+        (_initialTeacherId?.trim() ?? '');
+    if (!nameChanged && !teacherChanged) {
+      AppSnackbar.showInfo(context, AppStrings.adminNoChanges);
       return;
     }
 
@@ -89,19 +117,15 @@ class _AdminEditHalaqahScreenState extends State<AdminEditHalaqahScreen> {
     try {
       await getIt<AdminWriteRepository>().updateCircle(
         widget.halaqah.id,
-        name: _nameController.text.trim(),
-        teacherName: _selectedTeacher!.trim(),
+        name: nameChanged ? name : null,
+        teacherId: teacherChanged ? teacherId : null,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
       Navigator.of(context).pop();
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, error.failure.message);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -140,9 +164,11 @@ class _AdminEditHalaqahScreenState extends State<AdminEditHalaqahScreen> {
                   ),
                   AdminSelectField(
                     label: AppStrings.adminHalaqahTeacher,
-                    value: _selectedTeacher ?? '',
-                    options: _teacherNames,
-                    onChanged: (val) => setState(() => _selectedTeacher = val),
+                    value: _selectedTeacherId ?? '',
+                    options: _teacherIds,
+                    labels: _teacherLabels,
+                    onChanged: (val) =>
+                        setState(() => _selectedTeacherId = val),
                   ),
                 ],
               ),

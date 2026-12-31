@@ -4,6 +4,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/grade_label.dart';
+import '../../../../core/utils/initials.dart';
 import '../../../../core/utils/surah_names.dart';
 import '../../../../models/admin/admin_session_recitation.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -46,9 +47,7 @@ class AdminSessionRecitationReadOnlyCard extends StatelessWidget {
             child: Row(
               children: [
                 AdminAvatar(
-                  initials: displayName.isNotEmpty
-                      ? displayName.substring(0, 1)
-                      : '?',
+                  initials: nameInitials(displayName),
                   imageUrl: record.imageUrl,
                 ),
                 const SizedBox(width: AppDimensions.p12),
@@ -79,6 +78,35 @@ class AdminSessionRecitationReadOnlyCard extends StatelessWidget {
               color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
             ),
             const SizedBox(height: AppDimensions.p14),
+            if (!record.hasRecitation)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimensions.p12,
+                  vertical: AppDimensions.p16,
+                ),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? AppColors.darkInputBackground
+                      : AppColors.inputBackground,
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusM),
+                  border: Border.all(
+                    color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                  ),
+                ),
+                child: Text(
+                  AppStrings.noRecitation,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: isDark
+                        ? AppColors.textMutedDark
+                        : AppColors.textMuted,
+                  ),
+                ),
+              )
+            else ...[
             _ReadOnlyField(
               label: AppStrings.adminFromSurah,
               icon: Icons.menu_book_outlined,
@@ -200,6 +228,7 @@ class AdminSessionRecitationReadOnlyCard extends StatelessWidget {
                 ),
               ),
             ),
+            ],
           ],
         ],
       ),

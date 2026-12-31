@@ -12,8 +12,10 @@ import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_confirm_dialog.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_form_action_button.dart';
+import '../shared/widgets/admin_image_upload_area.dart';
 import '../shared/widgets/admin_select_field.dart';
 import '../shared/widgets/admin_text_field.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminEditAnnouncementScreen extends StatefulWidget {
   final AdminAnnouncement announcement;
@@ -30,7 +32,13 @@ class _AdminEditAnnouncementScreenState
   late final TextEditingController _titleController;
   late final TextEditingController _contentController;
   late String _selectedAudience;
+  String? _imagePath;
+  bool _clearImage = false;
   bool _isSaving = false;
+
+  late final String _initialTitle;
+  late final String _initialContent;
+  late final String _initialAudience;
 
   @override
   void initState() {
@@ -40,6 +48,9 @@ class _AdminEditAnnouncementScreenState
       text: widget.announcement.content,
     );
     _selectedAudience = Audience.displayLabel(widget.announcement.category);
+    _initialTitle = widget.announcement.title.trim();
+    _initialContent = widget.announcement.content.trim();
+    _initialAudience = Audience.fromDisplayLabel(_selectedAudience);
   }
 
   @override
@@ -50,32 +61,44 @@ class _AdminEditAnnouncementScreenState
   }
 
   Future<void> _save() async {
-    if (_titleController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(AppStrings.adminAnnouncementTitleRequired),
-        ),
-      );
+    final title = _titleController.text.trim();
+    if (title.isEmpty) {
+      AppSnackbar.showError(context, AppStrings.adminAnnouncementTitleRequired);
+      return;
+    }
+    final content = _contentController.text.trim();
+    final audience = Audience.fromDisplayLabel(_selectedAudience);
+    final imageChanged =
+        _imagePath != null ||
+        (_clearImage && widget.announcement.imageUrl.trim().isNotEmpty);
+    final changed = title != _initialTitle ||
+        content != _initialContent ||
+        audience != _initialAudience ||
+        imageChanged;
+    if (!changed) {
+      AppSnackbar.showInfo(context, AppStrings.adminNoChanges);
       return;
     }
     setState(() => _isSaving = true);
     try {
       await getIt<AdminWriteRepository>().updateAnnouncement(
         widget.announcement.id,
-        title: _titleController.text.trim(),
-        content: _contentController.text.trim(),
-        audience: Audience.fromDisplayLabel(_selectedAudience),
+        title: title,
+        content: content,
+        audience: audience,
+        attachmentPaths: _imagePath == null ? const <String>[] : [_imagePath!],
+        clearAttachments: _clearImage,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
       Navigator.of(context).pop(true);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, 
+            error.failure.message
+                .replaceFirst('Exception: ', '')
+                .replaceFirst('AppException: ', ''),
+          );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -89,6 +112,7 @@ class _AdminEditAnnouncementScreenState
       confirmLabel: AppStrings.adminActionDelete,
       cancelLabel: AppStrings.cancel,
       isDestructive: true,
+      icon: Icons.delete_outline_rounded,
     );
     if (!confirmed || !mounted) return;
     setState(() => _isSaving = true);
@@ -97,15 +121,15 @@ class _AdminEditAnnouncementScreenState
         widget.announcement.id,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminDeletedSuccess)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.adminDeletedSuccess);
       Navigator.of(context).pop(true);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, 
+            error.failure.message
+                .replaceFirst('Exception: ', '')
+                .replaceFirst('AppException: ', ''),
+          );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -153,6 +177,18 @@ class _AdminEditAnnouncementScreenState
                     value: _selectedAudience,
                     options: Audience.displayOptions,
                     onChanged: (val) => setState(() => _selectedAudience = val),
+                  ),
+                  AdminImageUploadArea(
+                    label: AppStrings.adminAnnouncementImage,
+                    selectedPath: _imagePath,
+                    existingImageUrl: _clearImage
+                        ? ''
+                        : widget.announcement.imageUrl,
+                    onChanged: (path) => setState(() {
+                      _imagePath = path;
+                      _clearImage = path == null &&
+                          widget.announcement.imageUrl.trim().isNotEmpty;
+                    }),
                   ),
                 ],
               ),

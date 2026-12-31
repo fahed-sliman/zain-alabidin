@@ -8,6 +8,7 @@ import '../../../shared/widgets/app_image_picker_field.dart';
 class AdminImageUploadArea extends StatelessWidget {
   final String label;
   final String? selectedPath;
+  final String? existingImageUrl;
   final ValueChanged<String?>? onChanged;
   final VoidCallback? onTap;
 
@@ -15,19 +16,21 @@ class AdminImageUploadArea extends StatelessWidget {
     super.key,
     required this.label,
     this.selectedPath,
+    this.existingImageUrl,
     this.onChanged,
     this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    // Legacy onTap callers (e.g. announcement attachments) are preserved.
+    // Legacy onTap callers are preserved.
     if (onTap != null && onChanged == null) {
       return _LegacyTapArea(label: label, onTap: onTap!);
     }
     return AppImagePickerField(
       label: label,
       selectedPath: selectedPath,
+      existingImageUrl: existingImageUrl,
       onChanged: onChanged ?? (_) {},
     );
   }

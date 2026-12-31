@@ -37,30 +37,33 @@ class AttendanceScreen extends StatelessWidget {
 
           final records = state.filteredRecords;
 
-          return SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.all(AppDimensions.p16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const AttendanceFiltersRow(),
-                const SizedBox(height: AppDimensions.p16),
-                AttendanceSummaryCard(summary: state.data.summary),
-                const SizedBox(height: AppDimensions.p24),
-                AppSectionTitle(title: AppStrings.attendanceLog),
-                const SizedBox(height: AppDimensions.p12),
-                if (records.isEmpty)
-                  const AppEmptyState(message: AppStrings.noAttendanceData)
-                else
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: records.length,
-                    itemBuilder: (context, index) {
-                      return AttendanceRecordCard(record: records[index]);
-                    },
-                  ),
-              ],
+          return RefreshIndicator(
+            onRefresh: () => context.read<AttendanceCubit>().fetchAttendance(),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+              padding: const EdgeInsets.all(AppDimensions.p16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const AttendanceFiltersRow(),
+                  const SizedBox(height: AppDimensions.p16),
+                  AttendanceSummaryCard(summary: state.data.summary),
+                  const SizedBox(height: AppDimensions.p24),
+                  AppSectionTitle(title: AppStrings.attendanceLog),
+                  const SizedBox(height: AppDimensions.p12),
+                  if (records.isEmpty)
+                    const AppEmptyState(message: AppStrings.noAttendanceData)
+                  else
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: records.length,
+                      itemBuilder: (context, index) {
+                        return AttendanceRecordCard(record: records[index]);
+                      },
+                    ),
+                ],
+              ),
             ),
           );
         },

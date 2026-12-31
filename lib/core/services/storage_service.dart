@@ -97,6 +97,7 @@ class StorageService {
     return _prefs.setString(_cachedAdminDateOfJoinKey, value);
   }
 
+
   // Clear session
   Future<bool> clearSession() async {
     await _prefs.remove(_isLoggedInKey);

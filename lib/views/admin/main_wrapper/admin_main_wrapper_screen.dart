@@ -9,6 +9,7 @@ import '../students/students_screen.dart';
 import '../supervisors/supervisors_screen.dart';
 import '../teachers/teachers_screen.dart';
 import '../shared/widgets/admin_bottom_navigation.dart';
+import '../../shared/widgets/app_close_app_dialog.dart';
 
 class AdminMainWrapperScreen extends StatefulWidget {
   const AdminMainWrapperScreen({super.key});
@@ -66,7 +67,11 @@ class _AdminMainWrapperScreenState extends State<AdminMainWrapperScreen> {
       return;
     }
 
-    Navigator.of(context).pop();
+    _confirmCloseApp();
+  }
+
+  Future<void> _confirmCloseApp() async {
+    await showCloseAppConfirmDialog(context);
   }
 
   GlobalKey<NavigatorState> _navigatorForKey(int visibleIndex) {

@@ -15,9 +15,10 @@ class CourseDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final source = state.availableCourses.isNotEmpty ? state.availableCourses : state.courses;
     final options = <({String label, String? value})>[
       (label: AppStrings.allCourses, value: null),
-      ...state.courses.map((course) => (label: course.name, value: course.id)),
+      ...source.map((course) => (label: course.name, value: course.id)),
     ];
 
     return AppFilterDropdown<String?>(

@@ -17,7 +17,6 @@ class AppFiltersRow extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label,
@@ -27,13 +26,22 @@ class AppFiltersRow extends StatelessWidget {
             color: isDark ? Colors.white70 : Colors.black54,
           ),
         ),
-        Row(
-          children: [
-            for (var i = 0; i < chips.length; i++) ...[
-              if (i > 0) const SizedBox(width: AppDimensions.p8),
-              chips[i],
-            ],
-          ],
+        const SizedBox(width: AppDimensions.p8),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            reverse: true,
+            physics: const BouncingScrollPhysics(),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < chips.length; i++) ...[
+                  if (i > 0) const SizedBox(width: AppDimensions.p8),
+                  chips[i],
+                ],
+              ],
+            ),
+          ),
         ),
       ],
     );

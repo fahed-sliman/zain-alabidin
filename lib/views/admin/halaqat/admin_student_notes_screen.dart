@@ -13,6 +13,7 @@ import '../../shared/widgets/app_date_badge.dart';
 import '../../shared/widgets/app_empty_state.dart';
 import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminStudentNotesScreen extends StatefulWidget {
   final String studentId;
@@ -92,7 +93,6 @@ class _AdminStudentNotesScreenState extends State<AdminStudentNotesScreen> {
     setState(() => _isLoading = true);
     try {
       final sessionId = await _resolveSessionId();
-      _sessionId = sessionId;
       final notes = sessionId == null
           ? <AdminStudentNote>[]
           : await getIt<AdminSessionsRepository>().fetchStudentNotes(
@@ -101,6 +101,7 @@ class _AdminStudentNotesScreenState extends State<AdminStudentNotesScreen> {
             );
       if (mounted) {
         setState(() {
+          _sessionId = sessionId;
           _notes = notes;
           _isLoading = false;
         });
@@ -118,17 +119,13 @@ class _AdminStudentNotesScreenState extends State<AdminStudentNotesScreen> {
   Future<void> _saveNote() async {
     final text = _noteController.text.trim();
     if (text.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('يرجى كتابة نص الملاحظة')));
+      AppSnackbar.showError(context, 'يرجى كتابة نص الملاحظة');
       return;
     }
 
     final sessionId = _sessionId;
     if (sessionId == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text(AppStrings.errorOccurred)));
+      AppSnackbar.showError(context, AppStrings.errorOccurred);
       return;
     }
 
@@ -142,15 +139,11 @@ class _AdminStudentNotesScreenState extends State<AdminStudentNotesScreen> {
       _noteController.clear();
       await _loadNotes();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-        );
+        AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text(AppStrings.errorOccurred)));
+        AppSnackbar.showError(context, AppStrings.errorOccurred);
       }
     } finally {
       if (mounted) {
@@ -198,12 +191,16 @@ class _AdminStudentNotesScreenState extends State<AdminStudentNotesScreen> {
                         ),
                       ),
                       const SizedBox(width: AppDimensions.p10),
-                      Text(
-                        '${AppStrings.adminNoteAuthorLabel} ${_authorName.trim().isEmpty ? AppStrings.adminNoteUnknownAuthor : _authorName}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : AppColors.primary,
+                      Expanded(
+                        child: Text(
+                          '${AppStrings.adminNoteAuthorLabel} ${_authorName.trim().isEmpty ? AppStrings.adminNoteUnknownAuthor : _authorName}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : AppColors.primary,
+                          ),
                         ),
                       ),
                     ],
@@ -357,28 +354,35 @@ class _AdminStudentNotesScreenState extends State<AdminStudentNotesScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.edit_note_rounded,
-                                  size: 18,
-                                  color: isDark
-                                      ? AppColors.primaryLight
-                                      : AppColors.primary,
-                                ),
-                                const SizedBox(width: AppDimensions.p8),
-                                Text(
-                                  '${AppStrings.adminNoteAuthorLabel} ${note.authorName.trim().isEmpty ? AppStrings.adminNoteUnknownAuthor : note.authorName}',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.edit_note_rounded,
+                                    size: 16,
                                     color: isDark
-                                        ? Colors.white
-                                        : AppColors.textDark,
+                                        ? AppColors.primaryLight
+                                        : AppColors.primary,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: AppDimensions.p8),
+                                  Expanded(
+                                    child: Text(
+                                      '${AppStrings.adminNoteAuthorLabel} ${note.authorName.trim().isEmpty ? AppStrings.adminNoteUnknownAuthor : note.authorName}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDark
+                                            ? Colors.white
+                                            : AppColors.textDark,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: AppDimensions.p8),
                             AppDateBadge(date: note.date),
                           ],
                         ),

@@ -42,12 +42,14 @@ class ProfileScreen extends StatelessWidget {
         title: AppStrings.profileScreenTitle,
         body: BlocBuilder<ProfileCubit, ProfileState>(
           builder: (context, state) {
-            return SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.all(AppDimensions.p16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+            return RefreshIndicator(
+              onRefresh: () => context.read<ProfileCubit>().loadProfile(),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                padding: const EdgeInsets.all(AppDimensions.p16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                   ParentInfoCard(parent: state.parent),
                   const SizedBox(height: AppDimensions.p16),
                   ChildrenCard(
@@ -62,10 +64,16 @@ class ProfileScreen extends StatelessWidget {
                   const ThemeToggleTile(),
                   const SizedBox(height: AppDimensions.p16),
                   AppMenuTile(
-                    icon: Icons.logout_rounded,
-                    title: AppStrings.logout,
+                    icon: state.status == ProfileStatus.loggingOut
+                        ? Icons.hourglass_top_rounded
+                        : Icons.logout_rounded,
+                    title: state.status == ProfileStatus.loggingOut
+                        ? AppStrings.loading
+                        : AppStrings.logout,
                     isDestructive: true,
-                    onTap: () => _confirmLogout(context),
+                    onTap: state.status == ProfileStatus.loggingOut
+                        ? null
+                        : () => _confirmLogout(context),
                   ),
                   const SizedBox(height: AppDimensions.p24),
                   Center(
@@ -82,6 +90,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
             );
           },
         ),
@@ -99,8 +108,12 @@ class ProfileScreen extends StatelessWidget {
       confirmLabel: AppStrings.logout,
     );
 
-    if (shouldLogout) {
-      await cubit.logout();
+    if (shouldLogout && context.mounted) {
+      await runWithLoadingDialog(
+        context,
+        action: cubit.logout,
+        message: 'جاري تسجيل الخروج...',
+      );
     }
   }
 }

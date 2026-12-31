@@ -227,57 +227,10 @@ void main() {
   });
 
   group('AdminSessionsScreen', () {
-    testWidgets('create session opens a bottom sheet instead of a dialog', (
+    testWidgets('lists sessions without create or edit controls', (
       tester,
     ) async {
       usePhoneSurface(tester);
-      final writeRepo = FakeAdminWriteRepository();
-      await TestServices(adminWriteRepository: writeRepo).register();
-
-      const halaqah = AdminHalaqah(
-        id: 'c1',
-        name: 'حلقة الفجر',
-        courseName: 'دورة القرآن الكريم',
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Directionality(
-            textDirection: TextDirection.rtl,
-            child: AdminSessionsScreen(halaqah: halaqah),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byType(FloatingActionButton));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(find.byType(BottomSheet), findsOneWidget);
-      expect(find.text(AppStrings.teacherCreateSession), findsOneWidget);
-      expect(find.text(AppStrings.adminSessionCircleInfo), findsOneWidget);
-      expect(find.text(AppStrings.adminSessionDetails), findsOneWidget);
-      expect(find.text(halaqah.name), findsWidgets);
-
-      final startField = _timeField(AppStrings.adminSessionStartTime);
-      await tester.enterText(startField, '07:30');
-      await tester.pump();
-
-      await tester.tap(find.text(AppStrings.adminActionSave));
-      await tester.pumpAndSettle();
-
-      expect(writeRepo.calls, contains('createSession:c1'));
-      expect(writeRepo.lastStartTime, '07:30');
-      expect(writeRepo.lastEndTime, AppStrings.adminSessionDefaultEndTime);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('edit session opens the same bottom sheet with saved values', (
-      tester,
-    ) async {
-      usePhoneSurface(tester);
-      final writeRepo = FakeAdminWriteRepository();
       final sessions = FakeAdminSessionsRepository(
         sessions: const [
           AdminSession(
@@ -289,10 +242,7 @@ void main() {
           ),
         ],
       );
-      await TestServices(
-        adminWriteRepository: writeRepo,
-        adminSessionsRepository: sessions,
-      ).register();
+      await TestServices(adminSessionsRepository: sessions).register();
 
       const halaqah = AdminHalaqah(id: 'c1', name: 'حلقة الفجر');
 
@@ -306,38 +256,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.edit_outlined));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(find.byType(BottomSheet), findsOneWidget);
-      expect(find.text(AppStrings.teacherEditSession), findsOneWidget);
-      expect(_timeField(AppStrings.adminSessionStartTime), findsOneWidget);
-      expect(_timeField(AppStrings.adminSessionEndTime), findsOneWidget);
-      expect(
-        tester
-            .widget<TextField>(_timeField(AppStrings.adminSessionStartTime))
-            .controller
-            ?.text,
-        '08:00',
-      );
-      expect(
-        tester
-            .widget<TextField>(_timeField(AppStrings.adminSessionEndTime))
-            .controller
-            ?.text,
-        '09:30',
-      );
-
-      await tester.enterText(
-        _timeField(AppStrings.adminSessionEndTime),
-        '10:00',
-      );
-      await tester.tap(find.text(AppStrings.teacherSaveEdits));
-      await tester.pumpAndSettle();
-
-      expect(writeRepo.calls, contains('updateSession:sess1'));
-      expect(writeRepo.lastEndTime, '10:00');
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byIcon(Icons.edit_outlined), findsNothing);
+      expect(find.byIcon(Icons.delete_outline_rounded), findsNothing);
+      expect(find.textContaining('08:00'), findsOneWidget);
+      expect(find.textContaining('09:30'), findsOneWidget);
+      expect(find.text('ملاحظة الجلسة'), findsOneWidget);
+      expect(find.text(AppStrings.adminSessionRecitation), findsOneWidget);
+      expect(find.text(AppStrings.adminSessionAttendance), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -427,10 +353,4 @@ void main() {
       expect(find.text(AppStrings.adminActionSave), findsNothing);
     });
   });
-}
-
-Finder _timeField(String label) {
-  return find.byWidgetPredicate(
-    (widget) => widget is TextField && widget.decoration?.labelText == label,
-  );
 }

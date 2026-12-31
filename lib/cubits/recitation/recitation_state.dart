@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../core/errors/failure.dart';
+import '../../models/course_model.dart';
 import '../../models/recitation_model.dart';
 
 enum RecitationStatus { initial, loading, success, failure }
@@ -9,33 +10,38 @@ class RecitationState extends Equatable {
   final RecitationStatus status;
   final RecitationPageData data;
 
-  /// Client-side name filter (D14). `null` means "all surahs".
-  final String? selectedCourse;
+  /// Course options for the filter chip, loaded from the courses endpoint.
+  final List<CourseModel> courses;
+  final String? selectedCourseId;
   final String? selectedDate;
   final Failure? failure;
 
   const RecitationState({
     this.status = RecitationStatus.initial,
     this.data = const RecitationPageData.empty(),
-    this.selectedCourse,
+    this.courses = const [],
+    this.selectedCourseId,
     this.selectedDate,
     this.failure,
   });
 
-  /// Records after the client-side name filter is applied.
-  List<RecitationRecord> get records {
-    if (selectedCourse == null) return data.records;
-    return data.records
-        .where((record) => record.surahName == selectedCourse)
-        .toList();
-  }
+  List<RecitationRecord> get records => data.records;
 
   List<String> get surahNames => data.surahNames;
+
+  String? get selectedCourseName {
+    if (selectedCourseId == null) return null;
+    for (final course in courses) {
+      if (course.id == selectedCourseId) return course.name;
+    }
+    return null;
+  }
 
   RecitationState copyWith({
     RecitationStatus? status,
     RecitationPageData? data,
-    String? selectedCourse,
+    List<CourseModel>? courses,
+    String? selectedCourseId,
     String? selectedDate,
     Failure? failure,
     bool clearCourse = false,
@@ -44,9 +50,10 @@ class RecitationState extends Equatable {
     return RecitationState(
       status: status ?? this.status,
       data: data ?? this.data,
-      selectedCourse: clearCourse
+      courses: courses ?? this.courses,
+      selectedCourseId: clearCourse
           ? null
-          : selectedCourse ?? this.selectedCourse,
+          : selectedCourseId ?? this.selectedCourseId,
       selectedDate: clearDate ? null : selectedDate ?? this.selectedDate,
       failure: failure,
     );
@@ -56,7 +63,8 @@ class RecitationState extends Equatable {
   List<Object?> get props => [
     status,
     data,
-    selectedCourse,
+    courses,
+    selectedCourseId,
     selectedDate,
     failure,
   ];

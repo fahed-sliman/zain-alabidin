@@ -3,6 +3,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../models/student_model.dart';
+import '../../admin/shared/widgets/admin_avatar.dart';
 import '../../shared/widgets/app_card.dart';
 
 class ChildCardItem extends StatelessWidget {
@@ -33,22 +34,10 @@ class ChildCardItem extends StatelessWidget {
       child: Row(
         children: [
           // 1. Avatar
-          Container(
-            width: 48,
-            height: 48,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.avatarBg,
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: Image.asset(
-                child.avatarPath,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) =>
-                    const Icon(Icons.person, color: AppColors.primary),
-              ),
-            ),
+          AdminAvatar(
+            initials: child.initials,
+            imageUrl: child.imageUrl,
+            size: 48,
           ),
 
           const SizedBox(width: AppDimensions.p14),

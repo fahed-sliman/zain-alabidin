@@ -8,15 +8,22 @@ import 'login_state.dart';
 class LoginCubit extends Cubit<LoginState> {
   final AuthRepository _authRepository;
 
-  LoginCubit({required AuthRepository authRepository})
+  LoginCubit({required AuthRepository authRepository, String initialEmail = ''})
     : _authRepository = authRepository,
-      super(const LoginState());
+      super(LoginState(email: initialEmail.trim()));
 
   void emailChanged(String value) {
-    emit(state.copyWith(email: value.trim(), status: LoginStatus.initial));
+    emit(
+      state.copyWith(
+        email: value.trim(),
+        status: LoginStatus.initial,
+        errorMessage: null,
+      ),
+    );
   }
 
   Future<void> sendVerificationCode() async {
+    if (state.status == LoginStatus.loading) return;
     if (!state.isValidEmail) {
       emit(
         state.copyWith(
@@ -27,18 +34,21 @@ class LoginCubit extends Cubit<LoginState> {
       return;
     }
 
-    emit(state.copyWith(status: LoginStatus.loading));
+    emit(state.copyWith(status: LoginStatus.loading, errorMessage: null));
 
     try {
       final result = await _authRepository.requestOtp(email: state.email);
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: LoginStatus.success,
           resendAfterSeconds: result.resendAfterSeconds,
           role: result.role,
+          errorMessage: null,
         ),
       );
     } on AppException catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: LoginStatus.failure,
@@ -46,6 +56,7 @@ class LoginCubit extends Cubit<LoginState> {
         ),
       );
     } catch (_) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: LoginStatus.failure,

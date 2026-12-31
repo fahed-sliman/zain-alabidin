@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
+import '../../../shared/widgets/app_filter_chip.dart';
 
 class AdminSelectField extends StatelessWidget {
   final String label;
   final String value;
   final List<String> options;
+
+  /// Optional display labels keyed by option value. Values are still what is
+  /// emitted through [onChanged], so duplicate labels never collide.
+  final Map<String, String>? labels;
   final ValueChanged<String> onChanged;
 
   const AdminSelectField({
@@ -14,12 +19,17 @@ class AdminSelectField extends StatelessWidget {
     required this.label,
     required this.value,
     required this.options,
+    this.labels,
     required this.onChanged,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final selected = options.contains(value) ? value : options.firstOrNull;
+    final selectedLabel = selected == null
+        ? label
+        : (labels?[selected] ?? selected);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -33,48 +43,18 @@ class AdminSelectField extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppDimensions.p8),
-        Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: AppDimensions.p12),
-          decoration: BoxDecoration(
-            color: isDark
-                ? AppColors.darkInputBackground
-                : AppColors.adminInputBg,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusM),
-            border: Border.all(
-              color: isDark
-                  ? AppColors.darkBorder
-                  : AppColors.adminInputBorder.withValues(alpha: 0.5),
-            ),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: options.contains(value) ? value : options.firstOrNull,
-              isExpanded: true,
-              icon: Icon(
-                Icons.keyboard_arrow_down_rounded,
-                color: isDark ? Colors.white70 : AppColors.adminGreen,
-              ),
-              dropdownColor: isDark
-                  ? AppColors.darkCardBackground
-                  : Colors.white,
-              style: TextStyle(
-                fontSize: 13,
-                color: isDark ? Colors.white : AppColors.textDark,
-                fontFamily: 'Alexandria',
-              ),
-              items: options.map((option) {
-                return DropdownMenuItem<String>(
-                  value: option,
-                  child: Text(option),
-                );
-              }).toList(),
-              onChanged: (newValue) {
-                if (newValue != null) {
-                  onChanged(newValue);
-                }
-              },
-            ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: AppFilterDropdown<String>(
+            label: selectedLabel,
+            isSelected: selected != null,
+            selectedValue: selected,
+            options: [
+              for (final option in options)
+                (label: labels?[option] ?? option, value: option),
+            ],
+            onSelected: onChanged,
           ),
         ),
         const SizedBox(height: AppDimensions.p12),

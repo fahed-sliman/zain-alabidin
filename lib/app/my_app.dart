@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../core/constants/app_colors.dart';
 import '../core/constants/app_strings.dart';
 import '../core/services/auth_service.dart';
+import '../core/services/connectivity_service.dart';
 import '../core/services/storage_service.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/theme_bloc/theme_bloc.dart';
@@ -46,9 +48,56 @@ class MyApp extends StatelessWidget {
               theme: AppTheme.lightTheme,
               darkTheme: AppTheme.darkTheme,
               builder: (context, child) {
+                final connectivity = getIt<ConnectivityService>();
                 return Directionality(
                   textDirection: TextDirection.rtl,
-                  child: child!,
+                  child: Column(
+                    children: [
+                      Expanded(child: child ?? const SizedBox.shrink()),
+                      ValueListenableBuilder<bool>(
+                        valueListenable: connectivity.isOffline,
+                        builder: (context, offline, _) {
+                          if (!offline) return const SizedBox.shrink();
+                          return Material(
+                            color: AppColors.errorText,
+                            child: SafeArea(
+                              top: false,
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                color: AppColors.errorText,
+                                child: const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.wifi_off_rounded,
+                                      color: Colors.white,
+                                      size: 16,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Flexible(
+                                      child: Text(
+                                        AppStrings.offlineBanner,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
                 );
               },
               home: const CustomSplashScreen(),

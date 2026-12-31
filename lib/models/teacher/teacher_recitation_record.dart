@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 class TeacherRecitationRecord extends Equatable {
+  final String recitationId;
   final String studentId;
   final String studentName;
   final String imageUrl;
@@ -14,8 +15,10 @@ class TeacherRecitationRecord extends Equatable {
   final int homeworkToAyah;
   final String homeworkSurah;
   final String notes;
+  final bool recited;
 
   const TeacherRecitationRecord({
+    this.recitationId = '',
     required this.studentId,
     required this.studentName,
     this.imageUrl = '',
@@ -29,9 +32,12 @@ class TeacherRecitationRecord extends Equatable {
     this.homeworkToAyah = 1,
     this.homeworkSurah = 'الفاتحة',
     this.notes = '',
+    this.recited = false,
   });
 
   TeacherRecitationRecord copyWith({
+    String? recitationId,
+    bool clearRecitationId = false,
     String? studentId,
     String? studentName,
     String? imageUrl,
@@ -45,8 +51,12 @@ class TeacherRecitationRecord extends Equatable {
     int? homeworkToAyah,
     String? homeworkSurah,
     String? notes,
+    bool? recited,
   }) {
     return TeacherRecitationRecord(
+      recitationId: clearRecitationId
+          ? ''
+          : (recitationId ?? this.recitationId),
       studentId: studentId ?? this.studentId,
       studentName: studentName ?? this.studentName,
       imageUrl: imageUrl ?? this.imageUrl,
@@ -60,11 +70,13 @@ class TeacherRecitationRecord extends Equatable {
       homeworkToAyah: homeworkToAyah ?? this.homeworkToAyah,
       homeworkSurah: homeworkSurah ?? this.homeworkSurah,
       notes: notes ?? this.notes,
+      recited: recited ?? this.recited,
     );
   }
 
   @override
   List<Object?> get props => [
+    recitationId,
     studentId,
     studentName,
     imageUrl,
@@ -78,5 +90,6 @@ class TeacherRecitationRecord extends Equatable {
     homeworkToAyah,
     homeworkSurah,
     notes,
+    recited,
   ];
 }

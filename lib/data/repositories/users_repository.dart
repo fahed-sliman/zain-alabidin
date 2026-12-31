@@ -10,15 +10,30 @@ import '../../core/utils/user_json.dart';
 abstract class UsersRepository {
   Future<UserSummary> fetchCurrentUser();
   Future<UserSummary> fetchAccountProfile();
-  Future<List<UserSummary>> fetchParentChildren();
+  Future<List<UserSummary>> fetchParentChildren({
+    int? page,
+    int? limit,
+    String? search,
+  });
   Future<List<UserSummary>> fetchAdminStudents({
     String? courseId,
     String? circleId,
+    int? page,
+    int? limit,
+    String? search,
   });
   Future<UserSummary> fetchAdminStudent(String id);
-  Future<List<UserSummary>> fetchAdminTeachers();
+  Future<List<UserSummary>> fetchAdminTeachers({
+    int? page,
+    int? limit,
+    String? search,
+  });
   Future<UserSummary> fetchAdminTeacher(String id);
-  Future<List<UserSummary>> fetchAdminSupervisors();
+  Future<List<UserSummary>> fetchAdminSupervisors({
+    int? page,
+    int? limit,
+    String? search,
+  });
 }
 
 class ApiUsersRepository implements UsersRepository {
@@ -41,18 +56,37 @@ class ApiUsersRepository implements UsersRepository {
   }
 
   @override
-  Future<List<UserSummary>> fetchParentChildren() async {
-    return parseUsers(await api.get(AppEndpoints.students));
+  Future<List<UserSummary>> fetchParentChildren({
+    int? page,
+    int? limit,
+    String? search,
+  }) async {
+    final query = <String, dynamic>{};
+    if (page != null) query['page'] = page;
+    if (limit != null) query['limit'] = limit;
+    if (search != null && search.trim().isNotEmpty) query['search'] = search.trim();
+    return parseUsers(
+      await api.get(
+        AppEndpoints.students,
+        queryParameters: query.isEmpty ? null : query,
+      ),
+    );
   }
 
   @override
   Future<List<UserSummary>> fetchAdminStudents({
     String? courseId,
     String? circleId,
+    int? page,
+    int? limit,
+    String? search,
   }) async {
     final query = <String, dynamic>{};
     if (courseId != null && courseId.isNotEmpty) query['courseId'] = courseId;
     if (circleId != null && circleId.isNotEmpty) query['circleId'] = circleId;
+    if (page != null) query['page'] = page;
+    if (limit != null) query['limit'] = limit;
+    if (search != null && search.trim().isNotEmpty) query['search'] = search.trim();
 
     return parseUsers(
       await api.get(
@@ -68,8 +102,21 @@ class ApiUsersRepository implements UsersRepository {
   }
 
   @override
-  Future<List<UserSummary>> fetchAdminTeachers() async {
-    return parseUsers(await api.get(AppEndpoints.adminTeachers));
+  Future<List<UserSummary>> fetchAdminTeachers({
+    int? page,
+    int? limit,
+    String? search,
+  }) async {
+    final query = <String, dynamic>{};
+    if (page != null) query['page'] = page;
+    if (limit != null) query['limit'] = limit;
+    if (search != null && search.trim().isNotEmpty) query['search'] = search.trim();
+    return parseUsers(
+      await api.get(
+        AppEndpoints.adminTeachers,
+        queryParameters: query.isEmpty ? null : query,
+      ),
+    );
   }
 
   @override
@@ -78,7 +125,20 @@ class ApiUsersRepository implements UsersRepository {
   }
 
   @override
-  Future<List<UserSummary>> fetchAdminSupervisors() async {
-    return parseUsers(await api.get(AppEndpoints.adminSupervisors));
+  Future<List<UserSummary>> fetchAdminSupervisors({
+    int? page,
+    int? limit,
+    String? search,
+  }) async {
+    final query = <String, dynamic>{};
+    if (page != null) query['page'] = page;
+    if (limit != null) query['limit'] = limit;
+    if (search != null && search.trim().isNotEmpty) query['search'] = search.trim();
+    return parseUsers(
+      await api.get(
+        AppEndpoints.adminSupervisors,
+        queryParameters: query.isEmpty ? null : query,
+      ),
+    );
   }
 }

@@ -10,6 +10,7 @@ import '../../cubits/home/home_state.dart';
 import '../../cubits/notifications/notifications_cubit.dart';
 import '../announcements/announcement_detail_screen.dart';
 import '../notes/notes_screen.dart';
+import '../notifications/notifications_screen.dart';
 import '../shared/widgets/app_empty_state.dart';
 import '../shared/widgets/app_error_state.dart';
 import '../shared/widgets/app_loading.dart';
@@ -25,7 +26,19 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   void _openNotifications(BuildContext context) {
-    Navigator.of(context).pushNamed(AppRoutes.notifications);
+    final navCubit = context.read<NavigationCubit>();
+    final notifCubit = context.read<NotificationsCubit>();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MultiBlocProvider(
+          providers: [
+            BlocProvider<NavigationCubit>.value(value: navCubit),
+            BlocProvider<NotificationsCubit>.value(value: notifCubit),
+          ],
+          child: const NotificationsScreen(),
+        ),
+      ),
+    );
   }
 
   void _openNotes(BuildContext context) {
@@ -48,16 +61,20 @@ class HomeScreen extends StatelessWidget {
             ? state.displayStudentName
             : dashboard.studentName;
 
+        final unreadCount =
+            context.watch<NotificationsCubit>().state.unreadCount;
+
         if (state.status == HomeStatus.loading ||
             state.status == HomeStatus.initial) {
           return AppScreenScaffold(
             header: HomeHeader(
               childName: headerName,
               avatarPath: dashboard.avatarPath,
+              imageUrl: dashboard.imageUrl,
               onNotificationTap: () => _openNotifications(context),
               onNotesTap: () => _openNotes(context),
-              hasUnreadNotifications:
-                  context.watch<NotificationsCubit>().state.unreadCount > 0,
+              hasUnreadNotifications: unreadCount > 0,
+              unreadCount: unreadCount,
             ),
             body: const AppLoading(),
           );
@@ -67,10 +84,11 @@ class HomeScreen extends StatelessWidget {
             header: HomeHeader(
               childName: headerName,
               avatarPath: dashboard.avatarPath,
+              imageUrl: dashboard.imageUrl,
               onNotificationTap: () => _openNotifications(context),
               onNotesTap: () => _openNotes(context),
-              hasUnreadNotifications:
-                  context.watch<NotificationsCubit>().state.unreadCount > 0,
+              hasUnreadNotifications: unreadCount > 0,
+              unreadCount: unreadCount,
             ),
             body: AppErrorState(
               message: state.failure?.message ?? AppStrings.homeFailed,
@@ -84,10 +102,11 @@ class HomeScreen extends StatelessWidget {
           header: HomeHeader(
             childName: headerName,
             avatarPath: dashboard.avatarPath,
+            imageUrl: dashboard.imageUrl,
             onNotificationTap: () => _openNotifications(context),
             onNotesTap: () => _openNotes(context),
-            hasUnreadNotifications:
-                context.watch<NotificationsCubit>().state.unreadCount > 0,
+            hasUnreadNotifications: unreadCount > 0,
+            unreadCount: unreadCount,
           ),
           // 1. إضافة RefreshIndicator لتحديث الصفحة عند السحب للأسفل
           body: RefreshIndicator(

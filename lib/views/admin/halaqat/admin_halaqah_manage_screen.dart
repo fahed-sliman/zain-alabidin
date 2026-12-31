@@ -12,9 +12,8 @@ import '../../../data/repositories/admin/admin_sessions_repository.dart';
 import '../../../models/admin/admin_halaqah.dart';
 import '../../../models/admin/admin_student.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_empty_state.dart';
-import '../../shared/widgets/app_error_state.dart';
-import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_avatar.dart';
 import 'admin_sessions_screen.dart';
@@ -87,28 +86,25 @@ class _AdminHalaqahManageViewState extends State<_AdminHalaqahManageView> {
       body: BlocBuilder<AdminDataCubit<AdminStudent>, AdminDataState<AdminStudent>>(
         builder: (context, state) {
           final students = state.items;
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(AppDimensions.p16),
-            physics: const BouncingScrollPhysics(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          final isLoading = (state.status == AdminDataStatus.loading || state.status == AdminDataStatus.initial) && students.isEmpty;
+          final hasData = students.isNotEmpty || state.status == AdminDataStatus.success;
+          return AppAsyncGate(
+            isLoading: isLoading,
+            hasData: hasData,
+            errorMessage: state.status == AdminDataStatus.failure ? (state.failure?.message ?? 'تعذر تحميل الطلاب') : null,
+            onRetry: () => context.read<AdminDataCubit<AdminStudent>>().load(),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppDimensions.p16),
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(AppDimensions.p16),
                   decoration: BoxDecoration(
-                    color: isDark ? AppColors.primaryDark : AppColors.primary,
+                    color: AppColors.primary,
                     borderRadius: BorderRadius.circular(AppDimensions.radiusXL),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: isDark ? 0.3 : 0.1,
-                        ),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
                   ),
                   child: Column(
                     children: [
@@ -130,7 +126,7 @@ class _AdminHalaqahManageViewState extends State<_AdminHalaqahManageView> {
                                 vertical: AppDimensions.p12,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.18),
+                                color: Colors.white.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(
                                   AppDimensions.radiusL,
                                 ),
@@ -165,7 +161,7 @@ class _AdminHalaqahManageViewState extends State<_AdminHalaqahManageView> {
                                 vertical: AppDimensions.p12,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.18),
+                                color: Colors.white.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(
                                   AppDimensions.radiusL,
                                 ),
@@ -209,9 +205,7 @@ class _AdminHalaqahManageViewState extends State<_AdminHalaqahManageView> {
                             );
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: isDark
-                                ? AppColors.darkCardBackground
-                                : Colors.white,
+                            backgroundColor: Colors.white,
                             foregroundColor: AppColors.accentGold,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
@@ -243,16 +237,7 @@ class _AdminHalaqahManageViewState extends State<_AdminHalaqahManageView> {
                   ),
                 ),
                 const SizedBox(height: AppDimensions.p12),
-                if (state.status == AdminDataStatus.loading ||
-                    state.status == AdminDataStatus.initial)
-                  const AppLoading()
-                else if (state.status == AdminDataStatus.failure)
-                  AppErrorState(
-                    message: state.failure?.message ?? 'تعذر تحميل الطلاب',
-                    onRetry: () =>
-                        context.read<AdminDataCubit<AdminStudent>>().load(),
-                  )
-                else if (students.isEmpty)
+                if (students.isEmpty)
                   const AppEmptyState(message: 'لا يوجد طلاب في هذه الحلقة')
                 else
                   ListView.builder(
@@ -272,7 +257,10 @@ class _AdminHalaqahManageViewState extends State<_AdminHalaqahManageView> {
                         borderRadius: AppDimensions.radiusXL,
                         child: Row(
                           children: [
-                            AdminAvatar(initials: student.name.substring(0, 1)),
+                            AdminAvatar(
+                              initials: student.initials,
+                              imageUrl: student.imageUrl,
+                            ),
                             const SizedBox(width: AppDimensions.p12),
                             Text(
                               student.name,
@@ -327,6 +315,7 @@ class _AdminHalaqahManageViewState extends State<_AdminHalaqahManageView> {
                   ),
               ],
             ),
+          ),
           );
         },
       ),

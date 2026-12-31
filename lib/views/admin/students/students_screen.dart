@@ -1,15 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../app/injection.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../cubits/admin/admin_list_cubit.dart';
+import '../../../data/repositories/admin/admin_courses_repository.dart';
+import '../../../data/repositories/admin/admin_read_repository.dart';
+import '../../../models/admin/admin_course.dart';
+import '../../../models/admin/admin_halaqah.dart';
 import '../../../models/admin/admin_student.dart';
+import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_empty_state.dart';
-import '../../shared/widgets/app_error_state.dart';
-import '../../shared/widgets/app_loading.dart';
+import '../../shared/widgets/app_load_more.dart';
+import '../../shared/widgets/app_filter_chip.dart';
+import '../../shared/widgets/app_filters_row.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
+import '../shared/widgets/admin_search_field.dart';
 import '../shared/widgets/admin_settings_action.dart';
 import 'edit_student_screen.dart';
 import 'register_student_screen.dart';
@@ -24,25 +32,114 @@ class AdminStudentsScreen extends StatefulWidget {
 }
 
 class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
-  String _selectedCourse = 'جميع الدورات';
-  String _selectedHalaqah = 'جميع الحلقات';
+  static const String _all = '__all__';
 
-  // Only the unfiltered option is available until course/circle filter values
-  // are supplied by the API; never show invented halaqah names.
-  final List<String> _courses = <String>['جميع الدورات'];
-
-  final List<String> _halaqat = <String>['جميع الحلقات'];
+  String _selectedCourse = _all;
+  String _selectedHalaqah = _all;
+  List<AdminCourse> _courses = const <AdminCourse>[];
+  List<AdminHalaqah> _halaqat = const <AdminHalaqah>[];
+  bool _loadingHalaqat = false;
+  bool _loadingCourses = true;
+  int _halaqatRequest = 0;
 
   @override
   void initState() {
     super.initState();
-    context.read<AdminListCubit<AdminStudent>>().fetchItems();
+    _loadCourses();
+    _fetchStudents();
+  }
+
+  Future<void> _loadCourses() async {
+    try {
+      final courses = await getIt<AdminCoursesRepository>().fetchCourses();
+      if (!mounted) return;
+      final options = courses
+          .where((course) => course.hasId && course.name.isNotEmpty)
+          .toList()
+        ..sort((a, b) => a.name.compareTo(b.name));
+      setState(() {
+        _courses = options;
+        _loadingCourses = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingCourses = false);
+    }
+  }
+
+  Future<void> _loadHalaqat(String courseId) async {
+    final request = ++_halaqatRequest;
+    setState(() => _loadingHalaqat = true);
+    try {
+      final halaqat = await getIt<AdminReadRepository>().fetchHalaqat(courseId);
+      if (!mounted || request != _halaqatRequest) return;
+      final options = halaqat
+          .where((halaqah) => halaqah.hasId && halaqah.name.isNotEmpty)
+          .toList()
+        ..sort((a, b) => a.name.compareTo(b.name));
+      setState(() {
+        _halaqat = options;
+        _loadingHalaqat = false;
+      });
+    } catch (_) {
+      if (!mounted || request != _halaqatRequest) return;
+      setState(() => _loadingHalaqat = false);
+    }
+  }
+
+  Future<void> _fetchStudents() async {
+    await context.read<AdminListCubit<AdminStudent>>().fetchItems(
+          courseId: _selectedCourse == _all ? null : _selectedCourse,
+          circleId: _selectedHalaqah == _all ? null : _selectedHalaqah,
+        );
+  }
+
+  void _onCourseSelected(String value) {
+    setState(() {
+      _selectedCourse = value;
+      _selectedHalaqah = _all;
+      _halaqat = const <AdminHalaqah>[];
+      _loadingHalaqat = value != _all;
+    });
+    _halaqatRequest++;
+    if (value != _all) _loadHalaqat(value);
+    _fetchStudents();
+  }
+
+  void _onHalaqahSelected(String value) {
+    setState(() => _selectedHalaqah = value);
+    _fetchStudents();
+  }
+
+  String _selectedCourseLabel() {
+    if (_selectedCourse == _all) return AppStrings.filterCourses;
+    for (final c in _courses) {
+      if (c.id == _selectedCourse) return c.name;
+    }
+    return AppStrings.filterCourses;
+  }
+
+  String _selectedHalaqahLabel() {
+    if (_selectedHalaqah == _all) return 'الحلقة';
+    for (final h in _halaqat) {
+      if (h.id == _selectedHalaqah) return h.name;
+    }
+    return 'الحلقة';
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final fabAccent = isDark ? AppColors.primaryLight : AppColors.primary;
+
+    final courseOptions = <({String label, String value})>[
+      (label: AppStrings.allOption, value: _all),
+      ..._courses.map((c) => (label: c.name, value: c.id)),
+    ];
+    final halaqahOptions = <({String label, String value})>[
+      (label: AppStrings.allOption, value: _all),
+      ..._halaqat.map((h) => (label: h.name, value: h.id)),
+    ];
 
     return AppScreenScaffold(
       title: AppStrings.adminStudentsTitle,
@@ -53,202 +150,150 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
         foregroundColor: fabAccent,
         elevation: 3,
         shape: CircleBorder(side: BorderSide(color: fabAccent, width: 2)),
-        onPressed: () {
-          Navigator.of(context).push(
+        onPressed: () async {
+          final created = await Navigator.of(context).push<bool>(
             MaterialPageRoute(
               builder: (_) => const AdminRegisterStudentScreen(),
             ),
           );
+          if (created == true && context.mounted) {
+            _fetchStudents();
+          }
         },
         child: const Icon(Icons.add_rounded, size: 30),
       ),
-      body:
-          BlocBuilder<
-            AdminListCubit<AdminStudent>,
-            AdminListState<AdminStudent>
-          >(
-            builder: (context, state) {
-              if (state.status == AdminListStatus.loading ||
-                  state.status == AdminListStatus.initial) {
-                return const AppLoading();
-              }
-
-              if (state.status == AdminListStatus.failure) {
-                return AppErrorState(
-                  message: state.failure?.message ?? AppStrings.errorOccurred,
-                  onRetry: () =>
-                      context.read<AdminListCubit<AdminStudent>>().fetchItems(),
-                );
-              }
-
-              final students = state.items;
-
-              return SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppDimensions.p16,
-                  AppDimensions.p12,
-                  AppDimensions.p16,
-                  AppDimensions.p48,
-                ),
-                physics: const BouncingScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Two dropdown filters matching Figma 45: الدورة & الحلقة
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildDropdown(
-                            context,
-                            label: 'الدورة',
-                            value: _selectedCourse,
-                            items: _courses,
-                            onChanged: (val) {
-                              if (val != null) {
-                                setState(() => _selectedCourse = val);
-                              }
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: AppDimensions.p12),
-                        Expanded(
-                          child: _buildDropdown(
-                            context,
-                            label: 'الحلقة',
-                            value: _selectedHalaqah,
-                            items: _halaqat,
-                            onChanged: (val) {
-                              if (val != null) {
-                                setState(() => _selectedHalaqah = val);
-                              }
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppDimensions.p20),
-
-                    // Section header: الطلاب
-                    Text(
-                      AppStrings.adminStudentsLabel,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : AppColors.textDark,
-                      ),
-                    ),
-                    const SizedBox(height: AppDimensions.p12),
-
-                    // Students List
-                    if (students.isEmpty)
-                      const AppEmptyState(
-                        message: AppStrings.adminNoStudents,
-                        icon: Icons.groups_outlined,
-                      )
-                    else
-                      ListView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: students.length,
-                        itemBuilder: (context, index) {
-                          final student = students[index];
-                          return AdminStudentCard(
-                            student: student,
-                            onView: student.hasId
-                                ? () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            AdminStudentDetailsScreen(
-                                          student: student,
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                : null,
-                            onEdit: student.hasId
-                                ? () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) => AdminEditStudentScreen(
-                                          student: student,
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                : null,
-                          );
-                        },
-                      ),
-                  ],
-                ),
-              );
-            },
+      body: RefreshIndicator(
+        onRefresh: _fetchStudents,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppDimensions.p16,
+            AppDimensions.p12,
+            AppDimensions.p16,
+            AppDimensions.p48,
           ),
-    );
-  }
-
-  Widget _buildDropdown(
-    BuildContext context, {
-    required String label,
-    required String value,
-    required List<String> items,
-    required ValueChanged<String?> onChanged,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: isDark ? Colors.white70 : AppColors.primary,
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
           ),
-        ),
-        const SizedBox(height: 6),
-        Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: AppDimensions.p12),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.darkInputBackground : Colors.white,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusM),
-            border: Border.all(
-              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-            ),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: value,
-              isExpanded: true,
-              dropdownColor: isDark
-                  ? AppColors.darkCardBackground
-                  : Colors.white,
-              icon: const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                color: AppColors.textMuted,
-                size: 20,
-              ),
-              items: items.map((item) {
-                return DropdownMenuItem<String>(
-                  value: item,
-                  child: Text(
-                    item,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white : AppColors.textDark,
-                    ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Same inline filter chip animation as parent RecitationScreen
+              AppFiltersRow(
+                label: AppStrings.filterResults,
+                chips: [
+                  AppFilterDropdown<String>(
+                    label: _selectedCourseLabel(),
+                    isSelected: _selectedCourse != _all,
+                    selectedValue: _selectedCourse,
+                    options: courseOptions,
+                    onSelected: _onCourseSelected,
                   ),
-                );
-              }).toList(),
-              onChanged: onChanged,
-            ),
+                  AppFilterDropdown<String>(
+                    label: _selectedHalaqahLabel(),
+                    isSelected: _selectedHalaqah != _all,
+                    selectedValue: _selectedHalaqah,
+                    options: halaqahOptions,
+                    loading: _loadingHalaqat,
+                    emptyLabel: _selectedCourse == _all
+                        ? 'اختر دورة أولاً'
+                        : AppStrings.adminNoHalaqat,
+                    onSelected: _onHalaqahSelected,
+                  ),
+                ],
+              ),
+              AdminSearchField(
+                hint: AppStrings.adminSearchStudents,
+                onChanged: (query) {
+                  context.read<AdminListCubit<AdminStudent>>().search(query);
+                },
+              ),
+              const SizedBox(height: AppDimensions.p20),
+
+              // Section header: الطلاب
+              Text(
+                AppStrings.adminStudentsLabel,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : AppColors.textDark,
+                ),
+              ),
+              const SizedBox(height: AppDimensions.p12),
+
+              BlocBuilder<
+                AdminListCubit<AdminStudent>,
+                AdminListState<AdminStudent>
+              >(
+                builder: (context, state) {
+                  final isLoading = (state.status == AdminListStatus.loading ||
+                          state.status == AdminListStatus.initial) &&
+                      state.items.isEmpty;
+                  final hasData = state.items.isNotEmpty || state.status == AdminListStatus.success;
+                  return AppAsyncGate(
+                    isLoading: isLoading || (_loadingCourses && _courses.isEmpty && state.items.isEmpty),
+                    hasData: hasData,
+                    errorMessage: state.status == AdminListStatus.failure
+                        ? (state.failure?.message ?? AppStrings.errorOccurred)
+                        : null,
+                    onRetry: _fetchStudents,
+                    child: Builder(
+                      builder: (context) {
+                        final cubit = context.read<AdminListCubit<AdminStudent>>();
+                        final students = cubit.visibleItems;
+                        if (students.isEmpty) {
+                          return const AppEmptyState(
+                            message: AppStrings.adminNoStudents,
+                            icon: Icons.groups_outlined,
+                          );
+                        }
+                        return ListView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: students.length + 1,
+                          itemBuilder: (context, index) {
+                            if (index == students.length) {
+                              return AppLoadMore(
+                                hasMore: state.hasMore,
+                                isLoading: state.isLoadingMore,
+                                onPressed: () => cubit.loadMore(),
+                              );
+                            }
+                            final student = students[index];
+                            return AdminStudentCard(
+                              student: student,
+                              onView: student.hasId
+                                  ? () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => AdminStudentDetailsScreen(student: student),
+                                        ),
+                                      );
+                                    }
+                                  : null,
+                              onEdit: student.hasId
+                                  ? () async {
+                                      final updated = await Navigator.of(context).push<bool>(
+                                        MaterialPageRoute(
+                                          builder: (_) => AdminEditStudentScreen(student: student),
+                                        ),
+                                      );
+                                      if (updated == true && context.mounted) {
+                                        _fetchStudents();
+                                      }
+                                    }
+                                  : null,
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

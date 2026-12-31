@@ -40,18 +40,19 @@ abstract class AdminWriteRepository {
     String? content,
     String? audience,
     List<String> attachmentPaths = const <String>[],
+    bool clearAttachments = false,
   });
   Future<void> deleteAnnouncement(String id);
 
   Future<AdminHalaqah> createCircle({
     required String courseId,
     required String name,
-    required String teacherName,
+    required int teacherId,
   });
   Future<AdminHalaqah> updateCircle(
     String id, {
     String? name,
-    String? teacherName,
+    int? teacherId,
   });
   Future<void> deleteCircle(String id);
 
@@ -74,6 +75,7 @@ abstract class AdminWriteRepository {
     String id, {
     String? name,
     String? email,
+    bool? isActive,
     List<int>? circleIds,
   });
 
@@ -91,23 +93,11 @@ abstract class AdminWriteRepository {
     String? dateOfBirth,
     String? parentName,
     String? email,
+    bool? isActive,
     List<int>? quranCircleIds,
     List<int>? scientificCircleIds,
     String? imagePath,
-  });
-
-  Future<void> createSession({
-    required String circleId,
-    required String startTime,
-    required String endTime,
-    String? notes,
-  });
-  Future<void> deleteSession(String id);
-  Future<void> updateSession(
-    String id, {
-    String? notes,
-    String? startTime,
-    String? endTime,
+    bool clearImage = false,
   });
 
   Future<void> updateSessionAttendance(
@@ -204,11 +194,8 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
         MapEntry('attachments', await MultipartFile.fromFile(path)),
       );
     }
-    final response = await api.dio.post<dynamic>(
-      AppEndpoints.announcements,
-      data: form,
-    );
-    return _announcement(response.data);
+    final data = await api.postFormData(AppEndpoints.announcements, form);
+    return _announcement(data);
   }
 
   @override
@@ -218,6 +205,7 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
     String? content,
     String? audience,
     List<String> attachmentPaths = const <String>[],
+    bool clearAttachments = false,
   }) async {
     final trimmed = _trim(<String, dynamic>{
       'title': title,
@@ -234,9 +222,16 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
         MapEntry('attachments', await MultipartFile.fromFile(path)),
       );
     }
+    if (clearAttachments) {
+      if (form.files.isEmpty) {
+        trimmed['clearAttachments'] = true;
+      } else {
+        form.fields.add(const MapEntry('clearAttachments', 'true'));
+      }
+    }
     final data = form.files.isEmpty
         ? await api.patch(AppEndpoints.announcement(id), data: trimmed)
-        : await api.patch(AppEndpoints.announcement(id), data: form);
+        : await api.patchFormData(AppEndpoints.announcement(id), form);
     return _announcement(data);
   }
 
@@ -248,11 +243,11 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
   Future<AdminHalaqah> createCircle({
     required String courseId,
     required String name,
-    required String teacherName,
+    required int teacherId,
   }) async {
     final data = await api.post(
       AppEndpoints.adminCreateCircle(courseId),
-      data: <String, dynamic>{'name': name, 'teacherName': teacherName},
+      data: <String, dynamic>{'name': name, 'teacherId': teacherId},
     );
     return _circle(data);
   }
@@ -261,11 +256,11 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
   Future<AdminHalaqah> updateCircle(
     String id, {
     String? name,
-    String? teacherName,
+    int? teacherId,
   }) async {
     final data = await api.patch(
       AppEndpoints.adminUpdateCircle(id),
-      data: _trim(<String, dynamic>{'name': name, 'teacherName': teacherName}),
+      data: _trim(<String, dynamic>{'name': name, 'teacherId': teacherId}),
     );
     return _circle(data);
   }
@@ -321,6 +316,7 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
     String id, {
     String? name,
     String? email,
+    bool? isActive,
     List<int>? circleIds,
   }) async {
     final data = await api.patch(
@@ -328,6 +324,7 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
       data: _trim(<String, dynamic>{
         'name': name,
         'email': email,
+        'isActive': isActive,
         if (circleIds != null) 'circleIds': circleIds,
       }),
     );
@@ -367,9 +364,11 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
     String? dateOfBirth,
     String? parentName,
     String? email,
+    bool? isActive,
     List<int>? quranCircleIds,
     List<int>? scientificCircleIds,
     String? imagePath,
+    bool clearImage = false,
   }) async {
     final fields = _trim(<String, dynamic>{
       'firstName': firstName,
@@ -377,9 +376,11 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
       'dateOfBirth': dateOfBirth,
       'parentName': parentName,
       'email': email,
+      'isActive': isActive,
       if (quranCircleIds != null) 'quranCircleIds': quranCircleIds,
       if (scientificCircleIds != null)
         'scientificCircleIds': scientificCircleIds,
+      if (clearImage) 'clearImage': true,
     });
     final files = imagePath == null || imagePath.isEmpty
         ? <String, dynamic>{}
@@ -392,40 +393,6 @@ class ApiAdminWriteRepository implements AdminWriteRepository {
     return data is Map ? data.cast<String, dynamic>() : <String, dynamic>{};
   }
 
-  @override
-  Future<void> createSession({
-    required String circleId,
-    required String startTime,
-    required String endTime,
-    String? notes,
-  }) async {
-    await api.post(
-      AppEndpoints.adminHalaqatSessions(circleId),
-      data: _trim(<String, dynamic>{
-        'startTime': startTime,
-        'endTime': endTime,
-        'notes': notes,
-      }),
-    );
-  }
-
-  @override
-  Future<void> deleteSession(String id) => api.delete(AppEndpoints.session(id));
-
-  @override
-  Future<void> updateSession(
-    String id, {
-    String? notes,
-    String? startTime,
-    String? endTime,
-  }) => api.patch(
-    AppEndpoints.session(id),
-    data: _trim(<String, dynamic>{
-      'notes': notes,
-      'startTime': startTime,
-      'endTime': endTime,
-    }),
-  );
 
   @override
   Future<void> updateSessionAttendance(

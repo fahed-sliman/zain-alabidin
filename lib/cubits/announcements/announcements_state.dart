@@ -10,12 +10,18 @@ class AnnouncementsState extends Equatable {
   final List<AnnouncementModel> announcements;
   final String? selectedCategory;
   final Failure? failure;
+  final int page;
+  final bool hasMore;
+  final bool isLoadingMore;
 
   const AnnouncementsState({
     this.status = AnnouncementsStatus.initial,
     this.announcements = const [],
     this.selectedCategory,
     this.failure,
+    this.page = 1,
+    this.hasMore = false,
+    this.isLoadingMore = false,
   });
 
   /// Pinned announcements first, newest to oldest.
@@ -49,6 +55,9 @@ class AnnouncementsState extends Equatable {
     String? selectedCategory,
     Failure? failure,
     bool clearCategory = false,
+    int? page,
+    bool? hasMore,
+    bool? isLoadingMore,
   }) {
     return AnnouncementsState(
       status: status ?? this.status,
@@ -57,9 +66,20 @@ class AnnouncementsState extends Equatable {
           ? null
           : selectedCategory ?? this.selectedCategory,
       failure: failure,
+      page: page ?? this.page,
+      hasMore: hasMore ?? this.hasMore,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
     );
   }
 
   @override
-  List<Object?> get props => [status, announcements, selectedCategory, failure];
+  List<Object?> get props => [
+    status,
+    announcements,
+    selectedCategory,
+    failure,
+    page,
+    hasMore,
+    isLoadingMore,
+  ];
 }

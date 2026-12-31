@@ -17,17 +17,21 @@ class StatusDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = switch (state.selectedKind) {
-      null => AppStrings.filterStatus,
+      null => AppStrings.allStatuses,
       AttendanceKind.present => AppStrings.present,
       AttendanceKind.absent => AppStrings.absent,
       AttendanceKind.late => AppStrings.late,
     };
 
+    final available = state.availableKinds;
     final options = <({String label, AttendanceKind? value})>[
       (label: AppStrings.allStatuses, value: null),
-      (label: AppStrings.present, value: AttendanceKind.present),
-      (label: AppStrings.absent, value: AttendanceKind.absent),
-      (label: AppStrings.late, value: AttendanceKind.late),
+      if (available.isEmpty || available.contains(AttendanceKind.present))
+        (label: AppStrings.present, value: AttendanceKind.present),
+      if (available.isEmpty || available.contains(AttendanceKind.absent))
+        (label: AppStrings.absent, value: AttendanceKind.absent),
+      if (available.isEmpty || available.contains(AttendanceKind.late))
+        (label: AppStrings.late, value: AttendanceKind.late),
     ];
 
     return AppFilterDropdown<AttendanceKind?>(

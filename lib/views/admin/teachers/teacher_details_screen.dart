@@ -12,9 +12,8 @@ import '../../../data/repositories/admin/admin_read_repository.dart';
 import '../../../data/repositories/users_repository.dart';
 import '../../../models/admin/admin_halaqah.dart';
 import '../../../models/admin/admin_teacher.dart';
+import '../../shared/widgets/app_async_gate.dart';
 import '../../shared/widgets/app_card.dart';
-import '../../shared/widgets/app_error_state.dart';
-import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_avatar.dart';
 
@@ -29,8 +28,8 @@ class AdminTeacherDetailsScreen extends StatefulWidget {
 class _AdminTeacherDetailsScreenState extends State<AdminTeacherDetailsScreen> {
   late AdminTeacher teacher;
   String registrationDate = '';
-  bool _loadingCircles = true;
-  String? _circlesError;
+  bool _loading = true;
+  String? _error;
   List<AdminHalaqah> _assignedCircles = const [];
 
   @override
@@ -42,12 +41,12 @@ class _AdminTeacherDetailsScreenState extends State<AdminTeacherDetailsScreen> {
 
   Future<void> _loadTeacherDetails() async {
     if (!teacher.hasId) {
-      setState(() => _loadingCircles = false);
+      setState(() => _loading = false);
       return;
     }
     setState(() {
-      _loadingCircles = true;
-      _circlesError = null;
+      _loading = true;
+      _error = null;
     });
     try {
       final user = await getIt<UsersRepository>().fetchAdminTeacher(teacher.id);
@@ -59,15 +58,15 @@ class _AdminTeacherDetailsScreenState extends State<AdminTeacherDetailsScreen> {
         circles: user.circles,
       );
       final resolvedDate = user.dateOfJoin.isNotEmpty ? user.dateOfJoin : jsonString(json, ['createdAt', 'created_at']);
-      final assigned = await _resolveAssignedCircles(merged.circleIds);
+      final assigned = _circlesFromTeacher(merged);
       if (!mounted) return;
       setState(() {
         teacher = merged;
         registrationDate = resolvedDate;
         _assignedCircles = assigned;
-        _loadingCircles = false;
+        _loading = false;
       });
-    } on AppException catch (_) {
+    } on AppException catch (e) {
       if (!mounted) return;
       // Keep trusted route-arg data; still try to resolve circles from it.
       try {
@@ -75,16 +74,36 @@ class _AdminTeacherDetailsScreenState extends State<AdminTeacherDetailsScreen> {
         if (!mounted) return;
         setState(() {
           _assignedCircles = assigned;
-          _loadingCircles = false;
+          _loading = false;
         });
       } catch (_) {
         if (!mounted) return;
         setState(() {
-          _loadingCircles = false;
-          _circlesError = AppStrings.adminCirclesLoadError;
+          _loading = false;
+          _error = teacher.email.isEmpty ? e.failure.message : null;
         });
       }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
     }
+  }
+
+  /// The teacher details endpoint already returns assigned circles with course
+  /// and schedule data, so avoid per-circle lookup requests on the normal path.
+  List<AdminHalaqah> _circlesFromTeacher(AdminTeacher source) {
+    return source.circles.map((circle) {
+      final id = jsonString(circle, ['id', 'circleId', 'circle_id']).trim();
+      final name = jsonString(circle, ['name', 'circleName', 'circle_name', 'title']).trim();
+      final courseName = jsonString(circle, ['courseName', 'course_name']).trim();
+      final schedule = jsonString(circle, ['scheduleTime', 'schedule_time', 'schedule']).trim();
+      return AdminHalaqah(
+        id: id,
+        name: name,
+        courseName: courseName,
+        schedule: schedule,
+      );
+    }).where((circle) => circle.id.isNotEmpty).toList();
   }
 
   Future<List<AdminHalaqah>> _resolveAssignedCircles(List<String> ids) async {
@@ -155,9 +174,14 @@ class _AdminTeacherDetailsScreenState extends State<AdminTeacherDetailsScreen> {
     return AppScreenScaffold(
       title: AppStrings.adminTeacherDetails,
       onBack: () => Navigator.of(context).pop(),
-      body: RefreshIndicator(
-        onRefresh: _loadTeacherDetails,
-        child: SingleChildScrollView(
+      body: AppAsyncGate(
+        isLoading: _loading,
+        hasData: !_loading,
+        errorMessage: _error,
+        onRetry: _loadTeacherDetails,
+        child: RefreshIndicator(
+          onRefresh: _loadTeacherDetails,
+          child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           padding: const EdgeInsets.fromLTRB(
             AppDimensions.p16,
@@ -232,11 +256,7 @@ class _AdminTeacherDetailsScreenState extends State<AdminTeacherDetailsScreen> {
               const SizedBox(height: AppDimensions.p20),
               Text(AppStrings.adminAssignedHalaqat, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: isDark ? Colors.white : AppColors.textDark)),
               const SizedBox(height: AppDimensions.p16),
-              if (_loadingCircles)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: AppLoading())
-              else if (_circlesError != null)
-                AppErrorState(message: _circlesError!, onRetry: _loadTeacherDetails)
-              else if (_assignedCircles.isEmpty)
+              if (_assignedCircles.isEmpty)
                 SizedBox(
                   width: double.infinity,
                   child: AppCard(
@@ -252,6 +272,7 @@ class _AdminTeacherDetailsScreenState extends State<AdminTeacherDetailsScreen> {
                 ..._assignedCircles.map(_buildCircleCard),
             ],
           ),
+        ),
         ),
       ),
     );

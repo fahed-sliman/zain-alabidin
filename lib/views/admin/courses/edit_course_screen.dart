@@ -12,6 +12,7 @@ import '../../shared/widgets/app_screen_scaffold.dart';
 import '../shared/widgets/admin_form_action_button.dart';
 import '../shared/widgets/admin_select_field.dart';
 import '../shared/widgets/admin_text_field.dart';
+import '../../shared/widgets/app_snackbar.dart';
 
 class AdminEditCourseScreen extends StatefulWidget {
   final AdminCourse course;
@@ -28,6 +29,11 @@ class _AdminEditCourseScreenState extends State<AdminEditCourseScreen> {
   late String _selectedType;
   late String _selectedDays;
   bool _isActive = true;
+  late final String _initialName;
+  late final String _initialDescription;
+  late final String _initialType;
+  late final String _initialDays;
+  late final bool _initialActive;
 
   final List<String> _daysOptions = const [
     'الأحد - الثلاثاء - الخميس',
@@ -41,6 +47,7 @@ class _AdminEditCourseScreenState extends State<AdminEditCourseScreen> {
     super.initState();
     _nameController = TextEditingController(text: widget.course.name);
     _descController = TextEditingController(text: widget.course.description);
+    _isActive = widget.course.isActive;
     _selectedType = widget.course.isQuranCourse
         ? AppStrings.adminCourseQuran
         : AppStrings.adminCourseScientific;
@@ -50,6 +57,11 @@ class _AdminEditCourseScreenState extends State<AdminEditCourseScreen> {
     if (!_daysOptions.contains(_selectedDays)) {
       _selectedDays = _daysOptions.first;
     }
+    _initialName = widget.course.name.trim();
+    _initialDescription = widget.course.description.trim();
+    _initialType = _selectedType;
+    _initialDays = _selectedDays;
+    _initialActive = widget.course.isActive;
   }
 
   @override
@@ -61,36 +73,40 @@ class _AdminEditCourseScreenState extends State<AdminEditCourseScreen> {
 
   Future<void> _saveCourse() async {
     if (!widget.course.hasId) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminMissingId)),
-      );
+      AppSnackbar.showError(context, AppStrings.adminMissingId);
       return;
     }
-    if (_nameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminCourseNameRequired)),
-      );
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      AppSnackbar.showError(context, AppStrings.adminCourseNameRequired);
+      return;
+    }
+    final description = _descController.text.trim();
+    final changed = name != _initialName ||
+        description != _initialDescription ||
+        _selectedType != _initialType ||
+        _selectedDays != _initialDays ||
+        _isActive != _initialActive;
+    if (!changed) {
+      AppSnackbar.showInfo(context, AppStrings.adminNoChanges);
       return;
     }
 
     try {
       await getIt<AdminWriteRepository>().updateCourse(
         widget.course.id,
-        name: _nameController.text.trim(),
-        description: _descController.text.trim(),
+        name: name,
+        description: description,
         type: _selectedType,
         scheduleType: _selectedDays,
+        isActive: _isActive,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.adminSavedSuccess)),
-      );
+      AppSnackbar.showSuccess(context, AppStrings.adminSavedSuccess);
       Navigator.of(context).pop();
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.failure.message)));
+      AppSnackbar.showError(context, error.failure.message);
     }
   }
 

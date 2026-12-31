@@ -7,6 +7,7 @@ import '../../cubits/courses/courses_cubit.dart';
 import '../../cubits/courses/courses_state.dart';
 import '../shared/widgets/app_empty_state.dart';
 import '../shared/widgets/app_error_state.dart';
+import '../shared/widgets/app_load_more.dart';
 import '../shared/widgets/app_loading.dart';
 import '../shared/widgets/app_screen_scaffold.dart';
 import 'widgets/course_item_card.dart';
@@ -55,23 +56,40 @@ class _CoursesScreenState extends State<CoursesScreen> {
                 },
               ),
               Expanded(
-                child: state.filteredCourses.isEmpty
-                    ? const AppEmptyState(
-                        message: AppStrings.noCourses,
-                        icon: Icons.menu_book_outlined,
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppDimensions.p16,
+                child: RefreshIndicator(
+                  onRefresh: () => context.read<CoursesCubit>().fetchCourses(),
+                  child: state.filteredCourses.isEmpty
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                          children: const [
+                            SizedBox(height: 320),
+                            AppEmptyState(
+                              message: AppStrings.noCourses,
+                              icon: Icons.menu_book_outlined,
+                            ),
+                          ],
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppDimensions.p16,
+                          ),
+                          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                          itemCount: state.filteredCourses.length + 1,
+                          itemBuilder: (context, index) {
+                            if (index == state.filteredCourses.length) {
+                              return AppLoadMore(
+                                hasMore: state.hasMore,
+                                isLoading: state.isLoadingMore,
+                                onPressed: () =>
+                                    context.read<CoursesCubit>().loadMore(),
+                              );
+                            }
+                            return CourseItemCard(
+                              course: state.filteredCourses[index],
+                            );
+                          },
                         ),
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: state.filteredCourses.length,
-                        itemBuilder: (context, index) {
-                          return CourseItemCard(
-                            course: state.filteredCourses[index],
-                          );
-                        },
-                      ),
+                ),
               ),
             ],
           );

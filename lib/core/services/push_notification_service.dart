@@ -52,7 +52,7 @@ class PushNotificationService {
       await _local.initialize(
         initSettings,
         onDidReceiveNotificationResponse: (response) {
-          _openNotificationsScreen();
+          _openNotificationsScreen(response.payload);
         },
       );
       const channel = AndroidNotificationChannel(
@@ -68,14 +68,19 @@ class PushNotificationService {
           ?.createNotificationChannel(channel);
 
       FirebaseMessaging.onMessage.listen(_showForegroundMessage);
-      FirebaseMessaging.onMessageOpenedApp.listen(
-        (_) => _openNotificationsScreen(),
-      );
+      FirebaseMessaging.onMessageOpenedApp.listen((message) {
+        final type = (message.data['type'] ?? message.data['notificationType'] ?? '')
+            .toString();
+        _openNotificationsScreen(_payloadForType(type));
+      });
       final initial = await FirebaseMessaging.instance.getInitialMessage();
       if (initial != null) {
+        final type = (initial.data['type'] ?? initial.data['notificationType'] ?? '')
+            .toString();
+        final payload = _payloadForType(type);
         // Defer until navigator is ready.
         WidgetsBinding.instance.addPostFrameCallback(
-          (_) => _openNotificationsScreen(),
+          (_) => _openNotificationsScreen(payload),
         );
       }
 
@@ -224,6 +229,10 @@ class PushNotificationService {
         AppStrings.notificationsTitle;
     final body = notification?.body ?? message.data['body']?.toString() ?? '';
     if (title.isEmpty && body.isEmpty) return;
+    final type = (message.data['type'] ?? message.data['notificationType'] ?? '')
+        .toString()
+        .toLowerCase();
+    final payload = _payloadForType(type);
     const androidDetails = AndroidNotificationDetails(
       _channelId,
       _channelName,
@@ -235,14 +244,33 @@ class PushNotificationService {
       title,
       body,
       const NotificationDetails(android: androidDetails),
-      payload: 'notifications',
+      payload: payload,
     );
   }
 
-  void _openNotificationsScreen() {
+  String _payloadForType(String type) {
+    final normalized = type.toLowerCase();
+    if (normalized.contains('attend') ||
+        normalized.contains('absence') ||
+        normalized.contains('absent') ||
+        normalized.contains('late') ||
+        normalized.contains('present') ||
+        normalized.contains('حضور') ||
+        normalized.contains('غياب')) {
+      return 'attendance';
+    }
+    if (normalized.contains('note') || normalized.contains('ملاحظة')) {
+      return 'notes';
+    }
+    if (normalized.contains('recit') || normalized.contains('quran') || normalized.contains('تسميع')) {
+      return 'recitation';
+    }
+    return 'notifications';
+  }
+
+  void _openNotificationsScreen([String? payload]) {
     final nav = appNavigatorKey.currentState;
     if (nav == null) return;
-    // If logged in as admin/teacher, go to admin notifications; else parent notifications.
     () async {
       try {
         final auth = getIt<AuthService>();
@@ -251,7 +279,19 @@ class PushNotificationService {
           return;
         }
       } catch (_) {}
-      nav.pushNamed(AppRoutes.notifications);
+      switch (payload) {
+        case 'attendance':
+          nav.pushNamed(AppRoutes.attendance);
+          return;
+        case 'notes':
+          nav.pushNamed(AppRoutes.notes);
+          return;
+        case 'recitation':
+          nav.pushNamed(AppRoutes.mainWrapper);
+          return;
+        default:
+          nav.pushNamed(AppRoutes.notifications);
+      }
     }();
   }
 

@@ -135,5 +135,40 @@ void main() {
       expect(authService.studentId, isNull);
       expect(authService.studentName, isNull);
     });
+
+    test('clears cached storage when a repository performs logout (D8)',
+        () async {
+      final storage = await createStorageService(
+        values: <String, Object>{
+          'is_logged_in': true,
+          'selected_child_id': 's1',
+          'cached_parent_name': 'والد أحمد',
+          'cached_student_name': 'أحمد',
+        },
+      );
+      final authService = FakeAuthService(
+        token: 'token',
+        studentId: 's1',
+        studentName: 'أحمد',
+      );
+      final repository = FakeAuthRepository();
+      final cubit = ProfileCubit(
+        studentRepository: FakeStudentRepository(parent: parent),
+        storageService: storage,
+        authService: authService,
+        authRepository: repository,
+      );
+      addTearDown(cubit.close);
+      await pumpEventQueue();
+
+      await cubit.logout();
+
+      expect(repository.didLogout, isTrue);
+      expect(cubit.state.status, ProfileStatus.loggedOut);
+      expect(storage.isLoggedIn, isFalse);
+      expect(storage.selectedChildId, isNull);
+      expect(storage.cachedParentName, isNull);
+      expect(storage.cachedStudentName, isNull);
+    });
   });
 }

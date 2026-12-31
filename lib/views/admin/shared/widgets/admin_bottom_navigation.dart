@@ -107,12 +107,8 @@ class AdminBottomNavigation extends StatelessWidget {
               final item = tabs[index];
               final isSelected = currentIndex == index;
               final color = isSelected
-                  ? (isDark
-                        ? theme.colorScheme.primary
-                        : AppColors.adminNavActive)
-                  : (isDark
-                        ? AppColors.textMutedDark
-                        : AppColors.adminNavInactive);
+                  ? AppColors.adminNavActive
+                  : (isDark ? AppColors.textMutedDark : AppColors.adminNavInactive);
 
               return Expanded(
                 child: InkWell(

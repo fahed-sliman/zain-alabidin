@@ -57,6 +57,7 @@ class AdminHalaqahDetailCubit extends Cubit<AdminHalaqahDetailState> {
     );
     try {
       final halaqah = await _repository.fetchHalaqahManagement(id);
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: AdminHalaqahDetailStatus.success,
@@ -65,6 +66,7 @@ class AdminHalaqahDetailCubit extends Cubit<AdminHalaqahDetailState> {
         ),
       );
     } on AppException catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: AdminHalaqahDetailStatus.failure,
@@ -72,6 +74,7 @@ class AdminHalaqahDetailCubit extends Cubit<AdminHalaqahDetailState> {
         ),
       );
     } catch (_) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: AdminHalaqahDetailStatus.failure,

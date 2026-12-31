@@ -102,6 +102,7 @@ class HeaderCircleButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
   final bool showBadge;
+  final int badgeCount;
   final double iconSize;
   final Color? backgroundColor;
   final Color? iconColor;
@@ -111,6 +112,7 @@ class HeaderCircleButton extends StatelessWidget {
     required this.icon,
     this.onTap,
     this.showBadge = false,
+    this.badgeCount = 0,
     this.iconSize = 22,
     this.backgroundColor,
     this.iconColor,
@@ -125,6 +127,8 @@ class HeaderCircleButton extends StatelessWidget {
             ? Colors.white.withValues(alpha: 0.14)
             : AppColors.circleBgColor);
     final fgColor = iconColor ?? AppColors.accentGold;
+    final hasNumberBadge = badgeCount > 0;
+    final badgeLabel = badgeCount > 99 ? '99+' : '$badgeCount';
 
     return Material(
       color: bgColor,
@@ -138,10 +142,38 @@ class HeaderCircleButton extends StatelessWidget {
           width: 36,
           height: 36,
           child: Stack(
+            clipBehavior: Clip.none,
             alignment: Alignment.center,
             children: [
               Icon(icon, color: fgColor, size: iconSize),
-              if (showBadge)
+              if (hasNumberBadge)
+                Positioned(
+                  top: -3,
+                  right: -4,
+                  child: Container(
+                    constraints: const BoxConstraints(
+                      minWidth: 16,
+                      minHeight: 16,
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.adminRed,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.white, width: 1),
+                    ),
+                    child: Text(
+                      badgeLabel,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                        height: 1.0,
+                      ),
+                    ),
+                  ),
+                )
+              else if (showBadge)
                 Positioned(
                   top: 7,
                   right: 7,

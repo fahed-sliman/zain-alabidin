@@ -12,23 +12,24 @@ class Audience {
   static const String admin = 'admin';
   static const String superAdmin = 'super_admin';
 
-  /// Display labels used by the existing admin selector, in the same order.
+  /// Supported admin selector labels, mapped to the backend enum values.
   static const List<String> displayOptions = <String>[
     AppStrings.adminAnnouncementAudienceAll,
-    AppStrings.adminAnnouncementAudienceStudents,
     AppStrings.adminAnnouncementAudienceParents,
     AppStrings.adminAnnouncementAudienceTeachers,
+    AppStrings.adminAnnouncementAudienceAdmins,
   ];
 
-  /// Backend enum values have no `student` role; parent-facing announcements
-  /// are sent as `parent` for both student/parent labels.
   static String fromDisplayLabel(String label) {
     switch (label) {
-      case AppStrings.adminAnnouncementAudienceStudents:
       case AppStrings.adminAnnouncementAudienceParents:
+      case AppStrings.adminAnnouncementAudienceStudents:
         return parent;
       case AppStrings.adminAnnouncementAudienceTeachers:
         return teacher;
+      case AppStrings.adminAnnouncementAudienceAdmins:
+        return admin;
+      case AppStrings.adminAnnouncementAudienceAll:
       default:
         return all;
     }
@@ -42,7 +43,7 @@ class Audience {
         return AppStrings.adminAnnouncementAudienceTeachers;
       case admin:
       case superAdmin:
-        return AppStrings.adminAnnouncementAudienceTeachers;
+        return AppStrings.adminAnnouncementAudienceAdmins;
       default:
         return AppStrings.adminAnnouncementAudienceAll;
     }

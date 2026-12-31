@@ -7,12 +7,15 @@ import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_date_badge.dart';
 
 /// Single notification row: type icon, title, body and date.
-///
-/// Read-only (D12): unread rows are emphasised with a dot, nothing is tappable.
 class NotificationCard extends StatelessWidget {
   final NotificationModel notification;
+  final VoidCallback? onTap;
 
-  const NotificationCard({super.key, required this.notification});
+  const NotificationCard({
+    super.key,
+    required this.notification,
+    this.onTap,
+  });
 
   ({IconData icon, Color color, Color background}) get _style {
     final type = notification.type.toLowerCase();
@@ -72,6 +75,7 @@ class NotificationCard extends StatelessWidget {
     final isUnread = !notification.isRead;
 
     return AppCard(
+      onTap: onTap,
       margin: const EdgeInsets.only(bottom: AppDimensions.p12),
       padding: const EdgeInsets.all(AppDimensions.p12),
       borderRadius: AppDimensions.radiusL,

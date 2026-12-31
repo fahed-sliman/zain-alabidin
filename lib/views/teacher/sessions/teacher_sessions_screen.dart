@@ -16,6 +16,7 @@ import '../../shared/widgets/app_empty_state.dart';
 import '../../shared/widgets/app_error_state.dart';
 import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/app_screen_scaffold.dart';
+import '../../shared/widgets/app_snackbar.dart';
 import 'teacher_session_attendance_screen.dart';
 import 'teacher_session_form_screen.dart';
 import 'teacher_session_recitation_screen.dart';
@@ -105,43 +106,55 @@ class _TeacherSessionsView extends StatelessWidget {
           }
 
           if (state.sessions.isEmpty) {
-            return const AppEmptyState(
-              message: AppStrings.adminNoSessions,
-              icon: Icons.event_note_rounded,
+            return RefreshIndicator(
+              onRefresh: () => context.read<TeacherSessionsCubit>().load(),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                children: const [
+                  SizedBox(height: 320),
+                  AppEmptyState(
+                    message: AppStrings.adminNoSessions,
+                    icon: Icons.event_note_rounded,
+                  ),
+                ],
+              ),
             );
           }
 
-          return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(
-              AppDimensions.p16,
-              AppDimensions.p16,
-              AppDimensions.p16,
-              88,
-            ),
-            physics: const BouncingScrollPhysics(),
-            itemCount: state.sessions.length + 1,
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return Padding(
-                  padding: const EdgeInsets.only(
-                    bottom: AppDimensions.p12,
-                    top: AppDimensions.p4,
-                  ),
-                  child: Text(
-                    AppStrings.adminPreviousSessions,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : AppColors.textDark,
+          return RefreshIndicator(
+            onRefresh: () => context.read<TeacherSessionsCubit>().load(),
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(
+                AppDimensions.p16,
+                AppDimensions.p16,
+                AppDimensions.p16,
+                88,
+              ),
+              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+              itemCount: state.sessions.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.only(
+                      bottom: AppDimensions.p12,
+                      top: AppDimensions.p4,
                     ),
-                  ),
+                    child: Text(
+                      AppStrings.adminPreviousSessions,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : AppColors.textDark,
+                      ),
+                    ),
+                  );
+                }
+                return _SessionCard(
+                  session: state.sessions[index - 1],
+                  isQuran: halaqah.isQuran,
                 );
-              }
-              return _SessionCard(
-                session: state.sessions[index - 1],
-                isQuran: halaqah.isQuran,
-              );
-            },
+              },
+            ),
           );
         },
       ),
@@ -325,9 +338,17 @@ class _SessionCard extends StatelessWidget {
       title: AppStrings.adminActionDelete,
       message: AppStrings.teacherDeleteSessionConfirm,
       confirmLabel: AppStrings.adminActionDelete,
+      isDestructive: true,
+      icon: Icons.delete_outline_rounded,
     );
-    if (confirmed && context.mounted) {
-      await context.read<TeacherSessionsCubit>().deleteSession(session.id);
+    if (confirmed != true || !context.mounted) return;
+    final cubit = context.read<TeacherSessionsCubit>();
+    final error = await cubit.deleteSession(session.id);
+    if (!context.mounted) return;
+    if (error == null) {
+      AppSnackbar.showSuccess(context, AppStrings.adminDeletedSuccess);
+    } else {
+      AppSnackbar.showError(context, error);
     }
   }
 }

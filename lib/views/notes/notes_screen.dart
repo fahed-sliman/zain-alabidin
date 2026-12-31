@@ -9,6 +9,7 @@ import '../../cubits/notes/notes_state.dart';
 import '../../data/repositories/notes_repository.dart';
 import '../shared/widgets/app_empty_state.dart';
 import '../shared/widgets/app_error_state.dart';
+import '../shared/widgets/app_load_more.dart';
 import '../shared/widgets/app_loading.dart';
 import '../shared/widgets/app_screen_scaffold.dart';
 import 'widgets/note_card.dart';
@@ -39,18 +40,42 @@ class NotesScreen extends StatelessWidget {
             }
 
             if (state.notes.isEmpty) {
-              return const AppEmptyState(
-                message: AppStrings.noNotes,
-                icon: Icons.edit_note_outlined,
+              return RefreshIndicator(
+                onRefresh: () => context.read<NotesCubit>().fetchNotes(),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  children: const [
+                    SizedBox(height: 320),
+                    AppEmptyState(
+                      message: AppStrings.noNotes,
+                      icon: Icons.edit_note_outlined,
+                    ),
+                  ],
+                ),
               );
             }
 
-            return ListView.builder(
-              padding: const EdgeInsets.all(AppDimensions.p16),
-              itemCount: state.notes.length,
-              itemBuilder: (context, index) {
-                return NoteCard(note: state.notes[index]);
-              },
+            return RefreshIndicator(
+              onRefresh: () => context.read<NotesCubit>().fetchNotes(),
+              child: ListView.builder(
+                padding: const EdgeInsets.all(AppDimensions.p16),
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                itemCount: state.notes.length + 1,
+                itemBuilder: (context, index) {
+                  if (index == state.notes.length) {
+                    return AppLoadMore(
+                      hasMore: state.hasMore,
+                      isLoading: state.isLoadingMore,
+                      onPressed: () => context.read<NotesCubit>().loadMore(),
+                    );
+                  }
+                  return NoteCard(note: state.notes[index]);
+                },
+              ),
             );
           },
         ),

@@ -8,6 +8,7 @@ class AdminHalaqah extends Equatable {
   final String name;
   final String courseId;
   final String courseName;
+  final String teacherId;
   final String teacherName;
   final int studentsCount;
   final String schedule;
@@ -18,6 +19,7 @@ class AdminHalaqah extends Equatable {
     required this.name,
     this.courseId = '',
     this.courseName = '',
+    this.teacherId = '',
     this.teacherName = '',
     this.studentsCount = 0,
     this.schedule = '',
@@ -25,12 +27,24 @@ class AdminHalaqah extends Equatable {
   });
 
   factory AdminHalaqah.fromJson(Map<String, dynamic> json) {
+    final teacher = jsonObject(json, ['teacher']);
     return AdminHalaqah(
       id: jsonString(json, ['id', 'circleId', 'circle_id']),
       name: jsonString(json, ['name', 'title', 'circleName', 'circle_name']),
       courseId: jsonString(json, ['courseId', 'course_id']),
       courseName: jsonString(json, ['courseName', 'course_name']),
-      teacherName: jsonString(json, ['teacherName', 'teacher_name', 'teacher']),
+      teacherId: jsonString(
+        json,
+        ['teacherId', 'teacher_id'],
+        fallback: jsonString(teacher, ['id', 'teacherId', 'teacher_id']),
+      ),
+      teacherName: jsonString(
+        json,
+        ['teacherName', 'teacher_name'],
+        fallback: teacher.isNotEmpty
+            ? jsonString(teacher, ['name', 'fullName', 'full_name'])
+            : jsonString(json, ['teacher']),
+      ),
       studentsCount: jsonInt(json, [
         'studentsCount',
         'students_count',
@@ -44,12 +58,15 @@ class AdminHalaqah extends Equatable {
 
   bool get hasId => id.trim().isNotEmpty;
 
+  bool get hasTeacherId => teacherId.trim().isNotEmpty;
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,
       'name': name,
       'courseId': courseId,
       'courseName': courseName,
+      'teacherId': teacherId,
       'teacherName': teacherName,
       'studentsCount': studentsCount,
       'schedule': schedule,
@@ -63,6 +80,7 @@ class AdminHalaqah extends Equatable {
     name,
     courseId,
     courseName,
+    teacherId,
     teacherName,
     studentsCount,
     schedule,

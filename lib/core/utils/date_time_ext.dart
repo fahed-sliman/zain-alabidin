@@ -26,6 +26,10 @@ String displayDate(String? raw) {
   return value;
 }
 
+/// `d/M/yyyy` display for a concrete [DateTime] without timezone shifting.
+String formatDisplayDate(DateTime date) =>
+    '${date.day}/${date.month}/${date.year}';
+
 /// `yyyy-MM-dd` — the format `/recitations/page?date=` expects.
 String isoDate(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
 

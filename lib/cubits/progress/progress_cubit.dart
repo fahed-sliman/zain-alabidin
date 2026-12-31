@@ -20,6 +20,7 @@ class ProgressCubit extends Cubit<ProgressState> {
 
     try {
       final items = await _progressRepository.fetchSurahProgress();
+      if (isClosed) return;
 
       // A7: an empty payload is an empty state; otherwise the returned items
       // are merged over the local 114-surah list (API wins).
@@ -27,10 +28,12 @@ class ProgressCubit extends Cubit<ProgressState> {
 
       emit(state.copyWith(status: ProgressStatus.success, surahs: merged));
     } on AppException catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(status: ProgressStatus.failure, failure: error.failure),
       );
     } catch (_) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: ProgressStatus.failure,

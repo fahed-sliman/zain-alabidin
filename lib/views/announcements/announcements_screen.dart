@@ -7,6 +7,7 @@ import '../../cubits/announcements/announcements_state.dart';
 import '../../models/announcement_model.dart';
 import '../shared/widgets/app_empty_state.dart';
 import '../shared/widgets/app_error_state.dart';
+import '../shared/widgets/app_load_more.dart';
 import '../shared/widgets/app_loading.dart';
 import '../shared/widgets/app_screen_scaffold.dart';
 import 'announcement_detail_screen.dart';
@@ -36,23 +37,41 @@ class AnnouncementsScreen extends StatelessWidget {
 
           final announcements = state.filteredAnnouncements;
           if (announcements.isEmpty) {
-            return const AppEmptyState(
-              message: AppStrings.noAnnouncements,
-              icon: Icons.campaign_outlined,
+            return RefreshIndicator(
+              onRefresh: () => context.read<AnnouncementsCubit>().fetchAnnouncements(),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                children: const [
+                  SizedBox(height: 320),
+                  AppEmptyState(
+                    message: AppStrings.noAnnouncements,
+                    icon: Icons.campaign_outlined,
+                  ),
+                ],
+              ),
             );
           }
 
           final pinned = announcements.where((a) => a.isPinned).toList();
           final rest = announcements.where((a) => !a.isPinned).toList();
 
-          return ListView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.all(AppDimensions.p16),
-            children: [
-              ...pinned.map((a) => _buildCard(context, a)),
-              if (pinned.isNotEmpty) const SizedBox(height: AppDimensions.p24),
-              ...rest.map((a) => _buildCard(context, a)),
-            ],
+          return RefreshIndicator(
+            onRefresh: () => context.read<AnnouncementsCubit>().fetchAnnouncements(),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+              padding: const EdgeInsets.all(AppDimensions.p16),
+              children: [
+                ...pinned.map((a) => _buildCard(context, a)),
+                if (pinned.isNotEmpty) const SizedBox(height: AppDimensions.p24),
+                ...rest.map((a) => _buildCard(context, a)),
+                AppLoadMore(
+                  hasMore: state.hasMore,
+                  isLoading: state.isLoadingMore,
+                  onPressed: () =>
+                      context.read<AnnouncementsCubit>().loadMore(),
+                ),
+              ],
+            ),
           );
         },
       ),

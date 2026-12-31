@@ -18,6 +18,8 @@ class AdminDataState<T> extends Equatable {
     this.failure,
   });
 
+  bool get hasData => items.isNotEmpty || status == AdminDataStatus.success;
+
   AdminDataState<T> copyWith({
     AdminDataStatus? status,
     List<T>? items,
@@ -40,8 +42,8 @@ class AdminDataCubit<T> extends Cubit<AdminDataState<T>> {
   final Future<List<T>> Function() _fetch;
 
   AdminDataCubit({required Future<List<T>> Function() fetch})
-    : _fetch = fetch,
-      super(AdminDataState<T>());
+      : _fetch = fetch,
+        super(AdminDataState<T>());
 
   Future<void> load() async {
     emit(state.copyWith(status: AdminDataStatus.loading, clearFailure: true));
@@ -55,20 +57,14 @@ class AdminDataCubit<T> extends Cubit<AdminDataState<T>> {
           clearFailure: true,
         ),
       );
-    } on AppException catch (error) {
+    } catch (error) {
       if (isClosed) return;
       emit(
         state.copyWith(
           status: AdminDataStatus.failure,
-          failure: error.failure,
-        ),
-      );
-    } catch (_) {
-      if (isClosed) return;
-      emit(
-        state.copyWith(
-          status: AdminDataStatus.failure,
-          failure: const Failure(AppStrings.errorOccurred),
+          failure: error is AppException
+              ? error.failure
+              : const Failure(AppStrings.errorOccurred),
         ),
       );
     }
